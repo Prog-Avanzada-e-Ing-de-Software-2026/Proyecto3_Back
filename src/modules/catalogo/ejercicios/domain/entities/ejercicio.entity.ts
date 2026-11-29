@@ -28,8 +28,6 @@ import { EjercicioRealizado } from '../../../../entrenamientos/domain/entities/e
   expression: 'create unique index "ejercicio_nombre_lower_unique" on "ejercicio" (lower("nombre"))',
 })
 @Index({ name: 'ejercicio_categoria_id_index', properties: ['categoria'] })
-@Index({ name: 'ejercicio_material_id_index', properties: ['material'] })
-@Index({ name: 'ejercicio_unidad_id_index', properties: ['unidad'] })
 export class Ejercicio {
   @PrimaryKey({ type: 'integer' })
   id!: number;

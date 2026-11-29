@@ -2,7 +2,6 @@ import { Collection } from '@mikro-orm/core';
 import type { Rel } from '@mikro-orm/core';
 import {
   Entity,
-  Index,
   ManyToOne,
   OneToMany,
   PrimaryKey,
@@ -18,7 +17,6 @@ import { EjercicioPlanificado } from './ejercicio-planificado.entity.js';
  * plan y no existe fuera de él.
  */
 @Entity({ tableName: 'dia_del_plan' })
-@Index({ name: 'dia_del_plan_plan_orden_index', properties: ['plan', 'orden'] })
 export class DiaDelPlan {
   @PrimaryKey({ type: 'integer' })
   id!: number;

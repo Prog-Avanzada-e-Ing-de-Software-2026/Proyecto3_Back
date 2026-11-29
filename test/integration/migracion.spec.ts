@@ -26,9 +26,7 @@ const TABLAS_ESPERADAS = [
 const INDICES_ESPERADOS = [
   'alumno_profesor_asignado_index',
   'categoria_ejercicio_nombre_lower_unique',
-  'dia_del_plan_plan_orden_index',
   'ejercicio_categoria_id_index',
-  'ejercicio_material_id_index',
   'ejercicio_nombre_lower_unique',
   'ejercicio_planificado_dia_del_plan_index',
   'ejercicio_planificado_ejercicio_index',
@@ -40,11 +38,17 @@ const INDICES_ESPERADOS = [
   'objetivo_plan_nombre_lower_unique',
   'plan_alumno_fecha_desde_index',
   'plan_alumno_numero_index',
-  'plan_objetivo_id_index',
   'plan_profesor_id_index',
   'prescripcion_semanal_plan_semana_unique',
   'serie_ejercicio_realizado_index',
   'unidad_nombre_lower_unique',
+];
+
+const INDICES_ELIMINADOS = [
+  'dia_del_plan_plan_orden_index',
+  'ejercicio_material_id_index',
+  'ejercicio_unidad_id_index',
+  'plan_objetivo_id_index',
 ];
 
 async function tablasDeNegocio(entorno: EntornoPostgres): Promise<string[]> {
@@ -94,6 +98,22 @@ describe(`migración de add-usuario-identity sobre PostgreSQL 18 (${POSTGRES_IMA
     expect(indices.filter((indice) => INDICES_ESPERADOS.includes(indice))).toEqual(
       INDICES_ESPERADOS,
     );
+    expect(indices.filter((indice) => INDICES_ELIMINADOS.includes(indice))).toEqual([]);
+  }, 60_000);
+
+  it('[migracion] revierte los índices retirados y los deja fuera al reaplicar', async () => {
+    await entorno.orm.migrator.down({ to: 'Migration20261127120000' });
+
+    const revertidos = await indicesDeNegocio(entorno);
+    expect(
+      revertidos.filter((indice) => INDICES_ELIMINADOS.includes(indice)).sort(),
+      'la reversión recrea los cuatro índices',
+    ).toEqual([...INDICES_ELIMINADOS].sort());
+
+    await entorno.orm.migrator.up();
+
+    const reaplicados = await indicesDeNegocio(entorno);
+    expect(reaplicados.filter((indice) => INDICES_ELIMINADOS.includes(indice))).toEqual([]);
   }, 60_000);
 
   it('[migracion] revierte sin dejar ninguna tabla del cambio', async () => {

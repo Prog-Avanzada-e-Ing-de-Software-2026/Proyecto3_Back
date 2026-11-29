@@ -34,7 +34,6 @@ import { EjercicioPlanificado } from './ejercicio-planificado.entity.js';
 @Index({ name: 'plan_alumno_numero_index', properties: ['alumno', 'numeroPlan'] })
 @Index({ name: 'plan_alumno_fecha_desde_index', properties: ['alumno', 'fechaDesde'] })
 @Index({ name: 'plan_profesor_id_index', properties: ['profesor'] })
-@Index({ name: 'plan_objetivo_id_index', properties: ['objetivo'] })
 export class Plan {
   @PrimaryKey({ type: 'integer' })
   id!: number;
