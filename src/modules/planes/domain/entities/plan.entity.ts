@@ -19,9 +19,9 @@ import { Entrenamiento } from '../../../entrenamientos/domain/entities/entrenami
 // oxlint-disable-next-line import/no-cycle -- el día del plan declara el lado propietario de la relación.
 import { DiaDelPlan } from './dia-del-plan.entity.js';
 // oxlint-disable-next-line import/no-cycle -- la prescripción semanal declara el lado propietario de la relación.
-import { PrescripcionSemanal } from './prescripcion-semanal.entity.js';
+import { PrescripcionSemanal } from '../value-objects/prescripcion-semanal.vo.js';
 // oxlint-disable-next-line import/no-cycle -- el ejercicio planificado declara el lado propietario de la relación.
-import { EjercicioPlanificado } from './ejercicio-planificado.entity.js';
+import { EjercicioPlanificado } from '../value-objects/ejercicio-planificado.vo.js';
 
 /**
  * Raíz del agregado Plan: la planificación mensual que un profesor arma para un

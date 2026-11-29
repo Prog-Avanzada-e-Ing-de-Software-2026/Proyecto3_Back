@@ -14,11 +14,11 @@ import { ObjetivoPlan } from '../../src/modules/catalogo/objetivos-plan/domain/e
 import { Unidad } from '../../src/modules/catalogo/unidades/domain/entities/unidad.entity.js';
 import { EjercicioRealizado } from '../../src/modules/entrenamientos/domain/entities/ejercicio-realizado.entity.js';
 import { Entrenamiento } from '../../src/modules/entrenamientos/domain/entities/entrenamiento.entity.js';
-import { Serie } from '../../src/modules/entrenamientos/domain/entities/serie.entity.js';
+import { Serie } from '../../src/modules/entrenamientos/domain/value-objects/serie.vo.js';
 import { DiaDelPlan } from '../../src/modules/planes/domain/entities/dia-del-plan.entity.js';
-import { EjercicioPlanificado } from '../../src/modules/planes/domain/entities/ejercicio-planificado.entity.js';
 import { Plan } from '../../src/modules/planes/domain/entities/plan.entity.js';
-import { PrescripcionSemanal } from '../../src/modules/planes/domain/entities/prescripcion-semanal.entity.js';
+import { EjercicioPlanificado } from '../../src/modules/planes/domain/value-objects/ejercicio-planificado.vo.js';
+import { PrescripcionSemanal } from '../../src/modules/planes/domain/value-objects/prescripcion-semanal.vo.js';
 import { Profesor } from '../../src/modules/profesores/domain/entities/profesor.entity.js';
 
 export const POSTGRES_IMAGE = 'postgres:18-alpine';

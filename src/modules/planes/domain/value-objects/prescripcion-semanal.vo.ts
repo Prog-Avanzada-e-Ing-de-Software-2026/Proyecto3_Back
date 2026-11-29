@@ -1,7 +1,7 @@
 import type { Rel } from '@mikro-orm/core';
 import { Entity, ManyToOne, PrimaryKey, Property, Unique } from '@mikro-orm/decorators/legacy';
 // oxlint-disable-next-line import/no-cycle -- el plan declara la colección inversa de sus prescripciones.
-import { Plan } from './plan.entity.js';
+import { Plan } from '../entities/plan.entity.js';
 
 /**
  * Cantidad a realizar de cada ejercicio en una semana del plan. Todos los

@@ -8,9 +8,9 @@ import {
   Property,
 } from '@mikro-orm/decorators/legacy';
 // oxlint-disable-next-line import/no-cycle -- el plan declara la colección inversa de sus ejercicios.
-import { Plan } from './plan.entity.js';
+import { Plan } from '../entities/plan.entity.js';
 // oxlint-disable-next-line import/no-cycle -- el día declara la colección inversa de sus ejercicios.
-import { DiaDelPlan } from './dia-del-plan.entity.js';
+import { DiaDelPlan } from '../entities/dia-del-plan.entity.js';
 // oxlint-disable-next-line import/no-cycle -- el ejercicio declara la colección inversa.
 import { Ejercicio } from '../../../catalogo/ejercicios/domain/entities/ejercicio.entity.js';
 import { BLOQUES_PLAN } from '../catalogos.js';

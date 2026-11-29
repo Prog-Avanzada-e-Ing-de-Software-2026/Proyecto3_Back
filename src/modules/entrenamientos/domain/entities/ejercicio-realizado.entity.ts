@@ -12,7 +12,7 @@ import {
 // oxlint-disable-next-line import/no-cycle -- el entrenamiento declara la colección inversa de sus ejercicios.
 import { Entrenamiento } from './entrenamiento.entity.js';
 // oxlint-disable-next-line import/no-cycle -- la serie declara el lado propietario de la relación.
-import { Serie } from './serie.entity.js';
+import { Serie } from '../value-objects/serie.vo.js';
 // oxlint-disable-next-line import/no-cycle -- el ejercicio declara la colección inversa.
 import { Ejercicio } from '../../../catalogo/ejercicios/domain/entities/ejercicio.entity.js';
 

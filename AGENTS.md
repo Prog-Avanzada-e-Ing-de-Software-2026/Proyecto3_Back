@@ -90,7 +90,7 @@ Solo los cambios sin efecto en comportamiento, contratos, esquema o código pued
 - **NestJS:** un módulo por capacidad de negocio. La estructura de carpetas, las capas y las dependencias permitidas están en §5; no se repiten acá.
 - **Validación de entrada:** DTO como clase con `class-validator` y `ValidationPipe` global. Detalle en §5.6.
 - **MikroORM:** el ORM no se inyecta en `application/` ni en `domain/`: los casos de uso (comandos y lecturas) y los Query Objects acceden a la persistencia a través de un contrato (§5.4).
-  - Las entidades deben llamarse `*.entity.ts` (el config las busca con `./src/**/*.entity.ts`).
+  - Las entidades y agregados se llaman `*.entity.ts` y viven en `domain/entities/`; los value objects persistidos como tabla propia de su agregado se llaman `*.vo.ts`, viven en `domain/value-objects/` y el config descubre ambos (`./src/**/*.entity.ts` y `./src/**/*.vo.ts`).
   - Usar los decoradores legacy de `@mikro-orm/decorators/legacy`, consistentes con el `ReflectMetadataProvider` configurado.
   - Las migraciones viven en `src/migrations`.
   - Toda entidad persistente declara las seis columnas de auditoría de §6.1 en su propia definición; el flujo de aplicación que la crea o la modifica las completa, nunca la entidad.

@@ -445,7 +445,7 @@ La optimización de consultas —N+1, joins que nadie consume, límites, paginac
 - Node 24 y Yarn 4; Vitest 4, oxlint y Prettier.
 - MikroORM 7, PostgreSQL y migraciones de `@mikro-orm/migrations`.
 - `ReflectMetadataProvider` y decoradores legacy configurados; imports relativos con sufijo `.js`.
-- `entities: ['./dist/**/*.entity.js']`, `entitiesTs: ['./src/**/*.entity.ts']` en `src/mikro-orm.config.ts`.
+- `entities: ['./dist/**/*.entity.js', './dist/**/*.vo.js']`, `entitiesTs: ['./src/**/*.entity.ts', './src/**/*.vo.ts']` en `src/mikro-orm.config.ts`; los value objects persistidos como tabla propia de su agregado viven en `domain/value-objects/` con sufijo `.vo.ts`.
 - Validación de entrada: `class-validator` 0.15, `class-transformer` 0.5 y `@nestjs/mapped-types` 12 (alineado con NestJS 12), **ya instalados** como dependencias de runtime. Sin ellos `ValidationPipe` no funciona: no hay alternativa pendiente de decidir.
 
 ### Convenciones de implementación

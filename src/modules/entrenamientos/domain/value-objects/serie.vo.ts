@@ -2,7 +2,7 @@ import { DecimalType } from '@mikro-orm/core';
 import type { Rel } from '@mikro-orm/core';
 import { Entity, Index, ManyToOne, PrimaryKey, Property } from '@mikro-orm/decorators/legacy';
 // oxlint-disable-next-line import/no-cycle -- el ejercicio realizado declara la colección inversa de sus series.
-import { EjercicioRealizado } from './ejercicio-realizado.entity.js';
+import { EjercicioRealizado } from '../entities/ejercicio-realizado.entity.js';
 
 /**
  * Ejecución única de un ejercicio. La cantidad se interpreta según la unidad

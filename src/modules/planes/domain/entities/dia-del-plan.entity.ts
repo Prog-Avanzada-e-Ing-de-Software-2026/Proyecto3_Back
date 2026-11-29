@@ -10,7 +10,7 @@ import {
 // oxlint-disable-next-line import/no-cycle -- el plan declara la colección inversa de sus días.
 import { Plan } from './plan.entity.js';
 // oxlint-disable-next-line import/no-cycle -- el ejercicio planificado declara el lado propietario de la relación.
-import { EjercicioPlanificado } from './ejercicio-planificado.entity.js';
+import { EjercicioPlanificado } from '../value-objects/ejercicio-planificado.vo.js';
 
 /**
  * Bloque de fuerza de una jornada del plan. Tiene identidad propia dentro del
