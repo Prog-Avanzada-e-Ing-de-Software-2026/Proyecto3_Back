@@ -17,11 +17,13 @@ import { EjercicioRealizado } from './ejercicio-realizado.entity.js';
 
 /**
  * Raíz del agregado Entrenamiento: la visita de un alumno al gimnasio. Toma el
- * plan vigente como referencia y registra la semana y el día elegidos, que
- * definen la carga prescripta que se le mostró.
+ * plan vigente como referencia y registra los ejercicios realizados.
  */
 @Entity({ tableName: 'entrenamiento' })
-@Index({ name: 'entrenamiento_alumno_fecha_index', properties: ['alumno', 'fecha'] })
+@Index({
+  name: 'entrenamiento_alumno_fecha_index',
+  properties: ['alumno', 'fecha'],
+})
 @Index({ name: 'entrenamiento_plan_id_index', properties: ['plan'] })
 export class Entrenamiento {
   @PrimaryKey({ type: 'integer' })
@@ -29,14 +31,6 @@ export class Entrenamiento {
 
   @Property({ columnType: 'timestamptz' })
   fecha!: Date;
-
-  @Property({ type: 'integer' })
-  nroSemana!: number;
-
-  // Número del día dentro del plan: el día es interno al agregado Plan, así que
-  // se referencia por su número y no por identidad.
-  @Property({ type: 'integer' })
-  nroDiaPlan!: number;
 
   @Property({ type: 'text', nullable: true })
   comentario: string | null = null;
@@ -53,7 +47,10 @@ export class Entrenamiento {
   })
   plan!: Rel<Plan>;
 
-  @OneToMany(() => EjercicioRealizado, (ejercicioRealizado) => ejercicioRealizado.entrenamiento)
+  @OneToMany(
+    () => EjercicioRealizado,
+    (ejercicioRealizado) => ejercicioRealizado.entrenamiento,
+  )
   ejerciciosRealizados = new Collection<EjercicioRealizado>(this);
 
   @Property({ columnType: 'timestamptz' })
