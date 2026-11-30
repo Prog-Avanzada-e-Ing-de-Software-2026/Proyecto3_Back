@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { paginationQueryBuilder } from './pagination-query-builder.js';
-import type { PaginableQuery } from './pagination-query-builder.js';
+import { paginationQueryHelper } from './pagination-query-helper.js';
+import type { PaginableQuery } from './pagination-query-helper.js';
 
 interface Row {
   id: number;
@@ -30,11 +30,11 @@ class FakeQuery implements PaginableQuery<Row> {
   }
 }
 
-describe('paginationQueryBuilder', () => {
+describe('paginationQueryHelper', () => {
   it('[pagination] traduce la página al skip y el límite al take', () => {
     const query = new FakeQuery([{ id: 11, name: 'once' }], 12);
 
-    paginationQueryBuilder(query, { page: 3, limit: 5 });
+    paginationQueryHelper(query, { page: 3, limit: 5 });
 
     expect(query.invocation).toEqual({ limit: 5, offset: 10 });
   });
@@ -42,7 +42,7 @@ describe('paginationQueryBuilder', () => {
   it('[pagination] la primera página no saltea filas', () => {
     const query = new FakeQuery([{ id: 1, name: 'uno' }], 1);
 
-    paginationQueryBuilder(query, { page: 1, limit: 10 });
+    paginationQueryHelper(query, { page: 1, limit: 10 });
 
     expect(query.invocation).toEqual({ limit: 10, offset: 0 });
   });
@@ -50,13 +50,13 @@ describe('paginationQueryBuilder', () => {
   it('[pagination] devuelve la misma consulta, no un envoltorio', () => {
     const query = new FakeQuery([{ id: 1, name: 'uno' }], 1);
 
-    expect(paginationQueryBuilder(query, { page: 2, limit: 5 })).toBe(query);
+    expect(paginationQueryHelper(query, { page: 2, limit: 5 })).toBe(query);
   });
 
   it('[pagination] no ejecuta la consulta: la ejecuta quien la recibe', async () => {
     const query = new FakeQuery([{ id: 1, name: 'uno' }], 1);
 
-    const paginada = paginationQueryBuilder(query, { page: 1, limit: 10 });
+    const paginada = paginationQueryHelper(query, { page: 1, limit: 10 });
 
     expect(query.ejecuciones).toBe(0);
 
@@ -71,7 +71,7 @@ describe('paginationQueryBuilder', () => {
     const rows = [{ id: 1, name: 'uno' }];
     const query = new FakeQuery(rows, 1);
 
-    const [items] = await paginationQueryBuilder(query, { page: 1, limit: 10 }).getResultAndCount();
+    const [items] = await paginationQueryHelper(query, { page: 1, limit: 10 }).getResultAndCount();
 
     expect(items).toBe(rows);
   });

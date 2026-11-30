@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { partialMatch } from '../../src/common/infrastructure/queries/partial-match.js';
-import { paginationQueryBuilder } from '../../src/common/infrastructure/queries/pagination-query-builder.js';
+import { paginationQueryHelper } from '../../src/common/infrastructure/queries/pagination-query-helper.js';
 import { Rol } from '../../src/modules/auth/domain/entities/rol.entity.js';
 import { Usuario } from '../../src/modules/auth/domain/entities/usuario.entity.js';
 import { CategoriaEjercicio } from '../../src/modules/catalogo/categorias-ejercicio/domain/entities/categoria-ejercicio.entity.js';
@@ -134,7 +134,7 @@ describe('partialMatch', () => {
   });
 
   it('[busqueda] se compone con la paginación', async () => {
-    const consulta = paginationQueryBuilder(
+    const consulta = paginationQueryHelper(
       entorno.orm.em.fork().createQueryBuilder(Ejercicio, 'e').select('*').where({ deletedAt: null }),
       { page: 1, limit: 2 },
     )
