@@ -1,4 +1,6 @@
 export function readObjectStorageConfig(
+  // Record representa nombres de variables de entorno y sus valores; los ausentes son undefined.
+  // Readonly impide asignar propiedades mediante este parámetro en tiempo de compilación.
   environment: Readonly<Record<string, string | undefined>> = process.env,
 ) {
   const names = [
