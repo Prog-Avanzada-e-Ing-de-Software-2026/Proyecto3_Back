@@ -2,14 +2,14 @@ import { Collection } from '@mikro-orm/core';
 import type { Rel } from '@mikro-orm/core';
 import {
   Entity,
+  ManyToMany,
   ManyToOne,
-  OneToMany,
   PrimaryKey,
   Property,
 } from '@mikro-orm/decorators/legacy';
 // oxlint-disable-next-line import/no-cycle -- el plan declara la colección inversa de sus días.
 import { Plan } from './plan.entity.js';
-// oxlint-disable-next-line import/no-cycle -- el ejercicio planificado declara el lado propietario de la relación.
+// oxlint-disable-next-line import/no-cycle -- el catálogo vuelve al día a través del plan y los entrenamientos.
 import { EjercicioPlanificado } from '../value-objects/ejercicio-planificado.vo.js';
 
 /**
@@ -30,7 +30,13 @@ export class DiaDelPlan {
   })
   plan!: Rel<Plan>;
 
-  @OneToMany(() => EjercicioPlanificado, (ejercicioPlanificado) => ejercicioPlanificado.diaDelPlan)
+  @ManyToMany({
+    entity: () => EjercicioPlanificado,
+    pivotTable: 'dia_del_plan_ejercicio',
+    joinColumn: 'dia_del_plan_id',
+    inverseJoinColumn: 'ejercicio_planificado_id',
+    orderBy: { orden: 'asc', id: 'asc' },
+  })
   ejercicios = new Collection<EjercicioPlanificado>(this);
 
   @Property({ columnType: 'timestamptz' })

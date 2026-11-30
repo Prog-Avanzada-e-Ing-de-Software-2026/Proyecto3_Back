@@ -1,11 +1,16 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { cerrarPostgres, iniciarPostgres, POSTGRES_IMAGE } from '../support/postgres.js';
+import {
+  cerrarPostgres,
+  iniciarPostgres,
+  POSTGRES_IMAGE,
+} from '../support/postgres.js';
 import type { EntornoPostgres } from '../support/postgres.js';
 
 const TABLAS_ESPERADAS = [
   'alumno',
   'categoria_ejercicio',
   'dia_del_plan',
+  'dia_del_plan_ejercicio',
   'ejercicio',
   'ejercicio_planificado',
   'ejercicio_realizado',
@@ -14,6 +19,8 @@ const TABLAS_ESPERADAS = [
   'objetivo_plan',
   'permiso',
   'plan',
+  'plan_core',
+  'plan_movilidad',
   'prescripcion_semanal',
   'profesor',
   'rol',
@@ -26,11 +33,10 @@ const TABLAS_ESPERADAS = [
 const INDICES_ESPERADOS = [
   'alumno_profesor_asignado_index',
   'categoria_ejercicio_nombre_lower_unique',
+  'dia_del_plan_ejercicio_inclusion_unique',
   'ejercicio_categoria_id_index',
   'ejercicio_nombre_lower_unique',
-  'ejercicio_planificado_dia_del_plan_index',
   'ejercicio_planificado_ejercicio_index',
-  'ejercicio_planificado_plan_bloque_index',
   'ejercicio_realizado_ejercicio_index',
   'entrenamiento_alumno_fecha_index',
   'entrenamiento_plan_id_index',
@@ -38,6 +44,8 @@ const INDICES_ESPERADOS = [
   'objetivo_plan_nombre_lower_unique',
   'plan_alumno_fecha_desde_index',
   'plan_alumno_numero_index',
+  'plan_core_inclusion_unique',
+  'plan_movilidad_inclusion_unique',
   'plan_profesor_id_index',
   'prescripcion_semanal_plan_semana_unique',
   'serie_ejercicio_realizado_index',
@@ -52,17 +60,21 @@ const INDICES_ELIMINADOS = [
 ];
 
 async function tablasDeNegocio(entorno: EntornoPostgres): Promise<string[]> {
-  const filas = await entorno.orm.em.getConnection().execute<{ tablename: string }[]>(
-    `select tablename from pg_tables where schemaname = 'public' and tablename <> 'mikro_orm_migrations' order by tablename;`,
-  );
+  const filas = await entorno.orm.em
+    .getConnection()
+    .execute<{ tablename: string }[]>(
+      `select tablename from pg_tables where schemaname = 'public' and tablename <> 'mikro_orm_migrations' order by tablename;`,
+    );
 
   return filas.map((fila) => fila.tablename);
 }
 
 async function indicesDeNegocio(entorno: EntornoPostgres): Promise<string[]> {
-  const filas = await entorno.orm.em.getConnection().execute<{ indexname: string }[]>(
-    `select indexname from pg_indexes where schemaname = 'public' order by indexname;`,
-  );
+  const filas = await entorno.orm.em
+    .getConnection()
+    .execute<{ indexname: string }[]>(
+      `select indexname from pg_indexes where schemaname = 'public' order by indexname;`,
+    );
 
   return filas.map((fila) => fila.indexname);
 }
@@ -86,7 +98,9 @@ describe(`migración de add-usuario-identity sobre PostgreSQL 18 (${POSTGRES_IMA
     for (const tabla of TABLAS_ESPERADAS) {
       const [fila] = await entorno.orm
         .em!.getConnection()
-        .execute<{ total: string }[]>(`select count(*)::text as total from "${tabla}";`);
+        .execute<{ total: string }[]>(
+          `select count(*)::text as total from "${tabla}";`,
+        );
 
       expect(fila.total, `la tabla ${tabla} debe quedar vacía`).toBe('0');
     }
@@ -95,10 +109,12 @@ describe(`migración de add-usuario-identity sobre PostgreSQL 18 (${POSTGRES_IMA
   it('[migracion] declara los índices de búsqueda y de integridad', async () => {
     const indices = await indicesDeNegocio(entorno);
 
-    expect(indices.filter((indice) => INDICES_ESPERADOS.includes(indice))).toEqual(
-      INDICES_ESPERADOS,
-    );
-    expect(indices.filter((indice) => INDICES_ELIMINADOS.includes(indice))).toEqual([]);
+    expect(
+      indices.filter((indice) => INDICES_ESPERADOS.includes(indice)),
+    ).toEqual(INDICES_ESPERADOS);
+    expect(
+      indices.filter((indice) => INDICES_ELIMINADOS.includes(indice)),
+    ).toEqual([]);
   }, 60_000);
 
   it('[migracion] revierte los índices retirados y los deja fuera al reaplicar', async () => {
@@ -113,7 +129,9 @@ describe(`migración de add-usuario-identity sobre PostgreSQL 18 (${POSTGRES_IMA
     await entorno.orm.migrator.up();
 
     const reaplicados = await indicesDeNegocio(entorno);
-    expect(reaplicados.filter((indice) => INDICES_ELIMINADOS.includes(indice))).toEqual([]);
+    expect(
+      reaplicados.filter((indice) => INDICES_ELIMINADOS.includes(indice)),
+    ).toEqual([]);
   }, 60_000);
 
   it('[migracion] revierte sin dejar ninguna tabla del cambio', async () => {

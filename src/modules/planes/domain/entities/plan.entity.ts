@@ -3,6 +3,7 @@ import type { Rel } from '@mikro-orm/core';
 import {
   Entity,
   Index,
+  ManyToMany,
   ManyToOne,
   OneToMany,
   PrimaryKey,
@@ -20,7 +21,7 @@ import { Entrenamiento } from '../../../entrenamientos/domain/entities/entrenami
 import { DiaDelPlan } from './dia-del-plan.entity.js';
 // oxlint-disable-next-line import/no-cycle -- la prescripción semanal declara el lado propietario de la relación.
 import { PrescripcionSemanal } from '../value-objects/prescripcion-semanal.vo.js';
-// oxlint-disable-next-line import/no-cycle -- el ejercicio planificado declara el lado propietario de la relación.
+// oxlint-disable-next-line import/no-cycle -- el catálogo vuelve al plan a través de los entrenamientos.
 import { EjercicioPlanificado } from '../value-objects/ejercicio-planificado.vo.js';
 
 /**
@@ -31,8 +32,14 @@ import { EjercicioPlanificado } from '../value-objects/ejercicio-planificado.vo.
 @Entity({ tableName: 'plan' })
 // El número de plan es sucesivo por alumno, pero la unicidad se resuelve en el
 // caso de uso: la base solo indexa la búsqueda del próximo número.
-@Index({ name: 'plan_alumno_numero_index', properties: ['alumno', 'numeroPlan'] })
-@Index({ name: 'plan_alumno_fecha_desde_index', properties: ['alumno', 'fechaDesde'] })
+@Index({
+  name: 'plan_alumno_numero_index',
+  properties: ['alumno', 'numeroPlan'],
+})
+@Index({
+  name: 'plan_alumno_fecha_desde_index',
+  properties: ['alumno', 'fechaDesde'],
+})
 @Index({ name: 'plan_profesor_id_index', properties: ['profesor'] })
 export class Plan {
   @PrimaryKey({ type: 'integer' })
@@ -68,15 +75,31 @@ export class Plan {
   })
   objetivo!: Rel<ObjetivoPlan>;
 
-  // Los bloques de movilidad y core se distinguen por `EjercicioPlanificado.bloque`:
-  // dos colecciones sobre la misma clave foránea no son representables en el ORM.
-  @OneToMany(() => EjercicioPlanificado, (ejercicioPlanificado) => ejercicioPlanificado.plan)
-  ejerciciosPlanificados = new Collection<EjercicioPlanificado>(this);
+  @ManyToMany({
+    entity: () => EjercicioPlanificado,
+    pivotTable: 'plan_movilidad',
+    joinColumn: 'plan_id',
+    inverseJoinColumn: 'ejercicio_planificado_id',
+    orderBy: { orden: 'asc', id: 'asc' },
+  })
+  movilidad = new Collection<EjercicioPlanificado>(this);
+
+  @ManyToMany({
+    entity: () => EjercicioPlanificado,
+    pivotTable: 'plan_core',
+    joinColumn: 'plan_id',
+    inverseJoinColumn: 'ejercicio_planificado_id',
+    orderBy: { orden: 'asc', id: 'asc' },
+  })
+  core = new Collection<EjercicioPlanificado>(this);
 
   @OneToMany(() => DiaDelPlan, (diaDelPlan) => diaDelPlan.plan)
   diasPlan = new Collection<DiaDelPlan>(this);
 
-  @OneToMany(() => PrescripcionSemanal, (prescripcionSemanal) => prescripcionSemanal.plan)
+  @OneToMany(
+    () => PrescripcionSemanal,
+    (prescripcionSemanal) => prescripcionSemanal.plan,
+  )
   prescripcionesSemanales = new Collection<PrescripcionSemanal>(this);
 
   @OneToMany(() => Entrenamiento, (entrenamiento) => entrenamiento.plan)
