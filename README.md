@@ -131,6 +131,62 @@ Las variables `DB_*` las consume `src/mikro-orm.config.ts`; `PORT` la consume
 >   cuando el proveedor de PostgreSQL lo exija.
 > - Los valores de arriba son solo para desarrollo local.
 
+### Almacenamiento de objetos (opcional, sin consumidores actuales)
+
+Los componentes comunes de almacenamiento son independientes de la base de datos.
+La aplicación actual no los importa ni requiere variables S3 para iniciar.
+No hay endpoints ni casos de uso de fotos implementados por esta integración.
+
+Cuando un módulo necesite almacenamiento, debe importar explícitamente
+`ObjectStorageModule` desde
+`src/common/infrastructure/storage/object-storage.module.ts` e inyectar el token
+`OBJECT_STORAGE` con el contrato `IObjectStorage`, definidos en
+`src/common/application/storage/object-storage.interface.ts`.
+El SDK permanece encapsulado en infraestructura; no se inyecta en aplicación.
+
+El entorno del backend que importe ese módulo debe proporcionar:
+
+```dotenv
+AWS_ENDPOINT_URL_S3="https://your-branch-storage-endpoint.example"
+AWS_ACCESS_KEY_ID="replace-with-your-neon-key-id"
+AWS_SECRET_ACCESS_KEY="replace-with-your-neon-secret"
+AWS_REGION="us-east-1"
+S3_BUCKET="assets"
+```
+
+Estos valores son ejemplos: usar el endpoint, las credenciales, la región y el
+bucket del entorno correspondiente. No hay región ni bucket predeterminados.
+Las cinco variables son obligatorias al inicializar el módulo; las ausentes,
+vacías o un endpoint que no sea una URL HTTP/HTTPS producen un error con los
+nombres afectados, sin mostrar sus valores. Se reutiliza la carga de `dotenv`
+existente; no se debe guardar ni enviar la clave secreta al frontend.
+
+El bucket debe existir previamente. Inicializar el módulo no contacta a Neon,
+crea buckets ni genera credenciales. Usa un único cliente S3 con
+`forcePathStyle: true` y libera sus recursos al cerrar el módulo NestJS.
+
+| Operación del contrato               | Entrada                                        | Resultado                                                                     |
+| ------------------------------------ | ---------------------------------------------- | ----------------------------------------------------------------------------- |
+| `upload({ key, body, contentType })` | Clave, bytes `Uint8Array` y tipo de contenido  | Clave, una vez confirmada la subida                                           |
+| `delete(key)`                        | Clave dentro del bucket configurado            | Sin resultado; repetir la eliminación de un objeto ausente es válido según S3 |
+| `getReadUrl(key, expiresIn)`         | Clave y vigencia entera de 1 a 604800 segundos | URL firmada de lectura; 3600 segundos equivalen a una hora                    |
+
+Firmar una URL no descarga ni comprueba la existencia del objeto. La URL vence:
+no debe persistirse ni registrarse en logs. La referencia duradera es la clave
+del objeto; este cambio no modifica `Ejercicio.foto` ni asocia archivos a entidades.
+La validación de formatos/tamaños, autorización y compensación entre almacenamiento
+y PostgreSQL corresponden a los futuros consumidores.
+
+Las vigencias inválidas producen `RangeError` antes de firmar. Los fallos del
+proveedor o firmador se traducen a `ObjectStorageError`, con `operation` y una
+causa interna (`cause`). Su mensaje no incluye credenciales ni URLs firmadas:
+no serializar ni registrar indiscriminadamente la causa. El adaptador no los
+convierte en errores HTTP ni los oculta como resultados vacíos.
+
+Las pruebas de estos componentes usan dobles de las dependencias externas y no
+requieren credenciales ni acceso a Neon. No demuestran una integración real con
+el proveedor.
+
 ### Paso 4: Preparar PostgreSQL
 
 La aplicación necesita un servidor **PostgreSQL 18** accesible con las
