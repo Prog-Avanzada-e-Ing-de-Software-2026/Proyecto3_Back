@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { partialMatch } from './partial-match.js';
+import { partialMatchQueryHelper } from './partial-match-query-helper.js';
 
 interface Fila {
   nombre: string;
@@ -11,7 +11,7 @@ interface Condicion {
 }
 
 function condicion(termino: string | null | undefined): Condicion {
-  return partialMatch<Fila>(termino, ['nombre']) as unknown as Condicion;
+  return partialMatchQueryHelper<Fila>(termino, ['nombre']) as unknown as Condicion;
 }
 
 function patronDe(condicion: Condicion): unknown {
@@ -20,12 +20,12 @@ function patronDe(condicion: Condicion): unknown {
   return condicion.$or[0][clave].$like.params[0];
 }
 
-describe('partialMatch', () => {
+describe('partialMatchQueryHelper', () => {
   it('[busqueda] un término vacío no agrega condición', () => {
-    expect(partialMatch<Fila>(undefined, ['nombre'])).toEqual({});
-    expect(partialMatch<Fila>(null, ['nombre'])).toEqual({});
-    expect(partialMatch<Fila>('', ['nombre'])).toEqual({});
-    expect(partialMatch<Fila>('   ', ['nombre'])).toEqual({});
+    expect(partialMatchQueryHelper<Fila>(undefined, ['nombre'])).toEqual({});
+    expect(partialMatchQueryHelper<Fila>(null, ['nombre'])).toEqual({});
+    expect(partialMatchQueryHelper<Fila>('', ['nombre'])).toEqual({});
+    expect(partialMatchQueryHelper<Fila>('   ', ['nombre'])).toEqual({});
   });
 
   it('[busqueda] envuelve el término recortado en comodines', () => {
@@ -42,14 +42,14 @@ describe('partialMatch', () => {
 
   it('[busqueda] arma una condición por columna', () => {
     const una = condicion('banca');
-    const dos = partialMatch<Fila>('banca', ['nombre', 'descripcion']) as unknown as Condicion;
+    const dos = partialMatchQueryHelper<Fila>('banca', ['nombre', 'descripcion']) as unknown as Condicion;
 
     expect(una.$or).toHaveLength(1);
     expect(dos.$or).toHaveLength(2);
   });
 
   it('[busqueda] rechaza un nombre que no es una columna', () => {
-    expect(() => partialMatch<Fila>('banca', ['nombreComercial' as unknown as keyof Fila])).toThrow(
+    expect(() => partialMatchQueryHelper<Fila>('banca', ['nombreComercial' as unknown as keyof Fila])).toThrow(
       'snake_case',
     );
   });

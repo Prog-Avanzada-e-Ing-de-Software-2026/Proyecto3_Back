@@ -10,7 +10,7 @@ const COLUMNA = /^[a-z][a-z0-9_]*$/;
  * patrón (`lower(unaccent(...))`), así que `extension` encuentra `Extensión`.
  * Recibe nombres de columna en snake_case.
  */
-export function partialMatch<T>(
+export function partialMatchQueryHelper<T>(
   term: string | null | undefined,
   columns: readonly [keyof T & string, ...(keyof T & string)[]],
 ): QBFilterQuery<T> {
@@ -24,7 +24,7 @@ export function partialMatch<T>(
     $or: columns.map((columna) => {
       if (!COLUMNA.test(columna)) {
         throw new Error(
-          `partialMatch: "${columna}" no es una columna; usá su nombre en snake_case.`,
+          `partialMatchQueryHelper: "${columna}" no es una columna; usá su nombre en snake_case.`,
         );
       }
 

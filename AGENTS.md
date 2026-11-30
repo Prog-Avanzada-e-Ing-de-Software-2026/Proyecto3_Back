@@ -323,7 +323,7 @@ La paginación está resuelta en `common/` y **no se reimplementa por módulo**.
 
 La búsqueda de texto por contenido (`%texto%`) está resuelta en `common/` y **no se reimplementa por módulo**.
 
-- **`partialMatch`** (`common/infrastructure/queries/partial-match.ts`) devuelve la condición: recibe el término y una o más columnas de texto y arma un `$or` con `$like` sobre `lower(unaccent(columna))`. Recorta el término, lo envuelve en comodines y escapa `%`, `_` y `\`; un término vacío devuelve `{}`, que no agrega cláusula.
+- **`partialMatchQueryHelper`** (`common/infrastructure/queries/partial-match-query-helper.ts`) devuelve la condición: recibe el término y una o más columnas de texto y arma un `$or` con `$like` sobre `lower(unaccent(columna))`. Recorta el término, lo envuelve en comodines y escapa `%`, `_` y `\`; un término vacío devuelve `{}`, que no agrega cláusula.
 - **Normalización:** compara la base, así que ignora mayúsculas y diacríticos en la columna y en el patrón: `extension` encuentra `Extensión`. La extensión `unaccent` se crea en su migración.
 - **Columnas, no propiedades:** recibe el nombre de la columna en snake_case; un nombre camelCase falla con un error explícito. No resuelve joins: buscar en otra entidad es un Query Object.
 - **Rendimiento:** `%texto%` no usa btree. Si una búsqueda se vuelve pesada, el índice es un GIN `pg_trgm` sobre la misma expresión.
