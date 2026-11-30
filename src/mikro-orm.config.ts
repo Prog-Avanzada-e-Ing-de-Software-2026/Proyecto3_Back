@@ -7,9 +7,39 @@ import { Alumno } from './modules/alumnos/domain/entities/alumno.entity.js';
 import { Permiso } from './modules/auth/domain/entities/permiso.entity.js';
 import { Rol } from './modules/auth/domain/entities/rol.entity.js';
 import { Usuario } from './modules/auth/domain/entities/usuario.entity.js';
+import { CategoriaEjercicio } from './modules/catalogo/categorias-ejercicio/domain/entities/categoria-ejercicio.entity.js';
+import { Ejercicio } from './modules/catalogo/ejercicios/domain/entities/ejercicio.entity.js';
+import { Material } from './modules/catalogo/materiales/domain/entities/material.entity.js';
+import { ObjetivoPlan } from './modules/catalogo/objetivos-plan/domain/entities/objetivo-plan.entity.js';
+import { Unidad } from './modules/catalogo/unidades/domain/entities/unidad.entity.js';
+import { EjercicioRealizado } from './modules/entrenamientos/domain/entities/ejercicio-realizado.entity.js';
+import { Entrenamiento } from './modules/entrenamientos/domain/entities/entrenamiento.entity.js';
+import { Serie } from './modules/entrenamientos/domain/value-objects/serie.vo.js';
+import { DiaDelPlan } from './modules/planes/domain/entities/dia-del-plan.entity.js';
+import { Plan } from './modules/planes/domain/entities/plan.entity.js';
+import { EjercicioPlanificado } from './modules/planes/domain/value-objects/ejercicio-planificado.vo.js';
+import { PrescripcionSemanal } from './modules/planes/domain/value-objects/prescripcion-semanal.vo.js';
 import { Profesor } from './modules/profesores/domain/entities/profesor.entity.js';
 
-const ENTIDADES_AUDITADAS = [Usuario, Rol, Permiso, Alumno, Profesor];
+const ENTIDADES_AUDITADAS = [
+  Usuario,
+  Rol,
+  Permiso,
+  Alumno,
+  Profesor,
+  ObjetivoPlan,
+  Material,
+  Unidad,
+  CategoriaEjercicio,
+  Ejercicio,
+  Plan,
+  DiaDelPlan,
+  PrescripcionSemanal,
+  EjercicioPlanificado,
+  Entrenamiento,
+  EjercicioRealizado,
+  Serie,
+];
 
 export default defineConfig({
   host: process.env.DB_HOST ?? 'localhost',
@@ -18,8 +48,10 @@ export default defineConfig({
   password: process.env.DB_PASSWORD,
   dbName: process.env.DB_NAME ?? 'mi_proyecto',
 
-  entities: ['./dist/**/*.entity.js'],
-  entitiesTs: ['./src/**/*.entity.ts'],
+  // Agregados y entidades en `entities/`; los value objects persistidos como
+  // tablas propias de su agregado viven en `value-objects/` con sufijo `.vo.ts`.
+  entities: ['./dist/**/*.entity.js', './dist/**/*.vo.js'],
+  entitiesTs: ['./src/**/*.entity.ts', './src/**/*.vo.ts'],
 
   metadataProvider: ReflectMetadataProvider,
 

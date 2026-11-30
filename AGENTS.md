@@ -81,7 +81,7 @@ Solo los cambios sin efecto en comportamiento, contratos, esquema o código pued
   - Verbos técnicos y de intención en inglés: `createEntrenamiento()`, `findPlanById()`, `listAlumnos()`, `CreatePlanUseCase`, `FindPlanByIdQuery`, `CreatePlanDto`.
   - Entidades, value objects, atributos, enums y conceptos en español, sin traducir: `Plan`, `Entrenamiento`, `Alumno`, `Profesor`, `fechaDesde`, `cantidadObjetivo`, `prescripcionesSemanales`.
   - Comportamientos del dominio en español, tal como figuran en el lenguaje ubicuo: `estaActivo()`, `abarcaRangoDeFechas()`, `darDeAlta()`, `obtenerRecordDeEjercicio()`. Un método de entidad nombra un comportamiento del negocio, no una operación de CRUD.
-  - Identificadores transversales técnicos en inglés: `createdAt`, `updatedById`, `deletedAt` (§6.1), `execute`, `input`, `result`, y los componentes comunes de paginación (§5.11): `Page`, `PaginationDto`, `toPage`, `mapPage`, `applyPagination`, con `page`, `limit`, `total` y `offset` como parámetros.
+  - Identificadores transversales técnicos en inglés: `createdAt`, `updatedById`, `deletedAt` (§6.1), `execute`, `input`, `result`, y los componentes comunes de paginación (§5.11): `Page`, `PaginationDto`, `toPage`, `mapPage`, `PaginationQueryHelper.applyPagination`, con `page`, `limit`, `total` y `offset` como parámetros.
   - Archivos y carpetas: verbo en inglés y sustantivo de dominio en español, con el guion de §5.2: `create-plan.use-case.ts`, `plan.entity.ts`, `plan.repository.interface.ts`, `micro-orm-plan.repository.ts`. Un sustantivo transversal técnico, que no pertenece al dominio, queda en inglés: `pagination.dto.ts`, `pagination.mapper.ts`, `page.interface.ts`.
   - **La frontera entre las dos reglas es la naturaleza del nombre:** si describe una regla del gimnasio, queda en español aunque sea un método; si describe una operación técnica sobre los datos, va en inglés. `createEntrenamiento()` crea una fila; `darDeAlta()` cambia el estado de negocio de un `Alumno`.
   - Renombrar un concepto de dominio es una decisión de alcance: se cambia primero en `docs/dominio/` mediante un cambio de OpenSpec, nunca solo en el código.
@@ -90,13 +90,14 @@ Solo los cambios sin efecto en comportamiento, contratos, esquema o código pued
 - **NestJS:** un módulo por capacidad de negocio. La estructura de carpetas, las capas y las dependencias permitidas están en §5; no se repiten acá.
 - **Validación de entrada:** DTO como clase con `class-validator` y `ValidationPipe` global. Detalle en §5.6.
 - **MikroORM:** el ORM no se inyecta en `application/` ni en `domain/`: los casos de uso (comandos y lecturas) y los Query Objects acceden a la persistencia a través de un contrato (§5.4).
-  - Las entidades deben llamarse `*.entity.ts` (el config las busca con `./src/**/*.entity.ts`).
+  - Las entidades y agregados se llaman `*.entity.ts` y viven en `domain/entities/`; los value objects persistidos como tabla propia de su agregado se llaman `*.vo.ts`, viven en `domain/value-objects/` y el config descubre ambos (`./src/**/*.entity.ts` y `./src/**/*.vo.ts`).
   - Usar los decoradores legacy de `@mikro-orm/decorators/legacy`, consistentes con el `ReflectMetadataProvider` configurado.
   - Las migraciones viven en `src/migrations`.
   - Toda entidad persistente declara las seis columnas de auditoría de §6.1 en su propia definición; el flujo de aplicación que la crea o la modifica las completa, nunca la entidad.
 - **Reglas de dominio:** se validan dentro de la raíz del agregado, no en controladores ni en DTOs. Un VO es inmutable; una entidad conserva identidad.
 - **Errores de dominio:** no exponer detalles de persistencia en la API. Los errores semánticos se traducen a HTTP en el límite de presentación, sin filtrar trazas ni detalles internos.
 - **Manejo de errores:** el tratamiento general está centralizado en un filtro global; `try/catch` es selectivo y solo traduce excepciones técnicas, recupera de un fallo esperable con alternativa concreta, agrega contexto sin ocultar la causa o compensa una operación no atómica. Un `catch` que solo registra y devuelve vacío está prohibido. Las excepciones del driver se traducen en `infrastructure/`; nunca llegan al cliente.
+- **Comentarios:** documentan solo la razón de una decisión, una excepción deliberada o una regla que el código no deja ver. No citan identificadores de reglas (`RN-nn`) ni de historias (`HU n`) salvo pedido explícito: esa trazabilidad pertenece al nombre del test (§10).
 - **Formato:** Prettier (`singleQuote`, `trailingComma: all`) y oxlint. No introducir reglas nuevas de lint sin justificarlo.
 - **Guardas de arquitectura en oxlint:** `.oxlintrc.json` hace cumplir automáticamente cuatro reglas, verificadas contra `yarn lint`:
   - `import/no-cycle` detecta ciclos entre módulos, síntoma de límites mal trazados (§5.4).
@@ -232,7 +233,7 @@ No crear `<capacidad>.service.ts` ni `*-query.service.ts` en `application/`, ni 
 - El DTO se importa solo como tipo (`import type`), así `application/` no arrastra `class-validator` ni Swagger en runtime, y nunca se persiste ni se entrega a un puerto (§5.7, §5.9). El caso de uso no vuelve a validar formato: eso sigue en el `ValidationPipe`.
 - Quien invoca el caso de uso fuera de HTTP —la carga inicial— construye el DTO con los mismos campos; tampoco inventa un tipo paralelo.
 - `domain/entities/<agregado>.input.ts` es **otra cosa**: el contrato de construcción de la entidad (`Rol.crear`), no el de la operación de aplicación. Que exista no habilita un Input de operación.
-- **Comentarios en el código:** solo lo que no se deduce leyendo el nombre y el tipo —la razón de una decisión, una excepción deliberada, una regla de negocio—. El resto se borra: no se documenta lo que el código ya dice.
+- **Comentarios en el código:** solo lo que no se deduce leyendo el nombre y el tipo —la razón de una decisión, una excepción deliberada, una regla de negocio—. El resto se borra: no se documenta lo que el código ya dice. Tampoco se citan identificadores `RN-nn` ni `HU n` en comentarios, JSDoc ni en las migraciones, salvo que se pida explícitamente; esa trazabilidad vive en el nombre del test (§10).
 
 **Dos artefactos, dos dueños.** El DTO es la entrada de la operación; la entidad, el objeto con invariantes. No se reemplazan entre sí y ninguno se salta:
 
@@ -311,13 +312,24 @@ Recursos ya definidos por las historias pendientes, con la acción de cada una: 
 
 La paginación está resuelta en `common/` y **no se reimplementa por módulo**. Todo listado paginado se apoya en estos componentes tal como están; no se crea una variante propia.
 
+Por requisito de la cátedra, los query helpers son clases sin estado con un único método estático: `PaginationQueryHelper.applyPagination(...)` y `PartialMatchQueryHelper.buildPartialMatchCondition(...)`. No necesitan instancias ni registro como providers de NestJS.
+
 - **`PaginationDto`** (`common/presentation/dto/pagination.dto.ts`) declara `page` y `limit` como query params con `class-validator`: página 1 y 10 filas por defecto, techo de 100. Un DTO de listado propio lo extiende y agrega sus filtros; nunca redeclara `page` ni `limit`.
-- **`skip`/`take`:** `applyPagination` (`common/infrastructure/queries/pagination-query-builder.ts`) calcula `offset = (page - 1) * limit`, aplica `limit`/`offset` y devuelve la consulta lista para ejecutar; no ejecuta ni proyecta. Es el único lugar con esa aritmética y vive en `infrastructure/`. La ejecución queda en la implementación del puerto.
+- **`skip`/`take`:** `PaginationQueryHelper.applyPagination` (`common/infrastructure/queries/pagination-query-helper.ts`) calcula `offset = (page - 1) * limit`, aplica `limit`/`offset` y devuelve la consulta lista para ejecutar; no ejecuta ni proyecta. Es el único lugar con esa aritmética y vive en `infrastructure/`. La ejecución queda en la implementación del puerto.
 - **`Page<T>`** (`common/application/pagination/page.interface.ts`) es la única forma de una página: `{ items, page, limit, totalPages }`, con `totalPages = ceil(total / limit)`. El total de filas no se expone en el sobre. La compone el puerto de lectura con `toPage`, a partir de las filas y el total; el caso de uso conserva el sobre al proyectar las filas.
-- **Ejecución y proyección:** la implementación del puerto ejecuta la consulta paginada con `getResultAndCount()` —que cuenta sin límite ni desplazamiento— y arma `Page<Agregado>` con `toPage`. El caso de uso proyecta las filas con el mapper de la capacidad (`application/mappers/`) y `mapPage(page, mapper)`, que conserva `page`, `limit` y `totalPages`. El mapper no se pasa a `applyPagination`: la proyección pertenece a la capa de aplicación.
-- **El puerto de lectura recibe valores** —`{ page, limit }` y los filtros—, nunca el DTO (§5.9). Ni el `QueryBuilder` ni `applyPagination` cruzan hacia `application/`.
+- **Ejecución y proyección:** la implementación del puerto ejecuta la consulta paginada con `getResultAndCount()` —que cuenta sin límite ni desplazamiento— y arma `Page<Agregado>` con `toPage`. El caso de uso proyecta las filas con el mapper de la capacidad (`application/mappers/`) y `mapPage(page, mapper)`, que conserva `page`, `limit` y `totalPages`. El mapper no se pasa a `PaginationQueryHelper.applyPagination`: la proyección pertenece a la capa de aplicación.
+- **El puerto de lectura recibe valores** —`{ page, limit }` y los filtros—, nunca el DTO (§5.9). Ni el `QueryBuilder` ni `PaginationQueryHelper.applyPagination` cruzan hacia `application/`.
 - Un listado paginado no obliga a un Query Object: el caso de uso y el puerto de lectura alcanzan, y el Query Object sigue siendo opcional (§5.8).
 
+### 5.12 Búsqueda por coincidencia parcial
+
+La búsqueda de texto por contenido (`%texto%`) está resuelta en `common/` y **no se reimplementa por módulo**.
+
+- **`PartialMatchQueryHelper.buildPartialMatchCondition`** (`common/infrastructure/queries/partial-match-query-helper.ts`) devuelve la condición: recibe el término y una o más columnas de texto y arma un `$or` con `$like` sobre `lower(unaccent(columna))`. Recorta el término, lo envuelve en comodines y escapa `%`, `_` y `\`; un término vacío devuelve `{}`, que no agrega cláusula.
+- **Normalización:** compara la base, así que ignora mayúsculas y diacríticos en la columna y en el patrón: `extension` encuentra `Extensión`. La extensión `unaccent` se crea en su migración.
+- **Columnas, no propiedades:** recibe el nombre de la columna en snake_case; un nombre camelCase falla con un error explícito. No resuelve joins: buscar en otra entidad es un Query Object.
+- **Rendimiento:** `%texto%` no usa btree. Si una búsqueda se vuelve pesada, el índice es un GIN `pg_trgm` sobre la misma expresión.
+- Devuelve un `QBFilterQuery`, así que compone con `find`/`findOne` y con `PaginationQueryHelper.applyPagination`; no ejecuta ni proyecta.
 
 ## 6. Auditoría de entidades
 

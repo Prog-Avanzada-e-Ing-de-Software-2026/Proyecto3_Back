@@ -16,13 +16,15 @@ export interface PaginableQuery<Entity> {
  * puerto, que ejecuta y arma la página con `toPage`. Conservar el tipo recibido
  * permite seguir encadenando filtros y orden sobre la consulta ya paginada.
  */
-export function applyPagination<Entity extends object, QB extends PaginableQuery<Entity>>(
-  query: QB,
-  pagination: { page: number; limit: number },
-): QB {
-  const offset = (pagination.page - 1) * pagination.limit;
+export class PaginationQueryHelper {
+  static applyPagination<
+    Entity extends object,
+    QB extends PaginableQuery<Entity>,
+  >(query: QB, pagination: { page: number; limit: number }): QB {
+    const offset = (pagination.page - 1) * pagination.limit;
 
-  query.limit(pagination.limit, offset);
+    query.limit(pagination.limit, offset);
 
-  return query;
+    return query;
+  }
 }

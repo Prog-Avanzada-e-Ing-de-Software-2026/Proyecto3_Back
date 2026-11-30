@@ -408,7 +408,7 @@ El documento distingue comandos de consultas. Esa distinción es **semántica**:
 - Devuelve una **proyección** (`<Nombre>Result`) cuando el resultado no coincide con una entidad, o los agregados cuando la lectura es de una sola raíz y el agregado ya es el modelo adecuado. La proyección es la opción por defecto en lecturas que cruzan agregados.
 - No muta estado, no llama `flush()` y no conoce MikroORM.
 
-**Paginación:** no se reimplementa. Todo listado paginado usa los componentes comunes de `common/` —`PaginationDto`, `Page<T>`, `toPage`, `mapPage` y `applyPagination`—; la implementación del puerto aplica `applyPagination`, ejecuta la consulta y devuelve `Page<Agregado>`, y el caso de uso proyecta con `mapPage` y el mapper de la capacidad. La norma y el detalle están en `AGENTS.md` §5.11. La paginación por sí sola no obliga a un Query Object.
+**Paginación:** no se reimplementa. Todo listado paginado usa los componentes comunes de `common/` —`PaginationDto`, `Page<T>`, `toPage`, `mapPage` y `PaginationQueryHelper.applyPagination`—; la implementación del puerto aplica `PaginationQueryHelper.applyPagination`, ejecuta la consulta y devuelve `Page<Agregado>`, y el caso de uso proyecta con `mapPage` y el mapper de la capacidad. La norma y el detalle están en `AGENTS.md` §5.11. La paginación por sí sola no obliga a un Query Object.
 
 Ejemplos de intención para las lecturas que sí ameritan un Query Object:
 
@@ -445,7 +445,7 @@ La optimización de consultas —N+1, joins que nadie consume, límites, paginac
 - Node 24 y Yarn 4; Vitest 4, oxlint y Prettier.
 - MikroORM 7, PostgreSQL y migraciones de `@mikro-orm/migrations`.
 - `ReflectMetadataProvider` y decoradores legacy configurados; imports relativos con sufijo `.js`.
-- `entities: ['./dist/**/*.entity.js']`, `entitiesTs: ['./src/**/*.entity.ts']` en `src/mikro-orm.config.ts`.
+- `entities: ['./dist/**/*.entity.js', './dist/**/*.vo.js']`, `entitiesTs: ['./src/**/*.entity.ts', './src/**/*.vo.ts']` en `src/mikro-orm.config.ts`; los value objects persistidos como tabla propia de su agregado viven en `domain/value-objects/` con sufijo `.vo.ts`.
 - Validación de entrada: `class-validator` 0.15, `class-transformer` 0.5 y `@nestjs/mapped-types` 12 (alineado con NestJS 12), **ya instalados** como dependencias de runtime. Sin ellos `ValidationPipe` no funciona: no hay alternativa pendiente de decidir.
 
 ### Convenciones de implementación
