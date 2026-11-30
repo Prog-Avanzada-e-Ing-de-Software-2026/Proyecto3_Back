@@ -30,16 +30,7 @@ import { EjercicioPlanificado } from '../value-objects/ejercicio-planificado.vo.
  * partir de las fechas.
  */
 @Entity({ tableName: 'plan' })
-// El número de plan es sucesivo por alumno, pero la unicidad se resuelve en el
-// caso de uso: la base solo indexa la búsqueda del próximo número.
-@Index({
-  name: 'plan_alumno_numero_index',
-  properties: ['alumno', 'numeroPlan'],
-})
-@Index({
-  name: 'plan_alumno_fecha_desde_index',
-  properties: ['alumno', 'fechaDesde'],
-})
+@Index({ name: 'plan_alumno_id_index', properties: ['alumno'] })
 @Index({ name: 'plan_profesor_id_index', properties: ['profesor'] })
 export class Plan {
   @PrimaryKey({ type: 'integer' })
