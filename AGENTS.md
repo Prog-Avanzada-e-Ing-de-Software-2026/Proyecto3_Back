@@ -81,7 +81,7 @@ Solo los cambios sin efecto en comportamiento, contratos, esquema o código pued
   - Verbos técnicos y de intención en inglés: `createEntrenamiento()`, `findPlanById()`, `listAlumnos()`, `CreatePlanUseCase`, `FindPlanByIdQuery`, `CreatePlanDto`.
   - Entidades, value objects, atributos, enums y conceptos en español, sin traducir: `Plan`, `Entrenamiento`, `Alumno`, `Profesor`, `fechaDesde`, `cantidadObjetivo`, `prescripcionesSemanales`.
   - Comportamientos del dominio en español, tal como figuran en el lenguaje ubicuo: `estaActivo()`, `abarcaRangoDeFechas()`, `darDeAlta()`, `obtenerRecordDeEjercicio()`. Un método de entidad nombra un comportamiento del negocio, no una operación de CRUD.
-  - Identificadores transversales técnicos en inglés: `createdAt`, `updatedById`, `deletedAt` (§6.1), `execute`, `input`, `result`, y los componentes comunes de paginación (§5.11): `Page`, `PaginationDto`, `toPage`, `mapPage`, `paginationQueryHelper`, con `page`, `limit`, `total` y `offset` como parámetros.
+  - Identificadores transversales técnicos en inglés: `createdAt`, `updatedById`, `deletedAt` (§6.1), `execute`, `input`, `result`, y los componentes comunes de paginación (§5.11): `Page`, `PaginationDto`, `toPage`, `mapPage`, `PaginationQueryHelper.applyPagination`, con `page`, `limit`, `total` y `offset` como parámetros.
   - Archivos y carpetas: verbo en inglés y sustantivo de dominio en español, con el guion de §5.2: `create-plan.use-case.ts`, `plan.entity.ts`, `plan.repository.interface.ts`, `micro-orm-plan.repository.ts`. Un sustantivo transversal técnico, que no pertenece al dominio, queda en inglés: `pagination.dto.ts`, `pagination.mapper.ts`, `page.interface.ts`.
   - **La frontera entre las dos reglas es la naturaleza del nombre:** si describe una regla del gimnasio, queda en español aunque sea un método; si describe una operación técnica sobre los datos, va en inglés. `createEntrenamiento()` crea una fila; `darDeAlta()` cambia el estado de negocio de un `Alumno`.
   - Renombrar un concepto de dominio es una decisión de alcance: se cambia primero en `docs/dominio/` mediante un cambio de OpenSpec, nunca solo en el código.
@@ -312,22 +312,24 @@ Recursos ya definidos por las historias pendientes, con la acción de cada una: 
 
 La paginación está resuelta en `common/` y **no se reimplementa por módulo**. Todo listado paginado se apoya en estos componentes tal como están; no se crea una variante propia.
 
+Por requisito de la cátedra, los query helpers son clases sin estado con un único método estático: `PaginationQueryHelper.applyPagination(...)` y `PartialMatchQueryHelper.buildPartialMatchCondition(...)`. No necesitan instancias ni registro como providers de NestJS.
+
 - **`PaginationDto`** (`common/presentation/dto/pagination.dto.ts`) declara `page` y `limit` como query params con `class-validator`: página 1 y 10 filas por defecto, techo de 100. Un DTO de listado propio lo extiende y agrega sus filtros; nunca redeclara `page` ni `limit`.
-- **`skip`/`take`:** `paginationQueryHelper` (`common/infrastructure/queries/pagination-query-helper.ts`) calcula `offset = (page - 1) * limit`, aplica `limit`/`offset` y devuelve la consulta lista para ejecutar; no ejecuta ni proyecta. Es el único lugar con esa aritmética y vive en `infrastructure/`. La ejecución queda en la implementación del puerto.
+- **`skip`/`take`:** `PaginationQueryHelper.applyPagination` (`common/infrastructure/queries/pagination-query-helper.ts`) calcula `offset = (page - 1) * limit`, aplica `limit`/`offset` y devuelve la consulta lista para ejecutar; no ejecuta ni proyecta. Es el único lugar con esa aritmética y vive en `infrastructure/`. La ejecución queda en la implementación del puerto.
 - **`Page<T>`** (`common/application/pagination/page.interface.ts`) es la única forma de una página: `{ items, page, limit, totalPages }`, con `totalPages = ceil(total / limit)`. El total de filas no se expone en el sobre. La compone el puerto de lectura con `toPage`, a partir de las filas y el total; el caso de uso conserva el sobre al proyectar las filas.
-- **Ejecución y proyección:** la implementación del puerto ejecuta la consulta paginada con `getResultAndCount()` —que cuenta sin límite ni desplazamiento— y arma `Page<Agregado>` con `toPage`. El caso de uso proyecta las filas con el mapper de la capacidad (`application/mappers/`) y `mapPage(page, mapper)`, que conserva `page`, `limit` y `totalPages`. El mapper no se pasa a `paginationQueryHelper`: la proyección pertenece a la capa de aplicación.
-- **El puerto de lectura recibe valores** —`{ page, limit }` y los filtros—, nunca el DTO (§5.9). Ni el `QueryBuilder` ni `paginationQueryHelper` cruzan hacia `application/`.
+- **Ejecución y proyección:** la implementación del puerto ejecuta la consulta paginada con `getResultAndCount()` —que cuenta sin límite ni desplazamiento— y arma `Page<Agregado>` con `toPage`. El caso de uso proyecta las filas con el mapper de la capacidad (`application/mappers/`) y `mapPage(page, mapper)`, que conserva `page`, `limit` y `totalPages`. El mapper no se pasa a `PaginationQueryHelper.applyPagination`: la proyección pertenece a la capa de aplicación.
+- **El puerto de lectura recibe valores** —`{ page, limit }` y los filtros—, nunca el DTO (§5.9). Ni el `QueryBuilder` ni `PaginationQueryHelper.applyPagination` cruzan hacia `application/`.
 - Un listado paginado no obliga a un Query Object: el caso de uso y el puerto de lectura alcanzan, y el Query Object sigue siendo opcional (§5.8).
 
 ### 5.12 Búsqueda por coincidencia parcial
 
 La búsqueda de texto por contenido (`%texto%`) está resuelta en `common/` y **no se reimplementa por módulo**.
 
-- **`partialMatchQueryHelper`** (`common/infrastructure/queries/partial-match-query-helper.ts`) devuelve la condición: recibe el término y una o más columnas de texto y arma un `$or` con `$like` sobre `lower(unaccent(columna))`. Recorta el término, lo envuelve en comodines y escapa `%`, `_` y `\`; un término vacío devuelve `{}`, que no agrega cláusula.
+- **`PartialMatchQueryHelper.buildPartialMatchCondition`** (`common/infrastructure/queries/partial-match-query-helper.ts`) devuelve la condición: recibe el término y una o más columnas de texto y arma un `$or` con `$like` sobre `lower(unaccent(columna))`. Recorta el término, lo envuelve en comodines y escapa `%`, `_` y `\`; un término vacío devuelve `{}`, que no agrega cláusula.
 - **Normalización:** compara la base, así que ignora mayúsculas y diacríticos en la columna y en el patrón: `extension` encuentra `Extensión`. La extensión `unaccent` se crea en su migración.
 - **Columnas, no propiedades:** recibe el nombre de la columna en snake_case; un nombre camelCase falla con un error explícito. No resuelve joins: buscar en otra entidad es un Query Object.
 - **Rendimiento:** `%texto%` no usa btree. Si una búsqueda se vuelve pesada, el índice es un GIN `pg_trgm` sobre la misma expresión.
-- Devuelve un `QBFilterQuery`, así que compone con `find`/`findOne` y con `paginationQueryHelper`; no ejecuta ni proyecta.
+- Devuelve un `QBFilterQuery`, así que compone con `find`/`findOne` y con `PaginationQueryHelper.applyPagination`; no ejecuta ni proyecta.
 
 ## 6. Auditoría de entidades
 

@@ -1,12 +1,16 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { partialMatchQueryHelper } from '../../src/common/infrastructure/queries/partial-match-query-helper.js';
-import { paginationQueryHelper } from '../../src/common/infrastructure/queries/pagination-query-helper.js';
+import { PartialMatchQueryHelper } from '../../src/common/infrastructure/queries/partial-match-query-helper.js';
+import { PaginationQueryHelper } from '../../src/common/infrastructure/queries/pagination-query-helper.js';
 import { Rol } from '../../src/modules/auth/domain/entities/rol.entity.js';
 import { Usuario } from '../../src/modules/auth/domain/entities/usuario.entity.js';
 import { CategoriaEjercicio } from '../../src/modules/catalogo/categorias-ejercicio/domain/entities/categoria-ejercicio.entity.js';
 import { Ejercicio } from '../../src/modules/catalogo/ejercicios/domain/entities/ejercicio.entity.js';
 import { Unidad } from '../../src/modules/catalogo/unidades/domain/entities/unidad.entity.js';
-import { cerrarPostgres, iniciarPostgres, vaciarTablas } from '../support/postgres.js';
+import {
+  cerrarPostgres,
+  iniciarPostgres,
+  vaciarTablas,
+} from '../support/postgres.js';
 import type { EntornoPostgres } from '../support/postgres.js';
 
 const alta = new Date('2026-01-01T10:00:00.000Z');
@@ -43,7 +47,12 @@ async function sembrar(): Promise<void> {
   em.persist([
     categoria,
     unidad,
-    ejercicio('Extensión de cuádriceps', 'Pierna, extensión en máquina', categoria, unidad),
+    ejercicio(
+      'Extensión de cuádriceps',
+      'Pierna, extensión en máquina',
+      categoria,
+      unidad,
+    ),
     ejercicio('Press de banca', 'Pecho, empuje', categoria, unidad),
     ejercicio('Sentadilla 100%', null, categoria, unidad),
     ejercicio('Sentadilla 100 reps', null, categoria, unidad),
@@ -71,11 +80,17 @@ afterAll(async () => {
   await cerrarPostgres(entorno);
 });
 
-describe('partialMatchQueryHelper', () => {
+describe('PartialMatchQueryHelper', () => {
   it('[busqueda] encuentra sin tilde un nombre con tilde', async () => {
     const filas = await entorno.orm.em
       .fork()
-      .find(Ejercicio, partialMatchQueryHelper<Ejercicio>('extension', ['nombre']));
+      .find(
+        Ejercicio,
+        PartialMatchQueryHelper.buildPartialMatchCondition<Ejercicio>(
+          'extension',
+          ['nombre'],
+        ),
+      );
 
     expect(nombres(filas)).toEqual(['Extensión de cuádriceps']);
   });
@@ -83,7 +98,13 @@ describe('partialMatchQueryHelper', () => {
   it('[busqueda] da igual la tilde y la mayúscula del término', async () => {
     const filas = await entorno.orm.em
       .fork()
-      .find(Ejercicio, partialMatchQueryHelper<Ejercicio>('EXTENSIÓN', ['nombre']));
+      .find(
+        Ejercicio,
+        PartialMatchQueryHelper.buildPartialMatchCondition<Ejercicio>(
+          'EXTENSIÓN',
+          ['nombre'],
+        ),
+      );
 
     expect(nombres(filas)).toEqual(['Extensión de cuádriceps']);
   });
@@ -91,7 +112,12 @@ describe('partialMatchQueryHelper', () => {
   it('[busqueda] trata el comodín del término como literal', async () => {
     const filas = await entorno.orm.em
       .fork()
-      .find(Ejercicio, partialMatchQueryHelper<Ejercicio>('100%', ['nombre']));
+      .find(
+        Ejercicio,
+        PartialMatchQueryHelper.buildPartialMatchCondition<Ejercicio>('100%', [
+          'nombre',
+        ]),
+      );
 
     expect(nombres(filas)).toEqual(['Sentadilla 100%']);
   });
@@ -99,7 +125,13 @@ describe('partialMatchQueryHelper', () => {
   it('[busqueda] busca en más de una columna', async () => {
     const filas = await entorno.orm.em
       .fork()
-      .find(Ejercicio, partialMatchQueryHelper<Ejercicio>('empuje', ['nombre', 'descripcion']));
+      .find(
+        Ejercicio,
+        PartialMatchQueryHelper.buildPartialMatchCondition<Ejercicio>(
+          'empuje',
+          ['nombre', 'descripcion'],
+        ),
+      );
 
     expect(nombres(filas)).toEqual(['Press de banca']);
   });
@@ -117,28 +149,53 @@ describe('partialMatchQueryHelper', () => {
     em.persist([rol, administrador]);
     await em.flush();
 
-    const banca = await em.findOneOrFail(Ejercicio, { nombre: 'Press de banca' });
+    const banca = await em.findOneOrFail(Ejercicio, {
+      nombre: 'Press de banca',
+    });
     banca.deletedAt = new Date();
     banca.deletedById = administrador.id;
     await em.flush();
 
-    const filas = await em.fork().find(Ejercicio, partialMatchQueryHelper<Ejercicio>('banca', ['nombre']));
+    const filas = await em
+      .fork()
+      .find(
+        Ejercicio,
+        PartialMatchQueryHelper.buildPartialMatchCondition<Ejercicio>('banca', [
+          'nombre',
+        ]),
+      );
 
     expect(filas).toEqual([]);
   });
 
   it('[busqueda] un término vacío no filtra', async () => {
-    const filas = await entorno.orm.em.fork().find(Ejercicio, partialMatchQueryHelper<Ejercicio>('   ', ['nombre']));
+    const filas = await entorno.orm.em
+      .fork()
+      .find(
+        Ejercicio,
+        PartialMatchQueryHelper.buildPartialMatchCondition<Ejercicio>('   ', [
+          'nombre',
+        ]),
+      );
 
     expect(filas).toHaveLength(5);
   });
 
   it('[busqueda] se compone con la paginación', async () => {
-    const consulta = paginationQueryHelper(
-      entorno.orm.em.fork().createQueryBuilder(Ejercicio, 'e').select('*').where({ deletedAt: null }),
+    const consulta = PaginationQueryHelper.applyPagination(
+      entorno.orm.em
+        .fork()
+        .createQueryBuilder(Ejercicio, 'e')
+        .select('*')
+        .where({ deletedAt: null }),
       { page: 1, limit: 2 },
     )
-      .andWhere(partialMatchQueryHelper<Ejercicio>('sentadilla', ['nombre']))
+      .andWhere(
+        PartialMatchQueryHelper.buildPartialMatchCondition<Ejercicio>(
+          'sentadilla',
+          ['nombre'],
+        ),
+      )
       .orderBy({ nombre: 'asc' });
 
     const [items, total] = await consulta.getResultAndCount();
