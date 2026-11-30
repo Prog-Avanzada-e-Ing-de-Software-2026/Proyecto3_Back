@@ -62,6 +62,7 @@ export class S3ObjectStorage implements IObjectStorage, OnModuleDestroy {
     }
   }
 
+  // Método requerido por nest para cerrar la conexión con el servicio S3
   onModuleDestroy(): void {
     this.client.destroy();
   }
