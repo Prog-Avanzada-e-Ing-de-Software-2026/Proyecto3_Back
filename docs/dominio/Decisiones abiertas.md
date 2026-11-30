@@ -1,34 +1,34 @@
 # Decisiones abiertas — Gym MVP
 
 Estado al 18 oct 2026. Reúne las decisiones pendientes que surgieron de revisar
-`desing/gym-mvp-wireframes.op` (página *Dirección v2*) contra los documentos de dominio.
-Complementa el resumen de `docs/dominio/User Stories.md` (§ *Decisiones abiertas*) y no lo reemplaza:
+`desing/gym-mvp-wireframes.op` (página _Dirección v2_) contra los documentos de dominio.
+Complementa el resumen de `docs/dominio/User Stories.md` (§ _Decisiones abiertas_) y no lo reemplaza:
 las decisiones ya listadas allí conservan su ID y aparecen acá referenciadas.
 
 > **Nota de vigencia:** las referencias `RN-n` de este documento usan la numeración del análisis preliminar (26 reglas). La fuente de verdad vigente es `docs/dominio/Reglas de negocio.md` v2.0 (`RN-01`..`RN-42`); remapear cada referencia antes de implementar la decisión afectada.
 
-**Convención de IDs:** `DW-nn` identifica una decisión abierta. La columna *ID doc* indica que la
+**Convención de IDs:** `DW-nn` identifica una decisión abierta. La columna _ID doc_ indica que la
 decisión ya existía en la documentación; la fila lleva el ID original y no se renumera.
 
 ---
 
 ## Resumen
 
-| ID | Tema | ID doc | Impacto principal |
-| --- | --- | --- | --- |
-| `DW-01` | P-04 Planes: ¿pantalla propia o selector de "copiar plan"? | — | Nav, P-03, P-04 |
-| `DW-02` | AD-03 Reasignación: ¿pantalla o acción contextual? | — | Nav, AD-01, AD-02 |
-| `DW-03` | Navegación por rol (Profesor vs Administrador) | — | Nav de todas las pantallas |
-| `DW-04` | P-03: ¿solo lectura o edición del plan? | — | P-03, P-05 |
-| `DW-05` | P-03 y los bloques compartidos (movilidad / core) | — | P-03 |
-| `DW-06` | ¿Existe P-06? | — | P-03, P-06, A-05 |
-| `DW-07` | Contenido del menú de fila (`⋯`) | — | AD-01, AD-02 |
-| `DW-08` | Paleta de estados (activo / sin profesor / dado de baja) | — | Todas las pantallas con datos |
-| `DW-09` | Jerarquía del estado de selección | — | A-04, P-03, nav |
-| `DW-10` | ¿El descanso es parte de la prescripción semanal? | — | A-02, A-04, P-05 |
-| `DW-11` | Reasignación automática al reactivar un alumno | `D-05` | AD-01, US-08 |
-| `DW-12` | Estados del listado de alumnos del profesor | `D-04a` | P-02, P-03 |
-| `DW-13` | ¿Quién gestiona el catálogo? | `D-01a` | Nav (`DW-03`), AD-04 |
+| ID      | Tema                                                       | ID doc  | Impacto principal             |
+| ------- | ---------------------------------------------------------- | ------- | ----------------------------- |
+| `DW-01` | P-04 Planes: ¿pantalla propia o selector de "copiar plan"? | —       | Nav, P-03, P-04               |
+| `DW-02` | AD-03 Reasignación: ¿pantalla o acción contextual?         | —       | Nav, AD-01, AD-02             |
+| `DW-03` | Navegación por rol (Profesor vs Administrador)             | —       | Nav de todas las pantallas    |
+| `DW-04` | P-03: ¿solo lectura o edición del plan?                    | —       | P-03, P-05                    |
+| `DW-05` | P-03 y los bloques compartidos (movilidad / core)          | —       | P-03                          |
+| `DW-06` | ¿Existe P-06?                                              | —       | P-03, P-06, A-05              |
+| `DW-07` | Contenido del menú de fila (`⋯`)                           | —       | AD-01, AD-02                  |
+| `DW-08` | Paleta de estados (activo / sin profesor / dado de baja)   | —       | Todas las pantallas con datos |
+| `DW-09` | Jerarquía del estado de selección                          | —       | A-04, P-03, nav               |
+| `DW-10` | ¿El descanso es parte de la prescripción semanal?          | —       | A-02, A-04, P-05              |
+| `DW-11` | Reasignación automática al reactivar un alumno             | `D-05`  | AD-01, US-08                  |
+| `DW-12` | Estados del listado de alumnos del profesor                | `D-04a` | P-02, P-03                    |
+| `DW-13` | ¿Quién gestiona el catálogo?                               | `D-01a` | Nav (`DW-03`), AD-04          |
 
 ---
 
@@ -37,7 +37,7 @@ decisión ya existía en la documentación; la fila lleva el ID original y no se
 ### `DW-01` · P-04 Planes: ¿pantalla propia o selector de "copiar plan"?
 
 **Pregunta.** ¿P-04 existe como pantalla del nav, o el listado de planes se reduce a un selector
-*"desde cero / copiar un plan anterior"* invocado desde P-03?
+_"desde cero / copiar un plan anterior"_ invocado desde P-03?
 
 **Por qué importa.** Define si sobran un ítem de navegación y una pantalla completa. `US-12` pide
 listar, copiar y eliminar planes; `RN-7` solo exige poder copiar un plan propio previo, y eso es un
@@ -45,16 +45,16 @@ selector, no una superficie.
 
 **Opciones.**
 
-| Opción | A favor | En contra |
-| --- | --- | --- |
+| Opción                                                                                   | A favor                                                                          | En contra                                                                      |
+| ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
 | **A.** Quitar P-04 del nav; "Crear plan" en P-03 ofrece desde cero o copiar uno anterior | El caso de uso real (copiar) se resuelve donde se crea el plan; menos superficie | Se pierde un lugar para "eliminar plan" si no se agrega la acción en otro lado |
-| **B.** Conservar P-04 como listado de planes de mis alumnos | Es el inventario del profesor | Se solapa con P-02 / P-03 |
+| **B.** Conservar P-04 como listado de planes de mis alumnos                              | Es el inventario del profesor                                                    | Se solapa con P-02 / P-03                                                      |
 
 **Si se conserva (B), además hay que corregir:**
 
 - El título debe ser el alumno con su número de plan (`Lucía Gómez · Plan 3`), porque la numeración
   es **por alumno**, no global.
-- Los filtros *Personalizados / Copias* no representan categorías del dominio: `RN-7` dice que un
+- Los filtros _Personalizados / Copias_ no representan categorías del dominio: `RN-7` dice que un
   plan se crea desde cero **o** copiando otro. El origen es un dato secundario, no un filtro.
 - Falta `Eliminar` (`US-12`) y falta un filtro útil (estado del plan o alumno).
 - Las tarjetas repiten el objetivo en el título y en el chip, y los valores no coinciden entre sí.
@@ -76,16 +76,16 @@ superficie que se visita. El nav debería listar superficies, no acciones.
 
 **Opciones.**
 
-| Opción | A favor | En contra |
-| --- | --- | --- |
-| **A.** Sacar AD-03 del nav: acción masiva en la lista de alumnos filtrada por *Sin profesor*, más un paso *Reasignar ahora / Dejar pendiente* en la confirmación de baja del profesor | La acción vive donde ocurre el problema; cubre el caso individual y el masivo | Requiere el filtro *Sin profesor* en la lista |
-| **B.** Conservarla como pantalla | Ya está dibujada y cubre el caso masivo | Ítem de nav para una tarea infrecuente; duplica la lista de alumnos |
+| Opción                                                                                                                                                                                | A favor                                                                       | En contra                                                           |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| **A.** Sacar AD-03 del nav: acción masiva en la lista de alumnos filtrada por _Sin profesor_, más un paso _Reasignar ahora / Dejar pendiente_ en la confirmación de baja del profesor | La acción vive donde ocurre el problema; cubre el caso individual y el masivo | Requiere el filtro _Sin profesor_ en la lista                       |
+| **B.** Conservarla como pantalla                                                                                                                                                      | Ya está dibujada y cubre el caso masivo                                       | Ítem de nav para una tarea infrecuente; duplica la lista de alumnos |
 
-**Recomendación.** Opción **A**. Si se aplica, agregar el filtro *Sin profesor* a la lista de alumnos
-(hoy los filtros son *Activos* / *Dados de baja*).
+**Recomendación.** Opción **A**. Si se aplica, agregar el filtro _Sin profesor_ a la lista de alumnos
+(hoy los filtros son _Activos_ / _Dados de baja_).
 
-**Evidencia.** Frame `v2 · AD-03 Reasignacion` (`n3751`): selección múltiple con *"Asignar
-seleccionados"* — funcionalmente es una acción masiva de la lista; `docs/Arquitectura de
+**Evidencia.** Frame `v2 · AD-03 Reasignacion` (`n3751`): selección múltiple con _"Asignar
+seleccionados"_ — funcionalmente es una acción masiva de la lista; `docs/Arquitectura de
 pantallas.md:70`; `docs/User Stories.md:268` (`US-11`).
 
 ---
@@ -99,17 +99,17 @@ nueva arrastra el error.
 
 **Estado actual.**
 
-| Shell | Ítems dibujados | Frames |
-| --- | --- | --- |
-| Profesor | Panel · Alumnos · Planes · Profesores · Catálogo | `P-01` a `P-05` |
+| Shell         | Ítems dibujados                                        | Frames           |
+| ------------- | ------------------------------------------------------ | ---------------- |
+| Profesor      | Panel · Alumnos · Planes · Profesores · Catálogo       | `P-01` a `P-05`  |
 | Administrador | Panel · Alumnos · Profesores · Reasignación · Catálogo | `AD-01`, `AD-02` |
 
 **Inconsistencias detectadas.**
 
-- *Profesores* y *Catálogo* son de Administrador, pero aparecen en las pantallas de Profesor.
-- *Reasignación* aparece en el shell de Administrador y no en el de Profesor, aunque `US-11` habilita
+- _Profesores_ y _Catálogo_ son de Administrador, pero aparecen en las pantallas de Profesor.
+- _Reasignación_ aparece en el shell de Administrador y no en el de Profesor, aunque `US-11` habilita
   a ambos roles.
-- La visibilidad de *Planes* y *Catálogo* depende de `DW-13` (`D-01a`).
+- La visibilidad de _Planes_ y _Catálogo_ depende de `DW-13` (`D-01a`).
 
 **Opciones.** (1) Fijar un nav por rol: Profesor = Panel · Alumnos (+Catálogo según `D-01a`);
 Administrador = Panel · Alumnos · Profesores · Catálogo. (2) Un único nav y ocultar ítems por
@@ -131,13 +131,13 @@ permiso en tiempo de ejecución.
 obligatorios, movilidad y core compartidos, progresión semanal compartida (`RN-2` a `RN-8`). Si dos
 pantallas editan el mismo agregado, esas validaciones se duplican y tarde o temprano divergen.
 
-**Estado actual.** Mezcla: la barra superior tiene *Crear plan* y *Editar*, y dentro de la tarjeta
-del día hay *"+ Agregar ejercicio"*, que pertenece al constructor de plan (`P-05`).
+**Estado actual.** Mezcla: la barra superior tiene _Crear plan_ y _Editar_, y dentro de la tarjeta
+del día hay _"+ Agregar ejercicio"_, que pertenece al constructor de plan (`P-05`).
 
-**Recomendación.** `P-03` solo lectura, con `Editar plan →` hacia `P-05` y *Crear plan* cuando el
+**Recomendación.** `P-03` solo lectura, con `Editar plan →` hacia `P-05` y _Crear plan_ cuando el
 alumno no tiene plan vigente.
 
-**Evidencia.** Frame `v2 · P-03 Detalle alumno` (`n3330`): topbar *Crear plan* / *Editar* y nodo
+**Evidencia.** Frame `v2 · P-03 Detalle alumno` (`n3330`): topbar _Crear plan_ / _Editar_ y nodo
 `+ Agregar ejercicio` (`n3391`).
 
 ---
@@ -151,10 +151,10 @@ la tarjeta del día lista solo ejercicios de fuerza, así que la vista "ver plan
 
 **Opciones.**
 
-| Opción | A favor | En contra |
-| --- | --- | --- |
-| **A.** Bloque *"Movilidad y core (compartidos)"* una vez, y los días con la fuerza | Refleja el agregado y evita repetición | No muestra la secuencia real de ejecución |
-| **B.** Repetirlos dentro de cada día | Fiel a lo que va a hacer el alumno | Ruido; son los mismos ejercicios repetidos por día |
+| Opción                                                                             | A favor                                | En contra                                          |
+| ---------------------------------------------------------------------------------- | -------------------------------------- | -------------------------------------------------- |
+| **A.** Bloque _"Movilidad y core (compartidos)"_ una vez, y los días con la fuerza | Refleja el agregado y evita repetición | No muestra la secuencia real de ejecución          |
+| **B.** Repetirlos dentro de cada día                                               | Fiel a lo que va a hacer el alumno     | Ruido; son los mismos ejercicios repetidos por día |
 
 **Recomendación.** Opción **A**.
 
@@ -166,8 +166,8 @@ la tarjeta del día lista solo ejercicios de fuerza, así que la vista "ver plan
 
 **Pregunta.** ¿`P-06` existe como pantalla propia?
 
-**Estado actual.** En la arquitectura, `P-06` es *"Ver plan de alumno"*; en el canvas el frame `P-06`
-es *"Evolución prof"*. Además, `P-03` ya tiene las pestañas *Plan actual · Historial · Evolución*,
+**Estado actual.** En la arquitectura, `P-06` es _"Ver plan de alumno"_; en el canvas el frame `P-06`
+es _"Evolución prof"_. Además, `P-03` ya tiene las pestañas _Plan actual · Historial · Evolución_,
 que absorben ambas funciones.
 
 **Recomendación.** Eliminar `P-06` como ID y dejar plan, historial y evolución dentro de `P-03`
@@ -186,7 +186,7 @@ cuál de las dos es y renombrar el frame en consecuencia.
 la acción explícita dentro de la fila?
 
 **Estado actual.** La tabla de alumnos usa una píldora de acción primaria más un botón `⋯`. El menú
-contiene *"Dar de baja"* (y en la fila de un alumno activo sin profesor, *"Asignar profesor"* quedó
+contiene _"Dar de baja"_ (y en la fila de un alumno activo sin profesor, _"Asignar profesor"_ quedó
 como píldora).
 
 **Por qué importa.** Un control opaco en un wireframe no comunica que ahí adentro hay una acción
@@ -204,21 +204,21 @@ destructiva; mostrarla explícita compite por ancho en una tabla de cinco column
 
 **Pregunta.** ¿Se formalizan los colores de estado y se reconcilian con la dirección visual?
 
-**Estado actual.** Hasta la revisión, las pastillas usaban verde para todo, incluido *"Dado de baja"*
+**Estado actual.** Hasta la revisión, las pastillas usaban verde para todo, incluido _"Dado de baja"_
 en `AD-02`. En la revisión se introdujo:
 
-| Estado | Fondo | Texto |
-| --- | --- | --- |
-| Activo | `#22301C` | `#7FB069` |
+| Estado       | Fondo     | Texto     |
+| ------------ | --------- | --------- |
+| Activo       | `#22301C` | `#7FB069` |
 | Sin profesor | `#3A2A12` | `#E0A93A` |
 | Dado de baja | `#26272B` | `#8C8A85` |
 
 **Falta.** Registrar los tres estados en la página `Sistema` y decidir si se adopta la dirección
 visual propuesta (primario `#F97316`, destructivo `#EF4444`). Criterio sugerido: el destructivo se
-usa para la **acción** (por ejemplo *"Dar de baja"*), no para el chip de estado.
+usa para la **acción** (por ejemplo _"Dar de baja"_), no para el chip de estado.
 
 **Evidencia.** `docs/Arquitectura de pantallas.md:127-136`; frames `n3619` (`AD-01`) y `n3685`
-(`AD-02`, con *"Dado de baja"* en verde).
+(`AD-02`, con _"Dado de baja"_ en verde).
 
 ---
 
@@ -234,9 +234,9 @@ usa para la **acción** (por ejemplo *"Dar de baja"*), no para el chip de estado
 
 **Propuesta.**
 
-| Nivel | Estilo | Uso |
-| --- | --- | --- |
-| Selección de contenido | Lima `#C8F25C` | Qué se está viendo: nav, día del plan |
+| Nivel                       | Estilo                    | Uso                                    |
+| --------------------------- | ------------------------- | -------------------------------------- |
+| Selección de contenido      | Lima `#C8F25C`            | Qué se está viendo: nav, día del plan  |
 | Contexto o previsualización | Borde claro + texto claro | Semana del plan, pestañas de categoría |
 
 **Recomendación.** Formalizarlo en `Sistema` y alinear `A-04`: el día pasa a lima y la semana queda
@@ -255,7 +255,7 @@ en el nivel sutil.
 muestra al alumno?
 
 **Estado actual.** En `docs/Agregados y entidades.md` figura como `descanso?` (con signo de
-pregunta), mientras que en `docs/Analisis de dominio.md` el VO *Prescripción semanal* lo incluye
+pregunta), mientras que en `docs/Analisis de dominio.md` el VO _Prescripción semanal_ lo incluye
 junto con series, cantidad objetivo y RIR. En los wireframes de `A-04` se muestran valores de
 descanso como dato de ejemplo.
 
@@ -271,7 +271,7 @@ ser opcional en el VO y hay que definirlo en el constructor de plan (`P-05`).
 **Pregunta.** Al reactivar un alumno que quedó sin profesor, ¿se reasigna automáticamente al profesor
 previo si sigue activo, o queda sin asignar?
 
-**Impacto en wireframes.** `AD-01`: la acción *"Reactivar"* hoy no dice nada sobre el profesor; según
+**Impacto en wireframes.** `AD-01`: la acción _"Reactivar"_ hoy no dice nada sobre el profesor; según
 la respuesta, puede necesitar un paso de confirmación o una propuesta por defecto.
 
 **Evidencia.** `docs/User Stories.md:223` (pregunta abierta) y `:677` (resumen); historia `US-08` en
@@ -281,8 +281,8 @@ la respuesta, puede necesitar un paso de confirmación o una propuesta por defec
 
 ### `DW-12` · Estados del listado de alumnos del profesor (`D-04a`)
 
-**Pregunta.** ¿El listado de alumnos del profesor distingue visualmente *"sin plan"*, *"vence esta
-semana"* y *"vencido"*, o es una sola lista?
+**Pregunta.** ¿El listado de alumnos del profesor distingue visualmente _"sin plan"_, _"vence esta
+semana"_ y _"vencido"_, o es una sola lista?
 
 **Impacto en wireframes.** Badges y filtros de `P-02`, y el estado que se muestra en `P-03`.
 Nótese que "sin plan" y "sin profesor" son ejes distintos y no deben compartir chip.
@@ -305,14 +305,14 @@ el Profesor, o ambos?
 
 ## Decisiones aplicadas en la revisión (revertibles)
 
-Cambios ya hechos sobre la página *Dirección v2* de `desing/gym-mvp-wireframes.op`. Se listan para
+Cambios ya hechos sobre la página _Dirección v2_ de `desing/gym-mvp-wireframes.op`. Se listan para
 que el lector sepa qué está resuelto y no lo vuelva a abrir como pregunta.
 
-| Pantalla | Cambio aplicado | Nodos |
-| --- | --- | --- |
-| `A-04 Mi plan` | Selector de semana (`Semana 1 de 4 · actual`, pills S1–S4) con la semana actual por defecto; prescripción movida a una segunda línea: `4 series · 8-10 reps · RIR 2 · desc 90 s` | `n3871` (`WeekSection`) |
-| `P-03 Detalle alumno` | Selector de días (`Día 1 · Empuje` / `Día 2 · Tirón` / `Día 3 · Pierna`); tarjeta renombrada a *"Bloque de fuerza · Día 1"*; se reemplazaron las tres prescripciones idénticas por valores distintos | `n3882` (`DayTabs`) |
-| `AD-01 Alumnos ABM` | Estado de ciclo de vida y asignación de profesor como ejes separados (`Activo` + `Sin profesor`); acciones por estado; fila *"Dado de baja"* con *"Reactivar"*; *"Dar de baja"* fuera del formulario de edición, en el menú de fila | `n3619`, fila nueva `n3906` |
+| Pantalla              | Cambio aplicado                                                                                                                                                                                                                     | Nodos                       |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| `A-04 Mi plan`        | Selector de semana (`Semana 1 de 4 · actual`, pills S1–S4) con la semana actual por defecto; prescripción movida a una segunda línea: `4 series · 8-10 reps · RIR 2 · desc 90 s`                                                    | `n3871` (`WeekSection`)     |
+| `P-03 Detalle alumno` | Selector de días (`Día 1 · Empuje` / `Día 2 · Tirón` / `Día 3 · Pierna`); tarjeta renombrada a _"Bloque de fuerza · Día 1"_; se reemplazaron las tres prescripciones idénticas por valores distintos                                | `n3882` (`DayTabs`)         |
+| `AD-01 Alumnos ABM`   | Estado de ciclo de vida y asignación de profesor como ejes separados (`Activo` + `Sin profesor`); acciones por estado; fila _"Dado de baja"_ con _"Reactivar"_; _"Dar de baja"_ fuera del formulario de edición, en el menú de fila | `n3619`, fila nueva `n3906` |
 
 Pendiente de decidir si alguno de estos cambios se formaliza como convención: ver `DW-07`, `DW-08` y
 `DW-09`.
