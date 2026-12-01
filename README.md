@@ -291,7 +291,7 @@ interactiva quedará disponible en `/api`.
 ### Paso 8: Ejecutar los tests
 
 ```bash
-# Tests unitarios
+# Tests unitarios y de integración (requiere Docker)
 yarn test
 
 # Tests e2e (requiere PostgreSQL accesible, ver Paso 4)
@@ -304,8 +304,15 @@ yarn test:cov
 yarn test:watch
 ```
 
-Los tests unitarios (`yarn test`) no necesitan Docker ni base de datos. La suite
-e2e (`yarn test:e2e`) levanta la aplicación completa, así que necesita PostgreSQL
+`yarn test` ejecuta tanto los tests unitarios como los de integración. Los
+unitarios no necesitan Docker ni base de datos; las integraciones sí requieren
+Docker para iniciar PostgreSQL temporal. La configuración global limita la
+ejecución a dos workers para evitar saturar los contenedores y permite hasta 30
+segundos por hook de preparación o cierre. Los tests conservan su límite
+predeterminado de 5 segundos, salvo los que declaran uno propio. Este ajuste
+también aplica a `yarn test:watch` y `yarn test:cov`; no requiere flags adicionales.
+
+La suite e2e (`yarn test:e2e`) levanta la aplicación completa, así que necesita PostgreSQL
 accesible con las credenciales de tu `.env`. Los tests de integración que
 verifican persistencia, restricciones y transacciones usan **Testcontainers**:
 levantan PostgreSQL 18 en un contenedor temporal y no tocan tu base de

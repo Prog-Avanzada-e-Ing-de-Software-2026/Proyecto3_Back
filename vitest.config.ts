@@ -9,6 +9,10 @@ export default defineConfig({
     root: './',
     include: ['**/*.spec.ts'],
     setupFiles: ['./test/support/env.ts'],
+    // Integration suites start separate PostgreSQL containers; bound resource contention.
+    maxWorkers: 2,
+    // Container shutdown can exceed Vitest's default hook budget under load.
+    hookTimeout: 30_000,
     // MikroORM resolves `entitiesTs` with a native dynamic import, outside
     // Vite's transform graph. Without a TypeScript loader in the worker,
     // Node's type stripping rejects the legacy decorators of `*.entity.ts` and `*.vo.ts`.
