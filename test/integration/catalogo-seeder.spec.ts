@@ -291,3 +291,104 @@ describe('carga inicial de catálogo por el registro público', () => {
     expect((await snapshot()).ejercicio).toHaveLength(30);
   });
 });
+
+describe('seed de planes', () => {
+  const connection = () => orm.em.getConnection();
+  const loadFixtures = async () => {
+    await seed('catalogo');
+    await seed('personas');
+  };
+
+  it('[RN-01] [RN-02] [RN-03] [RN-04] [RN-05] [RN-06] [RN-07] [RN-11] crea dos grafos completos y no modifica el resultado al repetir', async () => {
+    await loadFixtures();
+    const subidas = upload.mock.calls.length;
+    await Promise.all([seed('planes'), seed('planes')]);
+    const snapshotPlanes = async () => {
+      const graph: Record<string, unknown[]> = {};
+      for (const table of [
+        'plan',
+        'dia_del_plan',
+        'ejercicio_planificado',
+        'prescripcion_semanal',
+        'plan_movilidad',
+        'plan_core',
+        'dia_del_plan_ejercicio',
+      ]) {
+        graph[table] = await connection().execute(
+          `select * from "${table}" t order by to_jsonb(t)::text`,
+        );
+      }
+      return graph;
+    };
+    const inicial = await snapshotPlanes();
+    expect(inicial.plan).toHaveLength(2);
+    expect(inicial.dia_del_plan).toHaveLength(4);
+    expect(inicial.plan_movilidad).toHaveLength(2);
+    expect(inicial.plan_core).toHaveLength(2);
+    expect(inicial.dia_del_plan_ejercicio).toHaveLength(8);
+    expect(inicial.prescripcion_semanal).toHaveLength(8);
+    expect(
+      await connection().execute(
+        'select p.numero_plan, p.fecha_hasta - p.fecha_desde as duracion, (p.profesor_id = a.profesor_asignado_id and p.created_by_id = f.usuario_id) as autor_valido from plan p join alumno a on a.id=p.alumno_id join profesor f on f.id=p.profesor_id order by p.alumno_id',
+      ),
+    ).toEqual(
+      Array.from({ length: 2 }, () => ({
+        numero_plan: 1,
+        duracion: 27,
+        autor_valido: true,
+      })),
+    );
+    await seed('planes');
+    expect(await snapshotPlanes()).toEqual(inicial);
+    expect(upload).toHaveBeenCalledTimes(subidas);
+  });
+
+  it('[RN-10] informa una dependencia faltante antes de escribir', async () => {
+    await seed('catalogo');
+    await expect(seed('planes')).rejects.toThrow(/Falta un alumno activo/);
+    expect(await connection().execute('select id from plan')).toEqual([]);
+  });
+
+  it('[RN-09] rechaza un solapamiento distinto y conserva los planes existentes', async () => {
+    await loadFixtures();
+    await seed('planes');
+    await connection().execute(
+      'update plan set fecha_hasta = fecha_hasta + 1 where id = (select min(id) from plan)',
+    );
+    const antes = await connection().execute('select * from plan order by id');
+    await expect(seed('planes')).rejects.toThrow(/solap/i);
+    expect(
+      await connection().execute('select * from plan order by id'),
+    ).toEqual(antes);
+  });
+
+  it('[RN-07] revierte ambos planes sin dejar registros dependientes', async () => {
+    await loadFixtures();
+    const [autor] = await connection().execute<{ usuario_id: number }[]>(
+      'select usuario_id from profesor where numero_documento = ?',
+      ['99000002'],
+    );
+    await connection().execute(
+      `alter table prescripcion_semanal add constraint seed_plan_prueba check (nro_semana < 4 or created_by_id <> ${autor.usuario_id})`,
+    );
+    try {
+      await expect(seed('planes')).rejects.toThrow(/seed_plan_prueba/);
+      for (const tabla of [
+        'plan',
+        'dia_del_plan',
+        'prescripcion_semanal',
+        'ejercicio_planificado',
+      ]) {
+        expect(await connection().execute(`select id from "${tabla}"`)).toEqual(
+          [],
+        );
+      }
+    } finally {
+      await connection().execute(
+        'alter table prescripcion_semanal drop constraint seed_plan_prueba',
+      );
+    }
+    await seed('planes');
+    expect(await connection().execute('select id from plan')).toHaveLength(2);
+  });
+});

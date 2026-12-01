@@ -567,3 +567,16 @@ Los datos son ficticios y están versionados en `src/seeder/data/personas.ts`. C
 Repetir no duplica pares, no restablece contraseñas y no sobrescribe nombres, asignaciones ni auditoría. La identidad se comprueba por documento, email, rol y vínculo del perfil; los conflictos, cuentas sin perfil y bajas requieren revisión y provocan un error, sin adopción ni reactivación automática. El documento es único dentro de cada tipo de perfil, no entre Profesor y Alumno.
 
 Cada usuario se guarda junto con su perfil en una transacción; si falla ese perfil, también se revierte su usuario. Los pares previamente confirmados permanecen para permitir reintentos. No ejecutar cargas simultáneas. Revertir el código no borra personas ni cuentas: cualquier limpieza requiere revisar referencias y autorización.
+
+
+## Planes de demostración
+
+Con los seeds `catalogo` y `personas` ya cargados, ejecutar:
+
+```bash
+yarn db:seed planes
+```
+
+Carga dos planes de cuatro semanas para los alumnos ficticios Ana Torres y Elena Castro, con sus profesores asignados, movilidad, core, dos días de fuerza y sus prescripciones semanales. Los períodos son fijos: del 30 de noviembre al 27 de diciembre de 2026, y del 7 de diciembre de 2026 al 3 de enero de 2027. No requiere S3.
+
+La carga puede repetirse si los ejemplos no cambiaron. Un solapamiento distinto o una dependencia faltante cancela la carga sin reemplazar planes.

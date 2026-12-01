@@ -10,6 +10,7 @@ import {
   runCatalogo,
 } from './catalogo.seed.js';
 import { runProfesores, runAlumnos, runPersonas } from './personas.seed.js';
+import { runPlanes } from './planes.seed.js';
 
 /**
  * Identidad conserva sus casos de uso. Los seeds de catálogo y de personas ficticias
@@ -30,6 +31,7 @@ export const SEEDERS: Readonly<Record<string, SeedRunner>> = {
   profesores: runProfesores,
   alumnos: runAlumnos,
   personas: runPersonas,
+  planes: runPlanes,
 };
 
 export class UnknownSeedError extends Error {
