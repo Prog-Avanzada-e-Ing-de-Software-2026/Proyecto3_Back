@@ -491,3 +491,48 @@ María:
 - Letona, Mateo
 - Liendo Ortiz, Agustín
 - Wursten Gill, Santiago
+
+## Profesores y alumnos ficticios
+
+Los seeds de demostración cargan 3 profesores y 10 alumnos, cada uno con su Usuario y rol. Los alumnos nuevos quedan asignados a los profesores activos de la selección. No se necesita S3 ni volver a cargar el catálogo.
+
+Después de las migraciones y los seeds de identidad:
+
+```bash
+yarn db:seed catalogo-identidad
+yarn db:seed usuario-inicial
+yarn db:seed personas
+```
+
+También se pueden cargar por separado, profesores antes de alumnos:
+
+```bash
+yarn db:seed profesores
+yarn db:seed alumnos
+```
+
+`ADMIN_INICIAL_EMAIL` debe identificar al administrador activo existente que figurará en la auditoría. Su contraseña solo se necesita para crear el administrador con `usuario-inicial`, no para los seeds de personas. No se crean roles ni actores ficticios automáticamente.
+
+### Cuentas de demostración
+
+Los datos son ficticios y están versionados en `src/seeder/data/personas.ts`. Conforme a RN-33, **la contraseña inicial de cada cuenta es su documento**, guardada únicamente como hash Argon2id. Estas credenciales predecibles son para demostración, no para producción.
+
+| Rol | Email | Documento / contraseña inicial |
+| --- | --- | --- |
+| Profesor | lucia.rios.profesor@example.test | 99000001 |
+| Profesor | martin.sosa.profesor@example.test | 99000002 |
+| Profesor | carla.vega.profesor@example.test | 99000003 |
+| Alumno | ana.torres.alumno@example.test | 99100001 |
+| Alumno | bruno.diaz.alumno@example.test | 99100002 |
+| Alumno | camila.lopez.alumno@example.test | 99100003 |
+| Alumno | diego.molina.alumno@example.test | 99100004 |
+| Alumno | elena.castro.alumno@example.test | 99100005 |
+| Alumno | facundo.perez.alumno@example.test | 99100006 |
+| Alumno | gabriela.luna.alumno@example.test | 99100007 |
+| Alumno | hugo.navarro.alumno@example.test | 99100008 |
+| Alumno | ines.romero.alumno@example.test | 99100009 |
+| Alumno | julian.silva.alumno@example.test | 99100010 |
+
+Repetir no duplica pares, no restablece contraseñas y no sobrescribe nombres, asignaciones ni auditoría. La identidad se comprueba por documento, email, rol y vínculo del perfil; los conflictos, cuentas sin perfil y bajas requieren revisión y provocan un error, sin adopción ni reactivación automática. El documento es único dentro de cada tipo de perfil, no entre Profesor y Alumno.
+
+Cada usuario se guarda junto con su perfil en una transacción; si falla ese perfil, también se revierte su usuario. Los pares previamente confirmados permanecen para permitir reintentos. No ejecutar cargas simultáneas. Revertir el código no borra personas ni cuentas: cualquier limpieza requiere revisar referencias y autorización.

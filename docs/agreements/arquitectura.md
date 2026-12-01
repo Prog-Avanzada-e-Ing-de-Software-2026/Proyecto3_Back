@@ -124,6 +124,12 @@ src/modules/<capacidad>/
 
 **No crear estas subcarpetas preventivamente**, con una excepción: el primer caso de uso de un módulo **ya** crea su implementación de persistencia en `infrastructure/` y el puerto que necesita —en `domain/interfaces/` o en `application/`—, porque el ORM no se accede sin ese contrato. Un módulo simple se queda en `<capacidad>.module.ts`, `presentation/`, `application/use-cases/` (caso de uso e Input), `domain/entities/`, `domain/interfaces/` e `infrastructure/repositories/`; `infrastructure/queries/`, `factories/`, `services/`, `policies/` y `external/` aparecen solo cuando la funcionalidad los necesita. **Excepción organizativa expresamente definida: dentro de `catalogo/` cada concepto catalogable tiene su propia subcarpeta y su propio controller, casos de uso, DTO, entidad y módulo NestJS**, aunque su CRUD sea mecánico. No reunir todos los controllers, casos de uso o DTO del catálogo en archivos únicos compartidos.
 
+### Excepción de carga de personas ficticias
+
+Por autorización explícita del usuario, `seed-personas` permite que los seeds de Profesor y Alumno creen sus perfiles y sus Usuarios directamente con el EntityManager contextual en `seeder/`, sin casos de uso ni puertos de persistencia. La autorización incluye leer Usuario/Rol para resolver al administrador de auditoría y los roles activos requeridos. Cada par Usuario–perfil se confirma o revierte dentro de una única transacción.
+
+La carga conserva los constructores de dominio, el servicio de hashing, la auditoría y las reglas de unicidad. No altera los seeds de identidad, los contratos HTTP ni las rutas normales de aplicación. No crea un framework genérico, no adopta cuentas existentes, no reactiva bajas ni sobrescribe datos. Esta excepción específica no sustituye las reglas generales de esta guía.
+
 ### Organización obligatoria de `catalogo/`
 
 `CatalogoModule` es un **módulo agrupador** que reúne los submódulos del catálogo. `Ejercicio`, `CategoriaEjercicio`, `Material`, `Unidad` y `ObjetivoPlan` se implementarán como **capacidades independientes dentro de `catalogo/`**, cada una con su propia organización en capas. Esta división técnica no implica nuevos bounded contexts, microservicios ni exigencia de Ports and Adapters estricta.
