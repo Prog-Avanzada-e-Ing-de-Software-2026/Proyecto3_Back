@@ -80,14 +80,6 @@ const PERMISOS_INICIALES: readonly PermisoInicial[] = [
     descripcion: 'Consultar entrenamientos.',
   },
   {
-    nombre: NOMBRES_PERMISO.ENTRENAMIENTO_EDITAR,
-    descripcion: 'Editar entrenamientos en curso.',
-  },
-  {
-    nombre: NOMBRES_PERMISO.ENTRENAMIENTO_FINALIZAR,
-    descripcion: 'Finalizar entrenamientos.',
-  },
-  {
     nombre: NOMBRES_PERMISO.ALUMNO_CREAR,
     descripcion: 'Dar de alta alumnos.',
   },

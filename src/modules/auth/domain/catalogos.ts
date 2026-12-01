@@ -26,8 +26,6 @@ export const NOMBRES_PERMISO = {
   PLAN_ELIMINAR: 'plan:eliminar',
   ENTRENAMIENTO_CREAR: 'entrenamiento:crear',
   ENTRENAMIENTO_CONSULTAR: 'entrenamiento:consultar',
-  ENTRENAMIENTO_EDITAR: 'entrenamiento:editar',
-  ENTRENAMIENTO_FINALIZAR: 'entrenamiento:finalizar',
   ALUMNO_CREAR: 'alumno:crear',
   ALUMNO_CONSULTAR: 'alumno:consultar',
   ALUMNO_EDITAR: 'alumno:editar',
