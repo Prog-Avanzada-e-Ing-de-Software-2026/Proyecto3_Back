@@ -307,6 +307,7 @@ Un permiso por operación, con la forma `recurso:acción`. Es una convención ob
 - Los datos propios del usuario no son permisos: registrar un entrenamiento o consultar estadísticas se resuelve con el rol y la regla de pertenencia, no con una clave del catálogo.
 - Cada permiso nuevo entra en `NOMBRES_PERMISO` (`domain/catalogos.ts`), en `PERMISOS_INICIALES` del seed y en la asignación de los roles que lo necesitan, en el mismo cambio que crea el endpoint y con su test. Un permiso sin endpoint no se agrega: nadie puede ejercerlo.
 - Un nombre del catálogo no se renombra después, así que la convención se aplica desde el alta.
+- **Excepción autorizada (`complete-permission-catalog`):** se anticipan los 33 permisos de gestión definidos en ese cambio para planes, alumnos, profesores y los cinco catálogos, aun sin endpoint. Se incorporan a `NOMBRES_PERMISO` y `PERMISOS_INICIALES`, sin modificar los roles ni sus asignaciones predeterminadas o existentes. La asignación de estos permisos y cada endpoint quedan para su cambio correspondiente; las operaciones sobre datos propios siguen resolviéndose por rol y pertenencia.
 
 Recursos ya definidos por las historias pendientes, con la acción de cada una: `plan`, `alumno`, `profesor`, `ejercicio`, `categoria-ejercicio`, `material`, `unidad` y `objetivo-plan`.
 

@@ -3,8 +3,14 @@ import { CreatePermisoUseCase } from '../modules/auth/application/use-cases/crea
 import { CreateRolUseCase } from '../modules/auth/application/use-cases/create-rol.use-case.js';
 import { ListPermisosUseCase } from '../modules/auth/application/use-cases/list-permisos.use-case.js';
 import { ListRolesUseCase } from '../modules/auth/application/use-cases/list-roles.use-case.js';
-import { NOMBRES_PERMISO, NOMBRES_ROL } from '../modules/auth/domain/catalogos.js';
-import type { NombrePermiso, NombreRol } from '../modules/auth/domain/catalogos.js';
+import {
+  NOMBRES_PERMISO,
+  NOMBRES_ROL,
+} from '../modules/auth/domain/catalogos.js';
+import type {
+  NombrePermiso,
+  NombreRol,
+} from '../modules/auth/domain/catalogos.js';
 import type { CreatePermisoDto } from '../modules/auth/presentation/dto/create-permiso.dto.js';
 import type { CreateRolDto } from '../modules/auth/presentation/dto/create-rol.dto.js';
 
@@ -48,6 +54,138 @@ const PERMISOS_INICIALES: readonly PermisoInicial[] = [
   {
     nombre: NOMBRES_PERMISO.PERMISO_EDITAR,
     descripcion: 'Editar el nombre y la descripción de un permiso.',
+  },
+  {
+    nombre: NOMBRES_PERMISO.PLAN_CREAR,
+    descripcion: 'Dar de alta planes.',
+  },
+  {
+    nombre: NOMBRES_PERMISO.PLAN_EDITAR,
+    descripcion: 'Editar planes.',
+  },
+  {
+    nombre: NOMBRES_PERMISO.PLAN_ELIMINAR,
+    descripcion: 'Eliminar planes.',
+  },
+  {
+    nombre: NOMBRES_PERMISO.ALUMNO_CREAR,
+    descripcion: 'Dar de alta alumnos.',
+  },
+  {
+    nombre: NOMBRES_PERMISO.ALUMNO_CONSULTAR,
+    descripcion: 'Consultar alumnos.',
+  },
+  {
+    nombre: NOMBRES_PERMISO.ALUMNO_EDITAR,
+    descripcion: 'Editar alumnos.',
+  },
+  {
+    nombre: NOMBRES_PERMISO.ALUMNO_ELIMINAR,
+    descripcion: 'Eliminar alumnos.',
+  },
+  {
+    nombre: NOMBRES_PERMISO.ALUMNO_ASIGNAR,
+    descripcion: 'Asignar un profesor a alumnos.',
+  },
+  {
+    nombre: NOMBRES_PERMISO.ALUMNO_REACTIVAR,
+    descripcion: 'Reactivar alumnos.',
+  },
+  {
+    nombre: NOMBRES_PERMISO.PROFESOR_CREAR,
+    descripcion: 'Dar de alta profesores.',
+  },
+  {
+    nombre: NOMBRES_PERMISO.PROFESOR_CONSULTAR,
+    descripcion: 'Consultar profesores.',
+  },
+  {
+    nombre: NOMBRES_PERMISO.PROFESOR_EDITAR,
+    descripcion: 'Editar profesores.',
+  },
+  {
+    nombre: NOMBRES_PERMISO.PROFESOR_ELIMINAR,
+    descripcion: 'Eliminar profesores.',
+  },
+  {
+    nombre: NOMBRES_PERMISO.EJERCICIO_CREAR,
+    descripcion: 'Dar de alta ejercicios.',
+  },
+  {
+    nombre: NOMBRES_PERMISO.EJERCICIO_CONSULTAR,
+    descripcion: 'Consultar ejercicios.',
+  },
+  {
+    nombre: NOMBRES_PERMISO.EJERCICIO_EDITAR,
+    descripcion: 'Editar ejercicios.',
+  },
+  {
+    nombre: NOMBRES_PERMISO.EJERCICIO_ELIMINAR,
+    descripcion: 'Eliminar ejercicios.',
+  },
+  {
+    nombre: NOMBRES_PERMISO.CATEGORIA_EJERCICIO_CREAR,
+    descripcion: 'Dar de alta categorías de ejercicio.',
+  },
+  {
+    nombre: NOMBRES_PERMISO.CATEGORIA_EJERCICIO_CONSULTAR,
+    descripcion: 'Consultar categorías de ejercicio.',
+  },
+  {
+    nombre: NOMBRES_PERMISO.CATEGORIA_EJERCICIO_EDITAR,
+    descripcion: 'Editar categorías de ejercicio.',
+  },
+  {
+    nombre: NOMBRES_PERMISO.CATEGORIA_EJERCICIO_ELIMINAR,
+    descripcion: 'Eliminar categorías de ejercicio.',
+  },
+  {
+    nombre: NOMBRES_PERMISO.MATERIAL_CREAR,
+    descripcion: 'Dar de alta materiales.',
+  },
+  {
+    nombre: NOMBRES_PERMISO.MATERIAL_CONSULTAR,
+    descripcion: 'Consultar materiales.',
+  },
+  {
+    nombre: NOMBRES_PERMISO.MATERIAL_EDITAR,
+    descripcion: 'Editar materiales.',
+  },
+  {
+    nombre: NOMBRES_PERMISO.MATERIAL_ELIMINAR,
+    descripcion: 'Eliminar materiales.',
+  },
+  {
+    nombre: NOMBRES_PERMISO.UNIDAD_CREAR,
+    descripcion: 'Dar de alta unidades.',
+  },
+  {
+    nombre: NOMBRES_PERMISO.UNIDAD_CONSULTAR,
+    descripcion: 'Consultar unidades.',
+  },
+  {
+    nombre: NOMBRES_PERMISO.UNIDAD_EDITAR,
+    descripcion: 'Editar unidades.',
+  },
+  {
+    nombre: NOMBRES_PERMISO.UNIDAD_ELIMINAR,
+    descripcion: 'Eliminar unidades.',
+  },
+  {
+    nombre: NOMBRES_PERMISO.OBJETIVO_PLAN_CREAR,
+    descripcion: 'Dar de alta objetivos de plan.',
+  },
+  {
+    nombre: NOMBRES_PERMISO.OBJETIVO_PLAN_CONSULTAR,
+    descripcion: 'Consultar objetivos de plan.',
+  },
+  {
+    nombre: NOMBRES_PERMISO.OBJETIVO_PLAN_EDITAR,
+    descripcion: 'Editar objetivos de plan.',
+  },
+  {
+    nombre: NOMBRES_PERMISO.OBJETIVO_PLAN_ELIMINAR,
+    descripcion: 'Eliminar objetivos de plan.',
   },
 ];
 
@@ -102,7 +240,9 @@ export async function runCatalogoIdentidad(
     }
   }
 
-  const rolesExistentes = new Set((await listarRoles.execute()).map((rol) => rol.nombre));
+  const rolesExistentes = new Set(
+    (await listarRoles.execute()).map((rol) => rol.nombre),
+  );
 
   for (const rol of ROLES_INICIALES) {
     if (!rolesExistentes.has(rol.nombre)) {
