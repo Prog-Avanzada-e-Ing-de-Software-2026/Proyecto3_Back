@@ -291,7 +291,7 @@ interactiva quedará disponible en `/api`.
 ### Paso 8: Ejecutar los tests
 
 ```bash
-# Tests unitarios
+# Tests unitarios y de integración (requiere Docker)
 yarn test
 
 # Tests e2e (requiere PostgreSQL accesible, ver Paso 4)
@@ -304,8 +304,15 @@ yarn test:cov
 yarn test:watch
 ```
 
-Los tests unitarios (`yarn test`) no necesitan Docker ni base de datos. La suite
-e2e (`yarn test:e2e`) levanta la aplicación completa, así que necesita PostgreSQL
+`yarn test` ejecuta tanto los tests unitarios como los de integración. Los
+unitarios no necesitan Docker ni base de datos; las integraciones sí requieren
+Docker para iniciar PostgreSQL temporal. La configuración global limita la
+ejecución a dos workers para evitar saturar los contenedores y permite hasta 30
+segundos por hook de preparación o cierre. Los tests conservan su límite
+predeterminado de 5 segundos, salvo los que declaran uno propio. Este ajuste
+también aplica a `yarn test:watch` y `yarn test:cov`; no requiere flags adicionales.
+
+La suite e2e (`yarn test:e2e`) levanta la aplicación completa, así que necesita PostgreSQL
 accesible con las credenciales de tu `.env`. Los tests de integración que
 verifican persistencia, restricciones y transacciones usan **Testcontainers**:
 levantan PostgreSQL 18 en un contenedor temporal y no tocan tu base de
@@ -491,6 +498,49 @@ María:
 - Letona, Mateo
 - Liendo Ortiz, Agustín
 - Wursten Gill, Santiago
+
+## Comandos de seed
+
+Ejecutar desde la raíz del proyecto con `yarn db:seed <nombre>`. Cada comando
+compila el backend y utiliza la base configurada en `.env`; las migraciones deben
+estar aplicadas antes de cargar datos. No hay un seed llamado `permisos`: los
+permisos forman parte de `catalogo-identidad`.
+
+| Comando | Qué carga | Requisitos específicos |
+| --- | --- | --- |
+| `yarn db:seed catalogo-identidad` | Roles iniciales y catálogo de 43 permisos; crea solo los faltantes, sin cambiar roles ni asignaciones existentes | Migraciones aplicadas |
+| `yarn db:seed usuario-inicial` | Administrador inicial; no restablece la contraseña si el email ya existe | Rol Administrador, `ADMIN_INICIAL_EMAIL` y `ADMIN_INICIAL_PASSWORD` |
+| `yarn db:seed categorias-ejercicio` | 8 categorías de ejercicio | Administrador activo identificado por `ADMIN_INICIAL_EMAIL` |
+| `yarn db:seed materiales` | 3 materiales | Administrador activo identificado por `ADMIN_INICIAL_EMAIL` |
+| `yarn db:seed unidades` | 3 unidades | Administrador activo identificado por `ADMIN_INICIAL_EMAIL` |
+| `yarn db:seed objetivos-plan` | 5 objetivos de plan | Administrador activo identificado por `ADMIN_INICIAL_EMAIL` |
+| `yarn db:seed ejercicios` | 30 ejercicios y sus fotos | Administrador activo, categorías, materiales y unidades de la selección; configuración S3 |
+| `yarn db:seed catalogo` | Categorías, materiales, unidades, objetivos y ejercicios, en orden | Administrador activo identificado por `ADMIN_INICIAL_EMAIL` y configuración S3 |
+| `yarn db:seed profesores` | 3 profesores ficticios y sus Usuarios | Administrador activo identificado por `ADMIN_INICIAL_EMAIL` y rol Profesor |
+| `yarn db:seed alumnos` | 10 alumnos ficticios y sus Usuarios | Administrador activo identificado por `ADMIN_INICIAL_EMAIL`, rol Alumno y profesores de la selección |
+| `yarn db:seed personas` | Profesores y luego alumnos ficticios | Administrador activo identificado por `ADMIN_INICIAL_EMAIL` y roles Profesor y Alumno |
+| `yarn db:seed planes` | 2 planes de demostración | Catálogo y personas de la selección ya cargados |
+
+### Orden para una carga completa de demostración
+
+Con la configuración de base, administrador y S3 preparada, ejecutar un comando
+a la vez, esperando que termine correctamente antes del siguiente:
+
+```bash
+yarn db:migration:up
+yarn db:seed catalogo-identidad
+yarn db:seed usuario-inicial
+yarn db:seed catalogo
+yarn db:seed personas
+yarn db:seed planes
+```
+
+Los comandos compuestos `catalogo` y `personas` ya incluyen sus seeds individuales;
+no hace falta ejecutar ambos recorridos. Repetir `catalogo-identidad` incorpora
+los permisos faltantes, pero **no los asigna a ningún rol existente**. Revisar la
+base de destino antes de ejecutar cualquier carga y, para `catalogo` o
+`ejercicios`, también el bucket y las credenciales de S3. Los detalles de
+reintentos y datos ficticios se describen en las secciones siguientes.
 
 ## Carga inicial del catálogo
 

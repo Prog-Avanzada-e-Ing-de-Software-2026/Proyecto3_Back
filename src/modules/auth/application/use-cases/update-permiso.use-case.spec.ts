@@ -19,15 +19,15 @@ function permisoGuardado(nombre: string, id = 1): Permiso {
 describe('UpdatePermisoUseCase', () => {
   it('[identidad-usuario] edita nombre y descripción y registra la edición', async () => {
     const permisos = new PermisoRepositoryFalso();
-    permisos.precargar(permisoGuardado('material:crear'));
+    permisos.precargar(permisoGuardado('recurso:crear'));
 
     const permiso = await new UpdatePermisoUseCase(permisos).execute(
       1,
-      { nombre: 'material:editar', descripcion: 'Alta y baja de material' },
+      { nombre: 'recurso:editar', descripcion: 'Alta y baja de material' },
       3,
     );
 
-    expect(permiso.nombre).toBe('material:editar');
+    expect(permiso.nombre).toBe('recurso:editar');
     expect(permiso.descripcion).toBe('Alta y baja de material');
     expect(permiso.updatedById).toBe(3);
   });
@@ -44,20 +44,24 @@ describe('UpdatePermisoUseCase', () => {
   it('[identidad-usuario] rechaza un nombre que ya usa otro permiso', async () => {
     const permisos = new PermisoRepositoryFalso();
     permisos.precargar(
-      permisoGuardado('material:crear', 1),
-      permisoGuardado('unidad:editar', 2),
+      permisoGuardado('recurso:crear', 1),
+      permisoGuardado('otro-recurso:editar', 2),
     );
 
     await expect(
-      new UpdatePermisoUseCase(permisos).execute(1, { nombre: 'unidad:editar' }),
+      new UpdatePermisoUseCase(permisos).execute(1, {
+        nombre: 'otro-recurso:editar',
+      }),
     ).rejects.toMatchObject({ codigo: 'PERMISO_DUPLICADO' });
   });
 
   it('[identidad-usuario] rechaza una edición sin campos y no escribe', async () => {
     const permisos = new PermisoRepositoryFalso();
-    permisos.precargar(permisoGuardado('material:crear'));
+    permisos.precargar(permisoGuardado('recurso:crear'));
 
-    await expect(new UpdatePermisoUseCase(permisos).execute(1, {})).rejects.toMatchObject({
+    await expect(
+      new UpdatePermisoUseCase(permisos).execute(1, {}),
+    ).rejects.toMatchObject({
       codigo: 'SIN_CAMBIOS',
     });
 
@@ -68,5 +72,70 @@ describe('UpdatePermisoUseCase', () => {
     await expect(
       new UpdatePermisoUseCase(new PermisoRepositoryFalso()).execute(99, {}),
     ).rejects.toMatchObject({ codigo: 'PERMISO_NO_ENCONTRADO' });
+  });
+});
+
+describe('nombres requeridos de gestión del MVP', () => {
+  it.each([
+    'plan:consultar',
+    'entrenamiento:crear',
+    'entrenamiento:consultar',
+    'plan:crear',
+    'plan:editar',
+    'plan:eliminar',
+    'alumno:crear',
+    'alumno:consultar',
+    'alumno:editar',
+    'alumno:eliminar',
+    'alumno:asignar',
+    'alumno:reactivar',
+    'profesor:crear',
+    'profesor:consultar',
+    'profesor:editar',
+    'profesor:eliminar',
+    'ejercicio:crear',
+    'ejercicio:consultar',
+    'ejercicio:editar',
+    'ejercicio:eliminar',
+    'categoria-ejercicio:crear',
+    'categoria-ejercicio:consultar',
+    'categoria-ejercicio:editar',
+    'categoria-ejercicio:eliminar',
+    'material:crear',
+    'material:consultar',
+    'material:editar',
+    'material:eliminar',
+    'unidad:crear',
+    'unidad:consultar',
+    'unidad:editar',
+    'unidad:eliminar',
+    'objetivo-plan:crear',
+    'objetivo-plan:consultar',
+    'objetivo-plan:editar',
+    'objetivo-plan:eliminar',
+  ])('protege el nombre %s y permite editar su descripción', async (nombre) => {
+    const permisos = new PermisoRepositoryFalso();
+    const permiso = permisoGuardado(nombre);
+    permisos.precargar(permiso);
+    await expect(
+      new UpdatePermisoUseCase(permisos).execute(
+        1,
+        { nombre: 'otro:crear' },
+        3,
+      ),
+    ).rejects.toMatchObject({ codigo: 'NOMBRE_REQUERIDO' });
+    expect(permiso.nombre).toBe(nombre);
+    expect(permiso.updatedAt).toBeNull();
+    expect(permiso.updatedById).toBeNull();
+    const actualizado = await new UpdatePermisoUseCase(permisos).execute(
+      1,
+      { descripcion: 'Descripción actualizada' },
+      3,
+    );
+    expect(actualizado.nombre).toBe(nombre);
+    expect(actualizado.descripcion).toBe('Descripción actualizada');
+    expect(actualizado.updatedAt).toBeInstanceOf(Date);
+    expect(actualizado.updatedById).toBe(3);
+    expect(actualizado.createdAt).toEqual(new Date('2026-01-01T10:00:00.000Z'));
   });
 });

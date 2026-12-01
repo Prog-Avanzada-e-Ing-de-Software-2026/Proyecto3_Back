@@ -6,8 +6,12 @@ import { PostgreSqlContainer } from '@testcontainers/postgresql';
 import type { StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AuthModule } from '../../src/modules/auth/auth.module.js';
+import { CreateRolUseCase } from '../../src/modules/auth/application/use-cases/create-rol.use-case.js';
 import { CreatePermisoUseCase } from '../../src/modules/auth/application/use-cases/create-permiso.use-case.js';
-import { NOMBRES_ROL, NOMBRES_PERMISO } from '../../src/modules/auth/domain/catalogos.js';
+import {
+  NOMBRES_ROL,
+  NOMBRES_PERMISO,
+} from '../../src/modules/auth/domain/catalogos.js';
 import { Argon2PasswordHasher } from '../../src/modules/auth/infrastructure/services/argon2-password-hasher.js';
 import { runCatalogoIdentidad } from '../../src/seeder/catalogo-identidad.seed.js';
 import { runUsuarioInicial } from '../../src/seeder/usuario-inicial.seed.js';
@@ -16,6 +20,12 @@ import {
   POSTGRES_IMAGE,
   vaciarTablas,
 } from '../support/postgres.js';
+
+const PERMISOS_ADICIONALES = [
+  'plan:consultar',
+  'entrenamiento:crear',
+  'entrenamiento:consultar',
+];
 
 let container: StartedPostgreSqlContainer;
 let modulo: TestingModule;
@@ -70,7 +80,10 @@ function correrSeedAdmin(): Promise<void> {
   return RequestContext.create(orm.em, () => runUsuarioInicial(modulo));
 }
 
-async function conVariables<T>(variables: Record<string, string>, correr: () => Promise<T>) {
+async function conVariables<T>(
+  variables: Record<string, string>,
+  correr: () => Promise<T>,
+) {
   const previos = Object.fromEntries(
     Object.keys(variables).map((nombre) => [nombre, process.env[nombre]]),
   );
@@ -97,11 +110,25 @@ afterAll(async () => {
 });
 
 describe('seed catalogo-identidad', () => {
-  it('[identidad-usuario] deja los tres roles, los siete permisos y sus asignaciones', async () => {
+  it('[identidad-usuario] deja 43 permisos sin ampliar las asignaciones de los tres roles', async () => {
     await correrSeed();
 
     expect(await contar('rol')).toBe(3);
-    expect(await contar('permiso')).toBe(7);
+    expect(await contar('permiso')).toBe(43);
+    const nombres = await orm.em
+      .getConnection()
+      .execute<{ nombre: string; descripcion: string }[]>(
+        'select nombre, descripcion from permiso order by nombre;',
+      );
+    expect(nombres.map((fila) => fila.nombre)).toEqual(
+      Object.values(NOMBRES_PERMISO).sort(),
+    );
+    expect(nombres.map((fila) => fila.nombre)).toEqual(
+      expect.arrayContaining(PERMISOS_ADICIONALES),
+    );
+    expect(nombres.every((fila) => fila.descripcion.trim().length > 0)).toBe(
+      true,
+    );
     expect(await contar('rol_permiso')).toBe(7);
 
     expect(await permisosDeRol(NOMBRES_ROL.ADMINISTRADOR)).toEqual([
@@ -122,19 +149,87 @@ describe('seed catalogo-identidad', () => {
     const antes = await orm.em
       .getConnection()
       .execute<{ id: number; nombre: string }[]>(
-        'select "id", "nombre" from "rol" order by "id";',
+        'select * from "rol" order by "id";',
       );
 
+    const permisosAntes = await orm.em
+      .getConnection()
+      .execute('select * from permiso order by id;');
+    const asignacionesAntes = await orm.em
+      .getConnection()
+      .execute('select * from rol_permiso order by rol_id, permiso_id;');
     await correrSeed();
+    expect(
+      await orm.em
+        .getConnection()
+        .execute('select * from permiso order by id;'),
+    ).toEqual(permisosAntes);
+    expect(
+      await orm.em
+        .getConnection()
+        .execute('select * from rol_permiso order by rol_id, permiso_id;'),
+    ).toEqual(asignacionesAntes);
     const despues = await orm.em
       .getConnection()
       .execute<{ id: number; nombre: string }[]>(
-        'select "id", "nombre" from "rol" order by "id";',
+        'select * from "rol" order by "id";',
       );
 
     expect(despues).toEqual(antes);
     expect(await contar('rol')).toBe(3);
-    expect(await contar('permiso')).toBe(7);
+    expect(await contar('permiso')).toBe(43);
+  });
+
+  it('[seeder] completa permisos faltantes sin alterar roles ni asignaciones personalizadas', async () => {
+    await RequestContext.create(orm.em, async () => {
+      const crearPermiso = modulo.get(CreatePermisoUseCase);
+      await crearPermiso.execute({
+        nombre: 'especial:consultar',
+        descripcion: 'Permiso personalizado',
+      });
+      for (const nombre of Object.values(NOMBRES_PERMISO).filter(
+        (nombre) => !PERMISOS_ADICIONALES.includes(nombre),
+      )) {
+        await crearPermiso.execute({
+          nombre,
+          descripcion: 'Descripción personalizada',
+        });
+      }
+      const crearRol = modulo.get(CreateRolUseCase);
+      for (const nombre of [...Object.values(NOMBRES_ROL), 'Personalizado']) {
+        await crearRol.execute({
+          nombre,
+          descripcion: 'Rol personalizado',
+          permisos: ['especial:consultar'],
+        });
+      }
+    });
+    const rolesAntes = await orm.em
+      .getConnection()
+      .execute('select * from rol order by id;');
+    const asignacionesAntes = await orm.em
+      .getConnection()
+      .execute('select * from rol_permiso order by rol_id, permiso_id;');
+    const permisosAntes = await orm.em
+      .getConnection()
+      .execute('select * from permiso order by id;');
+    await correrSeed();
+    expect(await contar('permiso')).toBe(44);
+    expect(
+      await orm.em.getConnection().execute('select * from rol order by id;'),
+    ).toEqual(rolesAntes);
+    expect(
+      await orm.em
+        .getConnection()
+        .execute('select * from rol_permiso order by rol_id, permiso_id;'),
+    ).toEqual(asignacionesAntes);
+    expect(
+      await orm.em
+        .getConnection()
+        .execute('select * from permiso order by id limit ?;', [
+          permisosAntes.length,
+        ]),
+    ).toEqual(permisosAntes);
   });
 
   it('[seeder] converge después de una ejecución interrumpida entre permisos y roles', async () => {
@@ -147,7 +242,7 @@ describe('seed catalogo-identidad', () => {
 
     await correrSeed();
 
-    expect(await contar('permiso')).toBe(7);
+    expect(await contar('permiso')).toBe(43);
     expect(await contar('rol')).toBe(3);
     expect(await contar('rol_permiso')).toBe(7);
   });
@@ -160,29 +255,38 @@ describe('seed usuario-inicial', () => {
 
   it('[identidad-usuario] crea el administrador con su credencial hasheada', async () => {
     await conVariables(
-      { ADMIN_INICIAL_EMAIL: ADMIN.email, ADMIN_INICIAL_PASSWORD: ADMIN.password },
+      {
+        ADMIN_INICIAL_EMAIL: ADMIN.email,
+        ADMIN_INICIAL_PASSWORD: ADMIN.password,
+      },
       correrSeedAdmin,
     );
 
-    const [fila] = await orm.em.getConnection().execute<
-      { email: string; password_hash: string; rol: string }[]
-    >(
-      `select u."email", u."password_hash", r."nombre" as rol
+    const [fila] = await orm.em
+      .getConnection()
+      .execute<{ email: string; password_hash: string; rol: string }[]>(
+        `select u."email", u."password_hash", r."nombre" as rol
          from "usuario" u join "rol" r on r."id" = u."rol_id"
         where u."email" = ?;`,
-      [ADMIN.email],
-    );
+        [ADMIN.email],
+      );
 
     expect(fila?.rol).toBe(NOMBRES_ROL.ADMINISTRADOR);
     expect(fila?.password_hash).not.toContain(ADMIN.password);
     await expect(
-      new Argon2PasswordHasher().verify(fila?.password_hash ?? '', ADMIN.password),
+      new Argon2PasswordHasher().verify(
+        fila?.password_hash ?? '',
+        ADMIN.password,
+      ),
     ).resolves.toBe(true);
   });
 
   it('[identidad-usuario] una segunda ejecución no duplica ni cambia la credencial', async () => {
     await conVariables(
-      { ADMIN_INICIAL_EMAIL: ADMIN.email, ADMIN_INICIAL_PASSWORD: ADMIN.password },
+      {
+        ADMIN_INICIAL_EMAIL: ADMIN.email,
+        ADMIN_INICIAL_PASSWORD: ADMIN.password,
+      },
       correrSeedAdmin,
     );
     const [antes] = await orm.em
@@ -193,7 +297,10 @@ describe('seed usuario-inicial', () => {
       );
 
     await conVariables(
-      { ADMIN_INICIAL_EMAIL: ADMIN.email, ADMIN_INICIAL_PASSWORD: 'otraClaveDistinta' },
+      {
+        ADMIN_INICIAL_EMAIL: ADMIN.email,
+        ADMIN_INICIAL_PASSWORD: 'otraClaveDistinta',
+      },
       correrSeedAdmin,
     );
 
@@ -213,7 +320,10 @@ describe('seed usuario-inicial', () => {
 
     await expect(
       conVariables(
-        { ADMIN_INICIAL_EMAIL: ADMIN.email, ADMIN_INICIAL_PASSWORD: ADMIN.password },
+        {
+          ADMIN_INICIAL_EMAIL: ADMIN.email,
+          ADMIN_INICIAL_PASSWORD: ADMIN.password,
+        },
         correrSeedAdmin,
       ),
     ).rejects.toMatchObject({ codigo: 'ROL_NO_ENCONTRADO' });
