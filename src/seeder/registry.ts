@@ -9,10 +9,11 @@ import {
   runEjercicios,
   runCatalogo,
 } from './catalogo.seed.js';
+import { runProfesores, runAlumnos, runPersonas } from './personas.seed.js';
 
 /**
- * Identidad conserva sus casos de uso. La carga inicial de catálogo usa el ORM
- * directamente como excepción aprobada; no cambia los flujos de la aplicación.
+ * Identidad conserva sus casos de uso. Los seeds de catálogo y de personas ficticias
+ * usan el ORM directamente como excepciones aprobadas.
  */
 export type SeedRunner = (app: INestApplicationContext) => Promise<void>;
 
@@ -26,6 +27,9 @@ export const SEEDERS: Readonly<Record<string, SeedRunner>> = {
   'objetivos-plan': runObjetivosPlan,
   ejercicios: runEjercicios,
   catalogo: runCatalogo,
+  profesores: runProfesores,
+  alumnos: runAlumnos,
+  personas: runPersonas,
 };
 
 export class UnknownSeedError extends Error {
