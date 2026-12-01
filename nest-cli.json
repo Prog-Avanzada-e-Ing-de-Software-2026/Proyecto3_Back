@@ -3,6 +3,11 @@
   "collection": "@nestjs/schematics",
   "sourceRoot": "src",
   "compilerOptions": {
-    "deleteOutDir": true
+    "deleteOutDir": true,
+    "assets": [
+      "seeder/data/images/*.jpg",
+      "seeder/data/DATASET-*",
+      "seeder/data/README.md"
+    ]
   }
 }
