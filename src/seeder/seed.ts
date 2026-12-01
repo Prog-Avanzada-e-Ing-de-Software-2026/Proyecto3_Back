@@ -1,7 +1,7 @@
 import { NestFactory } from '@nestjs/core';
 import { MikroORM, RequestContext } from '@mikro-orm/postgresql';
 import { Logger as PinoLogger } from 'nestjs-pino';
-import { AppModule } from '../app.module.js';
+import { getSeedModule } from './seed-module.js';
 import { runSeed, SEEDERS, UnknownSeedError } from './registry.js';
 
 const name = process.argv[2];
@@ -13,11 +13,16 @@ if (name === undefined) {
 
 // Se valida antes de levantar Nest: un nombre mal escrito no debe abrir la base.
 if (!(name in SEEDERS)) {
-  process.stderr.write(`${new UnknownSeedError(name, Object.keys(SEEDERS).sort()).message}\n`);
+  process.stderr.write(
+    `${new UnknownSeedError(name, Object.keys(SEEDERS).sort()).message}\n`,
+  );
   process.exit(1);
 }
 
-const app = await NestFactory.createApplicationContext(AppModule, { bufferLogs: true });
+const app = await NestFactory.createApplicationContext(
+  await getSeedModule(name),
+  { bufferLogs: true },
+);
 const logger = app.get(PinoLogger);
 
 app.useLogger(logger);

@@ -1,12 +1,20 @@
 import type { INestApplicationContext } from '@nestjs/common';
 import { runCatalogoIdentidad } from './catalogo-identidad.seed.js';
 import { runUsuarioInicial } from './usuario-inicial.seed.js';
+import {
+  runCategoriasEjercicio,
+  runMateriales,
+  runUnidades,
+  runObjetivosPlan,
+  runEjercicios,
+  runCatalogo,
+} from './catalogo.seed.js';
+import { runProfesores, runAlumnos, runPersonas } from './personas.seed.js';
+import { runPlanes } from './planes.seed.js';
 
 /**
- * Un seed recibe el contexto de Nest ya inicializado y ejecuta un caso de uso.
- *
- * La lógica de negocio vive en el módulo dueño del agregado: acá solo se
- * resuelve qué caso de uso correr.
+ * Identidad conserva sus casos de uso. Los seeds de catálogo y de personas ficticias
+ * usan el ORM directamente como excepciones aprobadas.
  */
 export type SeedRunner = (app: INestApplicationContext) => Promise<void>;
 
@@ -14,6 +22,16 @@ export type SeedRunner = (app: INestApplicationContext) => Promise<void>;
 export const SEEDERS: Readonly<Record<string, SeedRunner>> = {
   'catalogo-identidad': runCatalogoIdentidad,
   'usuario-inicial': runUsuarioInicial,
+  'categorias-ejercicio': runCategoriasEjercicio,
+  materiales: runMateriales,
+  unidades: runUnidades,
+  'objetivos-plan': runObjetivosPlan,
+  ejercicios: runEjercicios,
+  catalogo: runCatalogo,
+  profesores: runProfesores,
+  alumnos: runAlumnos,
+  personas: runPersonas,
+  planes: runPlanes,
 };
 
 export class UnknownSeedError extends Error {

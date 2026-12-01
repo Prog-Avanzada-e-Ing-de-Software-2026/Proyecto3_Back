@@ -124,6 +124,22 @@ src/modules/<capacidad>/
 
 **No crear estas subcarpetas preventivamente**, con una excepción: el primer caso de uso de un módulo **ya** crea su implementación de persistencia en `infrastructure/` y el puerto que necesita —en `domain/interfaces/` o en `application/`—, porque el ORM no se accede sin ese contrato. Un módulo simple se queda en `<capacidad>.module.ts`, `presentation/`, `application/use-cases/` (caso de uso e Input), `domain/entities/`, `domain/interfaces/` e `infrastructure/repositories/`; `infrastructure/queries/`, `factories/`, `services/`, `policies/` y `external/` aparecen solo cuando la funcionalidad los necesita. **Excepción organizativa expresamente definida: dentro de `catalogo/` cada concepto catalogable tiene su propia subcarpeta y su propio controller, casos de uso, DTO, entidad y módulo NestJS**, aunque su CRUD sea mecánico. No reunir todos los controllers, casos de uso o DTO del catálogo en archivos únicos compartidos.
 
+### Excepción de carga inicial de catálogo
+
+Por autorización explícita del usuario y conforme a AGENTS.md §5.2, el cambio `seed-catalogo` permite que los nuevos seeds de los cinco catálogos y su compuesto accedan al EntityManager contextual directamente desde `seeder/`, sin casos de uso ni puertos de persistencia. La lectura directa de Usuario/Rol se limita a identificar un administrador activo existente para la auditoría. Las fotos reutilizan el puerto común de almacenamiento; no se instancia otro cliente S3.
+
+La excepción no cambia los CRUD ni sus límites de capas, los seeds de identidad ni la obligación general de puertos. No habilita reactivaciones, sobrescrituras, actores ficticios ni uso del ORM en los casos de uso. El runner conserva Nest y RequestContext.
+
+### Excepción de carga de personas ficticias
+
+Por autorización explícita del usuario, `seed-personas` permite que los seeds de Profesor y Alumno creen sus perfiles y sus Usuarios directamente con el EntityManager contextual en `seeder/`, sin casos de uso ni puertos de persistencia. La autorización incluye leer Usuario/Rol para resolver al administrador de auditoría y los roles activos requeridos. Cada par Usuario–perfil se confirma o revierte dentro de una única transacción.
+
+La carga conserva los constructores de dominio, el servicio de hashing, la auditoría y las reglas de unicidad. No altera los seeds de identidad, los contratos HTTP ni las rutas normales de aplicación. No crea un framework genérico, no adopta cuentas existentes, no reactiva bajas ni sobrescribe datos. Esta excepción específica no sustituye las reglas generales de esta guía.
+
+### Excepción de carga de planes ficticios
+
+`seed-planes` permite construir y persistir directamente los dos grafos de demostración dentro de `seeder/`, con el EntityManager contextual y sin casos de uso. Los planes usan referencias existentes, registran como actor al Usuario del profesor asignado y se guardan en una única transacción. La excepción no se extiende al alta normal de Plan.
+
 ### Organización obligatoria de `catalogo/`
 
 `CatalogoModule` es un **módulo agrupador** que reúne los submódulos del catálogo. `Ejercicio`, `CategoriaEjercicio`, `Material`, `Unidad` y `ObjetivoPlan` se implementarán como **capacidades independientes dentro de `catalogo/`**, cada una con su propia organización en capas. Esta división técnica no implica nuevos bounded contexts, microservicios ni exigencia de Ports and Adapters estricta.

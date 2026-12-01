@@ -491,3 +491,92 @@ María:
 - Letona, Mateo
 - Liendo Ortiz, Agustín
 - Wursten Gill, Santiago
+
+## Carga inicial del catálogo
+
+El cambio `seed-catalogo` incorpora cinco seeds independientes y uno compuesto. Solo estos seeds usan MikroORM directamente, como excepción autorizada a la arquitectura; los de identidad mantienen sus casos de uso.
+
+Preparar primero las migraciones, los roles y el administrador inicial. `ADMIN_INICIAL_EMAIL` identifica al administrador activo que figurará en la auditoría; los seeds de catálogo no necesitan su contraseña ni crean un usuario sistema.
+
+```bash
+yarn db:migration:up
+yarn db:seed catalogo-identidad
+yarn db:seed usuario-inicial
+yarn db:seed catalogo
+```
+
+También se pueden ejecutar por separado, en orden de dependencia:
+
+```bash
+yarn db:seed categorias-ejercicio
+yarn db:seed materiales
+yarn db:seed unidades
+yarn db:seed objetivos-plan
+yarn db:seed ejercicios
+```
+
+La carga contiene 8 categorías, 3 materiales, 3 unidades, 5 objetivos y 30 ejercicios con nombres traducidos e instrucciones españolas. Los datos y avisos del origen están en `src/seeder/data/README.md`. Las miniaturas se incluyen en el build: el seed no consulta GitHub durante la ejecución.
+
+Solo `catalogo` y `ejercicios` requieren la configuración existente `AWS_ENDPOINT_URL_S3`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION` y `S3_BUCKET`. Usan el bucket configurado; no lo crean ni cambian sus políticas. Cada ejercicio nuevo sube su foto bajo `ejercicios/seed/<id-origen>.jpg` y persiste esa clave, nunca una URL firmada. Reservar ese prefijo para la carga y confirmar destino y credencial antes de una ejecución real. Las imágenes conservan la atribución © Gym visual — https://gymvisual.com/ y no están cubiertas por MIT.
+
+Repetir no modifica registros existentes ni vuelve a subir sus fotos. La comparación de nombres ignora mayúsculas; un nombre dado de baja provoca un error sin reactivarlo. Los renombres manuales requieren revisar el manifiesto antes de repetir la carga, pues no se mantiene una sincronización por ID externo. Ejecutar un solo seed a la vez.
+
+Una falla se informa con salida no exitosa. S3 y PostgreSQL no comparten transacción: si una foto se subió pero falló su alta, el siguiente intento reutiliza su clave. Puede quedar un objeto huérfano; no se borra automáticamente. Revertir código no elimina datos ni fotos; cualquier limpieza exige revisión de referencias y autorización.
+
+## Profesores y alumnos ficticios
+
+Los seeds de demostración cargan 3 profesores y 10 alumnos, cada uno con su Usuario y rol. Los alumnos nuevos quedan asignados a los profesores activos de la selección. No se necesita S3 ni volver a cargar el catálogo.
+
+Después de las migraciones y los seeds de identidad:
+
+```bash
+yarn db:seed catalogo-identidad
+yarn db:seed usuario-inicial
+yarn db:seed personas
+```
+
+También se pueden cargar por separado, profesores antes de alumnos:
+
+```bash
+yarn db:seed profesores
+yarn db:seed alumnos
+```
+
+`ADMIN_INICIAL_EMAIL` debe identificar al administrador activo existente que figurará en la auditoría. Su contraseña solo se necesita para crear el administrador con `usuario-inicial`, no para los seeds de personas. No se crean roles ni actores ficticios automáticamente.
+
+### Cuentas de demostración
+
+Los datos son ficticios y están versionados en `src/seeder/data/personas.ts`. Conforme a RN-33, **la contraseña inicial de cada cuenta es su documento**, guardada únicamente como hash Argon2id. Estas credenciales predecibles son para demostración, no para producción.
+
+| Rol | Email | Documento / contraseña inicial |
+| --- | --- | --- |
+| Profesor | lucia.rios.profesor@example.test | 99000001 |
+| Profesor | martin.sosa.profesor@example.test | 99000002 |
+| Profesor | carla.vega.profesor@example.test | 99000003 |
+| Alumno | ana.torres.alumno@example.test | 99100001 |
+| Alumno | bruno.diaz.alumno@example.test | 99100002 |
+| Alumno | camila.lopez.alumno@example.test | 99100003 |
+| Alumno | diego.molina.alumno@example.test | 99100004 |
+| Alumno | elena.castro.alumno@example.test | 99100005 |
+| Alumno | facundo.perez.alumno@example.test | 99100006 |
+| Alumno | gabriela.luna.alumno@example.test | 99100007 |
+| Alumno | hugo.navarro.alumno@example.test | 99100008 |
+| Alumno | ines.romero.alumno@example.test | 99100009 |
+| Alumno | julian.silva.alumno@example.test | 99100010 |
+
+Repetir no duplica pares, no restablece contraseñas y no sobrescribe nombres, asignaciones ni auditoría. La identidad se comprueba por documento, email, rol y vínculo del perfil; los conflictos, cuentas sin perfil y bajas requieren revisión y provocan un error, sin adopción ni reactivación automática. El documento es único dentro de cada tipo de perfil, no entre Profesor y Alumno.
+
+Cada usuario se guarda junto con su perfil en una transacción; si falla ese perfil, también se revierte su usuario. Los pares previamente confirmados permanecen para permitir reintentos. No ejecutar cargas simultáneas. Revertir el código no borra personas ni cuentas: cualquier limpieza requiere revisar referencias y autorización.
+
+
+## Planes de demostración
+
+Con los seeds `catalogo` y `personas` ya cargados, ejecutar:
+
+```bash
+yarn db:seed planes
+```
+
+Carga dos planes de cuatro semanas para los alumnos ficticios Ana Torres y Elena Castro, con sus profesores asignados, movilidad, core, dos días de fuerza y sus prescripciones semanales. Los períodos son fijos: del 30 de noviembre al 27 de diciembre de 2026, y del 7 de diciembre de 2026 al 3 de enero de 2027. No requiere S3.
+
+La carga puede repetirse si los ejemplos no cambiaron. Un solapamiento distinto o una dependencia faltante cancela la carga sin reemplazar planes.
