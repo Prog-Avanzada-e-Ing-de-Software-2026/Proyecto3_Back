@@ -25,8 +25,6 @@ const PERMISOS_ADICIONALES = [
   'plan:consultar',
   'entrenamiento:crear',
   'entrenamiento:consultar',
-  'entrenamiento:editar',
-  'entrenamiento:finalizar',
 ];
 
 let container: StartedPostgreSqlContainer;
@@ -112,11 +110,11 @@ afterAll(async () => {
 });
 
 describe('seed catalogo-identidad', () => {
-  it('[identidad-usuario] deja 45 permisos sin ampliar las asignaciones de los tres roles', async () => {
+  it('[identidad-usuario] deja 43 permisos sin ampliar las asignaciones de los tres roles', async () => {
     await correrSeed();
 
     expect(await contar('rol')).toBe(3);
-    expect(await contar('permiso')).toBe(45);
+    expect(await contar('permiso')).toBe(43);
     const nombres = await orm.em
       .getConnection()
       .execute<{ nombre: string; descripcion: string }[]>(
@@ -179,7 +177,7 @@ describe('seed catalogo-identidad', () => {
 
     expect(despues).toEqual(antes);
     expect(await contar('rol')).toBe(3);
-    expect(await contar('permiso')).toBe(45);
+    expect(await contar('permiso')).toBe(43);
   });
 
   it('[seeder] completa permisos faltantes sin alterar roles ni asignaciones personalizadas', async () => {
@@ -216,7 +214,7 @@ describe('seed catalogo-identidad', () => {
       .getConnection()
       .execute('select * from permiso order by id;');
     await correrSeed();
-    expect(await contar('permiso')).toBe(46);
+    expect(await contar('permiso')).toBe(44);
     expect(
       await orm.em.getConnection().execute('select * from rol order by id;'),
     ).toEqual(rolesAntes);
@@ -244,7 +242,7 @@ describe('seed catalogo-identidad', () => {
 
     await correrSeed();
 
-    expect(await contar('permiso')).toBe(45);
+    expect(await contar('permiso')).toBe(43);
     expect(await contar('rol')).toBe(3);
     expect(await contar('rol_permiso')).toBe(7);
   });

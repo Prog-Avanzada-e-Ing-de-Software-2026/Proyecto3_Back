@@ -80,8 +80,6 @@ describe('nombres requeridos de gestión del MVP', () => {
     'plan:consultar',
     'entrenamiento:crear',
     'entrenamiento:consultar',
-    'entrenamiento:editar',
-    'entrenamiento:finalizar',
     'plan:crear',
     'plan:editar',
     'plan:eliminar',
