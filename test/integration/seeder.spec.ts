@@ -21,6 +21,14 @@ import {
   vaciarTablas,
 } from '../support/postgres.js';
 
+const PERMISOS_ADICIONALES = [
+  'plan:consultar',
+  'entrenamiento:crear',
+  'entrenamiento:consultar',
+  'entrenamiento:editar',
+  'entrenamiento:finalizar',
+];
+
 let container: StartedPostgreSqlContainer;
 let modulo: TestingModule;
 let orm: MikroORM;
@@ -104,11 +112,11 @@ afterAll(async () => {
 });
 
 describe('seed catalogo-identidad', () => {
-  it('[identidad-usuario] deja 40 permisos sin ampliar las asignaciones de los tres roles', async () => {
+  it('[identidad-usuario] deja 45 permisos sin ampliar las asignaciones de los tres roles', async () => {
     await correrSeed();
 
     expect(await contar('rol')).toBe(3);
-    expect(await contar('permiso')).toBe(40);
+    expect(await contar('permiso')).toBe(45);
     const nombres = await orm.em
       .getConnection()
       .execute<{ nombre: string; descripcion: string }[]>(
@@ -116,6 +124,9 @@ describe('seed catalogo-identidad', () => {
       );
     expect(nombres.map((fila) => fila.nombre)).toEqual(
       Object.values(NOMBRES_PERMISO).sort(),
+    );
+    expect(nombres.map((fila) => fila.nombre)).toEqual(
+      expect.arrayContaining(PERMISOS_ADICIONALES),
     );
     expect(nombres.every((fila) => fila.descripcion.trim().length > 0)).toBe(
       true,
@@ -168,7 +179,7 @@ describe('seed catalogo-identidad', () => {
 
     expect(despues).toEqual(antes);
     expect(await contar('rol')).toBe(3);
-    expect(await contar('permiso')).toBe(40);
+    expect(await contar('permiso')).toBe(45);
   });
 
   it('[seeder] completa permisos faltantes sin alterar roles ni asignaciones personalizadas', async () => {
@@ -178,10 +189,14 @@ describe('seed catalogo-identidad', () => {
         nombre: 'especial:consultar',
         descripcion: 'Permiso personalizado',
       });
-      await crearPermiso.execute({
-        nombre: NOMBRES_PERMISO.ROL_CONSULTAR,
-        descripcion: 'Descripción personalizada',
-      });
+      for (const nombre of Object.values(NOMBRES_PERMISO).filter(
+        (nombre) => !PERMISOS_ADICIONALES.includes(nombre),
+      )) {
+        await crearPermiso.execute({
+          nombre,
+          descripcion: 'Descripción personalizada',
+        });
+      }
       const crearRol = modulo.get(CreateRolUseCase);
       for (const nombre of [...Object.values(NOMBRES_ROL), 'Personalizado']) {
         await crearRol.execute({
@@ -201,7 +216,7 @@ describe('seed catalogo-identidad', () => {
       .getConnection()
       .execute('select * from permiso order by id;');
     await correrSeed();
-    expect(await contar('permiso')).toBe(41);
+    expect(await contar('permiso')).toBe(46);
     expect(
       await orm.em.getConnection().execute('select * from rol order by id;'),
     ).toEqual(rolesAntes);
@@ -213,7 +228,9 @@ describe('seed catalogo-identidad', () => {
     expect(
       await orm.em
         .getConnection()
-        .execute('select * from permiso order by id limit 2;'),
+        .execute('select * from permiso order by id limit ?;', [
+          permisosAntes.length,
+        ]),
     ).toEqual(permisosAntes);
   });
 
@@ -227,7 +244,7 @@ describe('seed catalogo-identidad', () => {
 
     await correrSeed();
 
-    expect(await contar('permiso')).toBe(40);
+    expect(await contar('permiso')).toBe(45);
     expect(await contar('rol')).toBe(3);
     expect(await contar('rol_permiso')).toBe(7);
   });

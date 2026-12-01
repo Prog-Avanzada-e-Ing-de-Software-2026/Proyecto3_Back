@@ -508,7 +508,7 @@ permisos forman parte de `catalogo-identidad`.
 
 | Comando | Qué carga | Requisitos específicos |
 | --- | --- | --- |
-| `yarn db:seed catalogo-identidad` | Roles iniciales y catálogo de 40 permisos; crea solo los faltantes, sin cambiar roles ni asignaciones existentes | Migraciones aplicadas |
+| `yarn db:seed catalogo-identidad` | Roles iniciales y catálogo de 45 permisos; crea solo los faltantes, sin cambiar roles ni asignaciones existentes | Migraciones aplicadas |
 | `yarn db:seed usuario-inicial` | Administrador inicial; no restablece la contraseña si el email ya existe | Rol Administrador, `ADMIN_INICIAL_EMAIL` y `ADMIN_INICIAL_PASSWORD` |
 | `yarn db:seed categorias-ejercicio` | 8 categorías de ejercicio | Administrador activo identificado por `ADMIN_INICIAL_EMAIL` |
 | `yarn db:seed materiales` | 3 materiales | Administrador activo identificado por `ADMIN_INICIAL_EMAIL` |

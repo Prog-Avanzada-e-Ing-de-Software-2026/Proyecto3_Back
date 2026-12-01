@@ -77,6 +77,11 @@ describe('UpdatePermisoUseCase', () => {
 
 describe('nombres requeridos de gestión del MVP', () => {
   it.each([
+    'plan:consultar',
+    'entrenamiento:crear',
+    'entrenamiento:consultar',
+    'entrenamiento:editar',
+    'entrenamiento:finalizar',
     'plan:crear',
     'plan:editar',
     'plan:eliminar',

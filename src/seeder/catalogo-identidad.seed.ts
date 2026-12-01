@@ -60,12 +60,32 @@ const PERMISOS_INICIALES: readonly PermisoInicial[] = [
     descripcion: 'Dar de alta planes.',
   },
   {
+    nombre: NOMBRES_PERMISO.PLAN_CONSULTAR,
+    descripcion: 'Consultar planes.',
+  },
+  {
     nombre: NOMBRES_PERMISO.PLAN_EDITAR,
     descripcion: 'Editar planes.',
   },
   {
     nombre: NOMBRES_PERMISO.PLAN_ELIMINAR,
     descripcion: 'Eliminar planes.',
+  },
+  {
+    nombre: NOMBRES_PERMISO.ENTRENAMIENTO_CREAR,
+    descripcion: 'Dar de alta entrenamientos.',
+  },
+  {
+    nombre: NOMBRES_PERMISO.ENTRENAMIENTO_CONSULTAR,
+    descripcion: 'Consultar entrenamientos.',
+  },
+  {
+    nombre: NOMBRES_PERMISO.ENTRENAMIENTO_EDITAR,
+    descripcion: 'Editar entrenamientos en curso.',
+  },
+  {
+    nombre: NOMBRES_PERMISO.ENTRENAMIENTO_FINALIZAR,
+    descripcion: 'Finalizar entrenamientos.',
   },
   {
     nombre: NOMBRES_PERMISO.ALUMNO_CREAR,
