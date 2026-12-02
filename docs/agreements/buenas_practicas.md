@@ -31,13 +31,14 @@ src/modules/<capacidad>/
 ├── <capacidad>.module.ts              # Composición NestJS
 ├── presentation/
 │   ├── <capacidad>.controller.ts
-│   └── dto/
+│   ├── dto/
+│   └── swagger/                      # Opcional para esquemas de respuesta
 ├── application/
-│   └── use-cases/                     # Casos de uso: comandos y lecturas
-│       ├── <verbo>-<sustantivo>.use-case.ts
-│       ├── <verbo>-<sustantivo>.input.ts   # Opcional: tipo, interfaz o clase
-│       ├── <nombre>.query.ts               # Opcional: Query Object para lecturas complejas
-│       ├── <nombre>.query.interface.ts     # Puerto de lectura, si se crea
+│   ├── use-cases/                     # Casos de uso: comandos y lecturas
+│   │   ├── <verbo>-<sustantivo>.use-case.ts
+│   │   ├── <nombre>.query.ts          # Opcional: Query Object para lecturas complejas
+│   │   └── <nombre>.query.interface.ts # Puerto de lectura especializado, si se crea
+│   └── results/
 │       └── <nombre>.result.ts              # Proyección, si corresponde
 ├── domain/
 │   ├── entities/

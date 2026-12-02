@@ -131,11 +131,11 @@ Las variables `DB_*` las consume `src/mikro-orm.config.ts`; `PORT` la consume
 >   cuando el proveedor de PostgreSQL lo exija.
 > - Los valores de arriba son solo para desarrollo local.
 
-### Almacenamiento de objetos (opcional, sin consumidores actuales)
+### Almacenamiento de objetos
 
-Los componentes comunes de almacenamiento son independientes de la base de datos.
-La aplicación actual no los importa ni requiere variables S3 para iniciar.
-No hay endpoints ni casos de uso de fotos implementados por esta integración.
+La consulta `GET /api/ejercicios` usa el almacenamiento de objetos para devolver
+la URL temporal de la foto de cada ejercicio que tenga una. La API y los
+seeds que arrancan el módulo principal requieren la configuración S3 al iniciar.
 
 Cuando un módulo necesite almacenamiento, debe importar explícitamente
 `ObjectStorageModule` desde
@@ -171,11 +171,20 @@ crea buckets ni genera credenciales. Usa un único cliente S3 con
 | `delete(key)`                        | Clave dentro del bucket configurado            | Sin resultado; repetir la eliminación de un objeto ausente es válido según S3 |
 | `getReadUrl(key, expiresIn)`         | Clave y vigencia entera de 1 a 604800 segundos | URL firmada de lectura; 3600 segundos equivalen a una hora                    |
 
-Firmar una URL no descarga ni comprueba la existencia del objeto. La URL vence:
-no debe persistirse ni registrarse en logs. La referencia duradera es la clave
-del objeto; este cambio no modifica `Ejercicio.foto` ni asocia archivos a entidades.
-La validación de formatos/tamaños, autorización y compensación entre almacenamiento
-y PostgreSQL corresponden a los futuros consumidores.
+Firmar una URL no descarga ni comprueba la existencia del objeto. El listado
+firma enlaces con vigencia de una hora. La URL vence y debe mantenerse fuera
+de la persistencia y los logs. `Ejercicio.foto` conserva la clave del objeto.
+
+### Consultar ejercicios
+
+`GET /api/ejercicios` exige `ejercicio:consultar` y acepta `nombre`, `categoriaId`,
+`page` y `limit` como parámetros opcionales. La búsqueda por nombre ignora
+mayúsculas y tildes. Sin filtros, la consulta incluye todos los ejercicios
+vigentes y devuelve 10 por página de forma predeterminada.
+
+El seed de identidad registra `ejercicio:consultar` en el catálogo de permisos.
+Para habilitar el listado a un rol, agregalo mediante la operación de reemplazo
+de permisos e incluí en la solicitud los permisos que el rol ya tiene.
 
 Las vigencias inválidas producen `RangeError` antes de firmar. Los fallos del
 proveedor o firmador se traducen a `ObjectStorageError`, con `operation` y una
@@ -411,6 +420,8 @@ El despliegue en producción usa el mismo artefacto que el modo producción loca
   - `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` con las
     credenciales reales.
   - `PGSSLMODE=require` (o `verify-full`) si el proveedor exige TLS.
+  - Las cinco variables de [almacenamiento de objetos](#almacenamiento-de-objetos)
+    para servir las fotos del catálogo.
   - `PORT` solo si la plataforma no lo inyecta por su cuenta.
 
 ### Pasos
@@ -567,7 +578,7 @@ yarn db:seed ejercicios
 
 La carga contiene 8 categorías, 3 materiales, 3 unidades, 5 objetivos y 30 ejercicios con nombres traducidos e instrucciones españolas. Los datos y avisos del origen están en `src/seeder/data/README.md`. Las miniaturas se incluyen en el build: el seed no consulta GitHub durante la ejecución.
 
-Solo `catalogo` y `ejercicios` requieren la configuración existente `AWS_ENDPOINT_URL_S3`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION` y `S3_BUCKET`. Usan el bucket configurado; no lo crean ni cambian sus políticas. Cada ejercicio nuevo sube su foto bajo `ejercicios/seed/<id-origen>.jpg` y persiste esa clave, nunca una URL firmada. Reservar ese prefijo para la carga y confirmar destino y credencial antes de una ejecución real. Las imágenes conservan la atribución © Gym visual — https://gymvisual.com/ y no están cubiertas por MIT.
+`catalogo` y `ejercicios` usan el bucket configurado para subir fotos. Cada ejercicio nuevo sube su foto bajo `ejercicios/seed/<id-origen>.jpg` y persiste esa clave. Reservar ese prefijo para la carga y confirmar destino y credencial antes de una ejecución real. Las imágenes conservan la atribución © Gym visual — https://gymvisual.com/ y no están cubiertas por MIT.
 
 Repetir no modifica registros existentes ni vuelve a subir sus fotos. La comparación de nombres ignora mayúsculas; un nombre dado de baja provoca un error sin reactivarlo. Los renombres manuales requieren revisar el manifiesto antes de repetir la carga, pues no se mantiene una sincronización por ID externo. Ejecutar un solo seed a la vez.
 
@@ -575,7 +586,7 @@ Una falla se informa con salida no exitosa. S3 y PostgreSQL no comparten transac
 
 ## Profesores y alumnos ficticios
 
-Los seeds de demostración cargan 3 profesores y 10 alumnos, cada uno con su Usuario y rol. Los alumnos nuevos quedan asignados a los profesores activos de la selección. No se necesita S3 ni volver a cargar el catálogo.
+Los seeds de demostración cargan 3 profesores y 10 alumnos, cada uno con su Usuario y rol. Los alumnos nuevos quedan asignados a los profesores activos de la selección. Estos seeds trabajan con el catálogo ya cargado.
 
 Después de las migraciones y los seeds de identidad:
 
@@ -627,6 +638,6 @@ Con los seeds `catalogo` y `personas` ya cargados, ejecutar:
 yarn db:seed planes
 ```
 
-Carga dos planes de cuatro semanas para los alumnos ficticios Ana Torres y Elena Castro, con sus profesores asignados, movilidad, core, dos días de fuerza y sus prescripciones semanales. Los períodos son fijos: del 30 de noviembre al 27 de diciembre de 2026, y del 7 de diciembre de 2026 al 3 de enero de 2027. No requiere S3.
+Carga dos planes de cuatro semanas para los alumnos ficticios Ana Torres y Elena Castro, con sus profesores asignados, movilidad, core, dos días de fuerza y sus prescripciones semanales. Los períodos son fijos: del 30 de noviembre al 27 de diciembre de 2026, y del 7 de diciembre de 2026 al 3 de enero de 2027.
 
 La carga puede repetirse si los ejemplos no cambiaron. Un solapamiento distinto o una dependencia faltante cancela la carga sin reemplazar planes.

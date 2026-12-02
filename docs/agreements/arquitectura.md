@@ -94,16 +94,14 @@ src/modules/<capacidad>/
 ├── <capacidad>.module.ts                 # Wiring / composición de dependencias
 ├── presentation/
 │   ├── <capacidad>.controller.ts
-│   └── dto/
-│       ├── create-*.dto.ts
-│       ├── update-*.dto.ts
-│       └── *-response.dto.ts            # Solo si es necesario
+│   ├── dto/                            # DTO HTTP
+│   └── swagger/                        # Esquemas de respuesta separados cuando aporten claridad
 ├── application/
-│   └── use-cases/                       # Casos de uso: comandos y lecturas
-│       ├── <verbo>-<sustantivo>.use-case.ts
-│       ├── <verbo>-<sustantivo>.input.ts # Opcional: tipo, interfaz o clase
-│       ├── <nombre>.query.ts            # Opcional: Query Object para lecturas complejas
-│       ├── <nombre>.query.interface.ts  # Puerto de lectura (I<Nombre>Reader), cuando se crea
+│   ├── use-cases/                       # Casos de uso: comandos y lecturas
+│   │   ├── <verbo>-<sustantivo>.use-case.ts
+│   │   ├── <nombre>.query.ts            # Opcional: Query Object para lecturas complejas
+│   │   └── <nombre>.query.interface.ts  # Puerto de lectura especializado, cuando se crea
+│   └── results/
 │       └── <nombre>.result.ts           # Proyección de lectura, cuando corresponde
 ├── domain/
 │   ├── entities/                        # Aggregate roots y entidades hijas
@@ -119,10 +117,12 @@ src/modules/<capacidad>/
     └── external/                        # Integraciones técnicas, si existen
 ```
 
-- El puerto de escritura vive en `domain/interfaces/<nombre>.repository.interface.ts` porque devuelve y recibe agregados del dominio. El puerto de lectura vive junto a la operación que lo consume, en `application/use-cases/<nombre>.query.interface.ts`, porque devuelve una proyección de aplicación: el contrato pertenece al consumidor y así la dirección de dependencias sigue apuntando hacia adentro. No se declara un puerto nuevo por cada lectura: si un contrato existente ya expone la operación necesaria, se reutiliza.
+- La ubicación de un tipo depende del contrato que lo define. Presentación define los DTO HTTP. Cuando una operación aprobada requiere traducir el DTO a criterios internos, la factory que conoce el DTO vive en presentación. Aplicación define la salida de la operación en `application/results/<nombre>.result.ts`, con un nombre terminado en `Result`. Las operaciones se implementan en `application/use-cases/`.
+- El repositorio de un agregado, sus criterios y los resultados que figuran en su firma viven en archivos propios de `domain/interfaces/`. Una lectura especializada que devuelve una proyección diseñada para un caso de uso define su puerto en `application/use-cases/<nombre>.query.interface.ts`. Esta distinción permite reutilizar el repositorio del agregado cuando ya cubre la lectura y evita dependencias hacia aplicación o HTTP.
+- La documentación OpenAPI de una respuesta simple puede quedar en el controller. `presentation/swagger/` se crea cuando separar un esquema estructurado o reutilizado mejora la lectura del controller.
 - `application/` no importa nada de `@mikro-orm/*`. Si un archivo de `application/` menciona `EntityRepository`, `EntityManager` o `QueryBuilder`, el límite está mal trazado.
 
-**No crear estas subcarpetas preventivamente**, con una excepción: el primer caso de uso de un módulo **ya** crea su implementación de persistencia en `infrastructure/` y el puerto que necesita —en `domain/interfaces/` o en `application/`—, porque el ORM no se accede sin ese contrato. Un módulo simple se queda en `<capacidad>.module.ts`, `presentation/`, `application/use-cases/` (caso de uso e Input), `domain/entities/`, `domain/interfaces/` e `infrastructure/repositories/`; `infrastructure/queries/`, `factories/`, `services/`, `policies/` y `external/` aparecen solo cuando la funcionalidad los necesita. **Excepción organizativa expresamente definida: dentro de `catalogo/` cada concepto catalogable tiene su propia subcarpeta y su propio controller, casos de uso, DTO, entidad y módulo NestJS**, aunque su CRUD sea mecánico. No reunir todos los controllers, casos de uso o DTO del catálogo en archivos únicos compartidos.
+**No crear estas subcarpetas preventivamente**, con una excepción: el primer caso de uso de un módulo **ya** crea su implementación de persistencia en `infrastructure/` y el puerto que necesita —en `domain/interfaces/` o en `application/`—, porque el ORM no se accede sin ese contrato. Un módulo simple se queda en `<capacidad>.module.ts`, `presentation/`, `application/use-cases/`, `domain/entities/`, `domain/interfaces/` e `infrastructure/repositories/`; `infrastructure/queries/`, `factories/`, `services/`, `policies/` y `external/` aparecen solo cuando la funcionalidad los necesita. **Excepción organizativa expresamente definida: dentro de `catalogo/` cada concepto catalogable tiene su propia subcarpeta y su propio controller, casos de uso, DTO, entidad y módulo NestJS**, aunque su CRUD sea mecánico. No reunir todos los controllers, casos de uso o DTO del catálogo en archivos únicos compartidos.
 
 ### Excepción de carga inicial de catálogo
 
@@ -266,7 +266,7 @@ src/modules/catalogo/
 
 - Toda modificación de un agregado debe pasar por su raíz cuando afecte invariantes internas.
 - Un servicio de dominio solo se justifica si la regla genuinamente no pertenece a una entidad, abarca varios agregados o una entidad no puede resolverla con la información que posee. Coordinar agregados, por sí solo, no lo justifica.
-- Los **puertos** llevan prefijo `I`; una interfaz que solo describe la forma de un dato (`DetalleValidacion`, `Page`) vive en `<nombre>.interface.ts` y no lleva prefijo. Los puertos de escritura viven en `domain/interfaces/<nombre>.repository.interface.ts` —`IPlanRepository` en `plan.repository.interface.ts`— porque devuelven agregados. Los puertos de lectura viven junto a la operación que los consume, en `application/use-cases/<nombre>.query.interface.ts`, porque devuelven proyecciones de aplicación (§6). No se exige una interfaz por operación: un contrato existente puede servir a varias lecturas. La implementación concreta no lleva prefijo: `MikroOrmPlanRepository` en `infrastructure/repositories/mikro-orm-plan.repository.ts`, `MikroOrmPlanDeAlumnoReader` en `infrastructure/queries/`. La ubicación no es libre: el contrato vive del lado del consumidor y la implementación, siempre en `infrastructure/`.
+- Los **puertos** llevan prefijo `I`; una interfaz que solo describe la forma de un dato (`DetalleValidacion`, `Page`) usa `<nombre>.interface.ts` o `<nombre>.result.ts` según la sección 2 y prescinde del prefijo. Los repositorios de agregados viven en `domain/interfaces/<nombre>.repository.interface.ts` —`IPlanRepository` en `plan.repository.interface.ts`— porque sus operaciones se definen sobre agregados. Los puertos especializados de lectura viven junto a la operación que los consume, en `application/use-cases/<nombre>.query.interface.ts`, porque devuelven proyecciones de aplicación (§6). No se exige una interfaz por operación: un contrato existente puede servir a varias lecturas. La implementación concreta no lleva prefijo: `MikroOrmPlanRepository` en `infrastructure/repositories/mikro-orm-plan.repository.ts`, `MikroOrmPlanDeAlumnoReader` en `infrastructure/queries/`. La ubicación no es libre: el contrato vive del lado del consumidor y la implementación, siempre en `infrastructure/`.
 - **Factory:** se incorpora cuando construir la entidad lo justifica —reunir datos de varias fuentes antes de invocar la raíz, fijar valores por defecto coherentes o preservar una invariante de armado que el constructor no puede expresar—. No se crea una Factory por entidad: en la mayoría de los casos alcanza el constructor o un método estático nombrado de la propia raíz (`Plan.crear(...)`).
 - Las validaciones que requieren consultar la base se coordinan desde aplicación a través de los puertos; el criterio sigue siendo del dominio y la consulta a la persistencia no lo redefine.
 
@@ -601,11 +601,11 @@ src/modules/planes/
 │       ├── create-plan.dto.ts
 │       └── plan-response.dto.ts
 ├── application/
-│   └── use-cases/
-│       ├── create-plan.use-case.ts
-│       ├── create-plan.input.ts                 # Opcional: tipo, interfaz o clase
-│       ├── plan-de-alumno.query.ts             # Opcional: la lectura lo justifica
-│       ├── plan-de-alumno.query.interface.ts   # IPlanDeAlumnoReader
+│   ├── use-cases/
+│   │   ├── create-plan.use-case.ts
+│   │   ├── plan-de-alumno.query.ts             # Opcional: la lectura lo justifica
+│   │   └── plan-de-alumno.query.interface.ts   # IPlanDeAlumnoReader
+│   └── results/
 │       └── plan-de-alumno.result.ts            # Proyección de lectura
 ├── domain/
 │   ├── entities/

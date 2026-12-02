@@ -6,12 +6,14 @@ import { GlobalExceptionFilter } from './common/presentation/global-exception.fi
 import { buildPinoHttpOptions } from './common/presentation/logging/pino-options.js';
 import mikroOrmConfig from './mikro-orm.config.js';
 import { AuthModule } from './modules/auth/auth.module.js';
+import { CatalogoModule } from './modules/catalogo/catalogo.module.js';
 
 @Module({
   imports: [
     LoggerModule.forRoot({ pinoHttp: buildPinoHttpOptions() }),
     MikroOrmModule.forRoot(mikroOrmConfig),
     AuthModule,
+    CatalogoModule,
   ],
   providers: [
     {
