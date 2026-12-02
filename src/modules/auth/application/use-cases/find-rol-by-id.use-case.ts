@@ -3,7 +3,7 @@ import { ErrorSemantico } from '../../../../common/domain/errors/error-semantico
 import { ROL_REPOSITORY } from '../../auth.repository-tokens.js';
 import type { IRolRepository } from '../../domain/interfaces/rol.repository.interface.js';
 import { toRolResumen } from '../mappers/rol.mapper.js';
-import type { RolResumen } from './rol-resumen.result.js';
+import type { RolResumen } from '../results/rol-resumen.result.js';
 
 /** Detalle de un rol vigente del catálogo. */
 @Injectable()

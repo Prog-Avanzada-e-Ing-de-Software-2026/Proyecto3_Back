@@ -6,7 +6,7 @@ import type { IPasswordHasher } from '../../domain/interfaces/password-hasher.in
 import type { IUsuarioRepository } from '../../domain/interfaces/usuario.repository.interface.js';
 import type { LoginDto } from '../../presentation/dto/login.dto.js';
 import { toSesionOtorgada } from '../mappers/sesion-otorgada.mapper.js';
-import type { SesionOtorgada } from './sesion-otorgada.result.js';
+import type { SesionOtorgada } from '../results/sesion-otorgada.result.js';
 
 /**
  * Inicio de sesión con email y contraseña.

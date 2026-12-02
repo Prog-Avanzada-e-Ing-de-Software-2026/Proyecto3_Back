@@ -3,7 +3,7 @@ import { ErrorSemantico } from '../../../../common/domain/errors/error-semantico
 import { PERMISO_REPOSITORY } from '../../auth.repository-tokens.js';
 import type { IPermisoRepository } from '../../domain/interfaces/permiso.repository.interface.js';
 import { toPermisoResumen } from '../mappers/permiso.mapper.js';
-import type { PermisoResumen } from './permiso-resumen.result.js';
+import type { PermisoResumen } from '../results/permiso-resumen.result.js';
 
 /** Detalle de un permiso vigente del catálogo. */
 @Injectable()
