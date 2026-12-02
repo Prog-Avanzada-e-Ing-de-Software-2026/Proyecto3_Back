@@ -1,7 +1,8 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { PermisoResumen } from '../../application/results/permiso-resumen.result.js';
 
 /** Forma documentada de un permiso del catálogo. */
-export class PermisoResumenDto {
+export class PermisoResumenDto implements PermisoResumen {
   @ApiProperty({ example: 1, description: 'Identificador del permiso' })
   id!: number;
 
