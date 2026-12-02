@@ -42,6 +42,10 @@ La consulta de base conserva el conteo filtrado y evita cargar una relación por
 - La falta de configuración S3 impide el arranque al importar el módulo existente. Registrar los requisitos de configuración para los entornos que ejecuten la API y usar un doble del puerto para verificar el catálogo sin acceder al bucket real.
 - La búsqueda parcial puede requerir otra estrategia de indexación si el catálogo crece. Para este alcance se reutiliza la extensión y el helper ya disponibles.
 
+## Testing
+
+La integración HTTP usa PostgreSQL 18 y S3Mock efímeros. El arnés de S3Mock en `test/support/` fija la imagen, crea un bucket aislado y entrega la configuración para el adaptador S3 de producción. El escenario con foto sube una imagen de prueba y descarga el archivo desde la URL devuelta por el listado. S3Mock permite verificar los bytes servidos. La generación de la firma se cubre con la prueba existente del adaptador y los casos de aplicación usan dobles del repositorio y del almacenamiento.
+
 ## Migration Plan
 
 El esquema actual cubre la consulta. La puesta en servicio requiere asignar el permiso existente a los roles que consulten el catálogo y configurar el almacenamiento. Revertir el cambio retira la ruta y su composición. Las asignaciones del entorno se gestionan desde el catálogo de roles.
