@@ -142,13 +142,14 @@ src/
         ├── <capacidad>.module.ts
         ├── presentation/
         │   ├── <capacidad>.controller.ts
-        │   └── dto/
+        │   ├── dto/
+        │   └── factories/         # Traducción de DTO a criterios internos, si hace falta
         ├── application/
         │   ├── use-cases/          # Casos de uso: comandos y lecturas
         │   │   ├── <verbo>-<sustantivo>.use-case.ts
         │   │   ├── <nombre>.query.ts               # Opcional: Query Object para lecturas complejas
-        │   │   ├── <nombre>.query.interface.ts     # Puerto de lectura (I<Nombre>Reader), cuando se crea
-        │   │   └── <nombre>.result.ts              # Proyección, cuando corresponde
+        │   │   └── <nombre>.query.interface.ts     # Puerto de proyección (I<Nombre>Reader), si hace falta
+        │   ├── results/            # Resultados propios de aplicación (<Nombre>Result)
         │   ├── services/           # Colaboradores compartidos por dos o más casos de uso
         │   └── mappers/            # Agregado → proyección de las lecturas
         ├── domain/
@@ -157,7 +158,7 @@ src/
         │   ├── factories/          # Solo cuando la construcción de la entidad lo justifique
         │   ├── services/           # Reglas de dominio que no caben en una entidad o abarcan varios agregados
         │   ├── errors/
-        │   └── interfaces/         # Puertos de escritura (IPlanRepository)
+        │   └── interfaces/         # Repositorio del agregado y tipos propios de su firma
         └── infrastructure/
             ├── repositories/       # MikroOrm<Agregado>Repository
             └── queries/            # Implementación de puertos de lectura (QueryBuilder)
@@ -167,9 +168,13 @@ src/
   - **Excepción autorizada (`seed-personas`):** los seeds ficticios de profesores y alumnos, sus usuarios y el compuesto `personas` pueden persistir directamente con el EntityManager contextual dentro de `seeder/`. Usan los constructores de dominio y el hasher existente, exigen un administrador activo para auditoría y crean cada par Usuario–perfil en una sola transacción. No adoptan cuentas ajenas, sobrescriben datos, reactivan bajas ni modifican los seeds de identidad; la excepción no habilita acceso ORM directo en los flujos normales.
   - **Excepción autorizada (`seed-planes`):** la carga interna de los dos planes ficticios usa el EntityManager contextual en `seeder/`. Resuelve referencias existentes, audita con el Usuario del profesor asignado y guarda el lote en una transacción. No habilita ORM directo fuera del seed ni reemplaza un futuro caso de uso de alta.
 - `application/services/` reúne los colaboradores que comparten dos o más casos de uso del mismo módulo —por ejemplo, resolver un conjunto de nombres o verificar una regla antes de escribir—. No son servicios de dominio ni repositorios: reciben casos de uso y agregados ya resueltos.
-- `application/mappers/` proyecta un agregado a la proyección de lectura (`<nombre>.result.ts`). El mapper no vive dentro del caso de uso ni en el controller.
+- `application/mappers/` proyecta un agregado al resultado de aplicación (`application/results/<nombre>.result.ts`). El mapper no vive dentro del caso de uso ni en el controller.
 - Crear cada subcarpeta **cuando se implemente** la funcionalidad que la necesita. Nunca carpetas vacías ni archivos ficticios para completar el árbol. **Excepción:** la implementación de persistencia y el contrato que la operación necesita se crean junto con su primer caso de uso, porque el ORM no se accede sin ese borde.
-- Los puertos de escritura viven en `domain/interfaces/<nombre>.repository.interface.ts` y devuelven agregados. Los puertos de lectura viven junto a la operación que los consume, en `application/use-cases/<nombre>.query.interface.ts`, y devuelven proyecciones de aplicación: el contrato pertenece al consumidor y la implementación, siempre a `infrastructure/`. No se exige una interfaz por operación: un contrato existente puede servir a varias lecturas.
+- **Criterio de ubicación:** cada interfaz vive en la capa que define el contrato que representa.
+  - **Presentación** define el formato HTTP: los DTO de entrada viven en `presentation/dto/`. Si traducir el DTO a criterios internos justifica una factory, vive en `presentation/factories/`: adapta la entrada, no decide reglas de negocio.
+  - **Aplicación** define lo que entrega el caso de uso: los resultados propios de la operación viven en `application/results/<nombre>.result.ts` y llevan el sufijo `Result`. Un puerto que recupera una proyección específica pertenece a aplicación, junto a la operación que lo consume (`application/use-cases/<nombre>.query.interface.ts`).
+  - **Dominio** define el contrato del repositorio del agregado: su interfaz (`<nombre>.repository.interface.ts`) y los tipos de entrada y salida propios de su firma viven en `domain/interfaces/`, cada uno en su archivo. Una entidad, un VO u otro tipo existente que se use en la firma conserva su ubicación.
+  - La implementación de ambos puertos vive en `infrastructure/`. Si un contrato existente cubre la operación, se reutiliza en vez de crear uno nuevo.
 - **Un agregado, un puerto.** Cada módulo inyecta el repositorio de los agregados que posee. Cuando el caso de uso necesita un dato de otro agregado, lo pide a un caso de uso de ese agregado (`FindUsuarioByIdUseCase`), nunca a su repositorio: así el dueño del dato conserva sus reglas y su puerto.
 - **Límite de baja lógica en el puerto.** Las lecturas habituales excluyen los registros dados de baja; incluir el histórico es un método con nombre explícito (`findByEmailIncluyendoBaja`), no un `filters: false` repartido por la aplicación.
 - **`application/` no importa nada de `@mikro-orm/*`.** Si un archivo de `application/` menciona `EntityRepository`, `EntityManager` o `QueryBuilder`, el límite está mal trazado.
@@ -188,8 +193,8 @@ El CRUD de catálogo no habilita una ruta distinta: cada comando y cada lectura 
 
 - **`presentation/`** — controllers, DTOs, validación de formato, guards y pipes de entrada. Entrega el **DTO** al caso de uso y obtiene el actor autenticado. **No** decide reglas de negocio, no ejecuta consultas ORM y no define transacciones.
 - **`application/`** — casos de uso para comandos y lecturas, y Query Objects cuando la consulta lo justifica; no existe `<capacidad>.service.ts`. Orquesta, comprueba permisos de operación, recupera agregados, invoca al dominio y coordina la unidad de trabajo **a través de sus puertos**; su contrato de entrada es el **DTO de la operación** (§5.6). **No** esconde invariantes que pertenecen al agregado, no duplica reglas, no importa nada de `@mikro-orm/*` y **no inyecta el repositorio de otro agregado**: ese dato se obtiene con el caso de uso del agregado dueño.
-- **`domain/`** — entidades, raíces de agregado, value objects inmutables, invariantes, servicios y políticas de dominio, factories cuando aportan, puertos de escritura. **No** importa controllers, DTOs, `Request`, `Response`, `HttpException`, `EntityManager`, `EntityRepository` ni `QueryBuilder` en reglas puras.
-- **`infrastructure/`** — implementa los puertos con MikroORM, ejecuta `QueryBuilder`, joins y proyecciones, traduce excepciones técnicas y contiene los adaptadores externos aprobados. Recibe y devuelve agregados, nunca DTOs. **No** decide reglas de negocio ni esconde efectos de dominio en consultas o subscribers.
+- **`domain/`** — entidades, raíces de agregado, value objects inmutables, invariantes, servicios y políticas de dominio, factories cuando aportan y contratos de repositorio de sus agregados. **No** importa controllers, DTOs, `Request`, `Response`, `HttpException`, `EntityManager`, `EntityRepository` ni `QueryBuilder` en reglas puras.
+- **`infrastructure/`** — implementa los puertos con MikroORM, ejecuta `QueryBuilder`, joins y proyecciones, traduce excepciones técnicas y contiene los adaptadores externos aprobados. Trabaja con agregados, proyecciones y tipos del puerto correspondiente, nunca con DTOs. **No** decide reglas de negocio ni esconde efectos de dominio en consultas o subscribers.
 
 **Dirección permitida:** `presentation → application → domain`, con `infrastructure` implementando los puertos de escritura y de lectura. La única dependencia admitida en sentido contrario es el **DTO de entrada**: `application` lo importa de `presentation/dto/` como contrato de la operación (§5.6), y para eso el DTO no puede importar nada de `application/`, de `domain/` ni del controller. El caso de uso y el Query Object, cuando exista, **nunca** ven `EntityRepository`, `EntityManager` ni `QueryBuilder`: reciben su puerto por constructor y lo vincula `*.module.ts`. Prohibido: `domain → presentation`, `domain → infrastructure`, que `application` importe `@mikro-orm/*` y que un módulo importe archivos internos de otro; la integración se realiza mediante proveedores exportados por sus respectivos módulos.
 
@@ -217,7 +222,7 @@ Las reglas propias de una entidad o agregado pertenecen a su dominio. Un servici
 
 **El borde de persistencia es obligatorio y no se evalúa caso por caso:** el acceso a datos siempre pasa por un contrato, y no se declara una interfaz nueva por operación si un contrato existente ya cubre lo necesario. Lo que no se admite es apilar capas por encima del puerto: `IPlanRepository -> PlanRepository -> MikroOrmPlanRepository` es el mismo defecto que un repositorio que solo reenvía a un adaptador.
 
-Los **puertos** llevan prefijo `I` y viven en `<nombre>.interface.ts`: `IPlanRepository` en `plan.repository.interface.ts` para escritura, e `IHistorialEntrenamientosReader` en `historial-entrenamientos.query.interface.ts` para lectura, junto a la operación que la consume. Una interfaz que solo describe la forma de un dato —`DetalleValidacion` en `detalle-validacion.interface.ts`, `Page<T>` en `page.interface.ts`— sigue `<nombre>.interface.ts` pero no lleva prefijo: `I` marca un contrato que alguien implementa. El prefijo es la convención de nombres del proyecto; lo que se evalúa es que el contrato tenga propósito y una sola implementación.
+Los **puertos** llevan prefijo `I` y viven en `<nombre>.interface.ts`: `IPlanRepository` en `plan.repository.interface.ts` para el agregado, e `IHistorialEntrenamientosReader` en `historial-entrenamientos.query.interface.ts` para lectura, junto a la operación que la consume. Una interfaz que solo describe la forma de un dato —`DetalleValidacion` en `detalle-validacion.interface.ts`, `Page<T>` en `page.interface.ts`— sigue `<nombre>.interface.ts` pero no lleva prefijo: `I` marca un contrato que alguien implementa. El prefijo es la convención de nombres del proyecto; lo que se evalúa es que el contrato tenga propósito y una sola implementación.
 
 No crear `<capacidad>.service.ts` ni `*-query.service.ts` en `application/`, ni dos capas de delegación cuando una solo reenvía métodos a la otra.
 
@@ -267,7 +272,7 @@ No crear `<capacidad>.service.ts` ni `*-query.service.ts` en `application/`, ni 
 - Distinguir comandos de consultas es semántica, no infraestructura: **no** se agrega `@nestjs/cqrs`, `CommandBus`, `QueryBus` ni handlers.
 - Toda lectura se implementa como una operación de aplicación en `application/use-cases/`: un caso de uso o, cuando la consulta lo justifica, un Query Object con su método `execute(input)`.
 - Un **Query Object** en `application/use-cases/*.query.ts` es **opcional**: se agrega cuando la consulta lo justifica —varias entidades, filtros dinámicos, ordenamiento, paginación o agregaciones— y agrega criterios de búsqueda y filtrado a la intención. Una lectura simple no lo necesita.
-- Cuando existe, el Query Object declara su **puerto de lectura** `I<Nombre>Reader` en `application/use-cases/<nombre>.query.interface.ts` e implementado en `infrastructure/queries/`, y devuelve una proyección (`<Nombre>Result`) si la lectura cruza agregados. No se crea un puerto nuevo por operación: si un contrato existente ya cubre la lectura, se reutiliza.
+- Cuando existe, el Query Object declara su **puerto de lectura** `I<Nombre>Reader` en `application/use-cases/<nombre>.query.interface.ts` e implementado en `infrastructure/queries/`, y devuelve una proyección (`<Nombre>Result` en `application/results/`) si la lectura cruza agregados. No se crea un puerto nuevo por operación: si un contrato existente ya cubre la lectura, se reutiliza.
 - `QueryBuilder`, joins, `LEFT JOIN` para relaciones opcionales, filtros dinámicos, agregaciones y proyección de campos viven en `infrastructure/queries/`. Una consulta simple no está obligada a usar `QueryBuilder`.
 - El `QueryBuilder` **no cruza el puerto**: si aparece en `application/` o en un controller, el límite está mal trazado.
 - Las consultas habituales **excluyen los registros dados de baja** (`deletedAt IS NULL`). El filtro lo aplica la implementación del puerto, no cada operación a mano; incluir el histórico se pide explícitamente en el DTO o en el nombre de la consulta.
