@@ -94,18 +94,16 @@ src/modules/<capacidad>/
 ├── <capacidad>.module.ts                 # Wiring / composición de dependencias
 ├── presentation/
 │   ├── <capacidad>.controller.ts
-│   ├── dto/
-│   │   ├── create-*.dto.ts
-│   │   ├── update-*.dto.ts
-│   │   └── *-response.dto.ts            # Solo si es necesario
+│   ├── dto/                            # DTO HTTP
+│   └── swagger/                        # Esquemas de respuesta separados cuando aporten claridad
 │   └── factories/                      # Traducción de DTO a criterios internos, si hace falta
 ├── application/
 │   ├── use-cases/                       # Casos de uso: comandos y lecturas
 │   │   ├── <verbo>-<sustantivo>.use-case.ts
 │   │   ├── <nombre>.query.ts            # Opcional: Query Object para lecturas complejas
-│   │   └── <nombre>.query.interface.ts  # Puerto de proyección (I<Nombre>Reader), si hace falta
+│   │   └── <nombre>.query.interface.ts  # Puerto de lectura especializado, cuando se crea
 │   └── results/
-│       └── <nombre>.result.ts           # Resultado propio de aplicación (<Nombre>Result)
+│       └── <nombre>.result.ts           # Proyección de lectura, cuando corresponde
 ├── domain/
 │   ├── entities/                        # Aggregate roots y entidades hijas
 │   ├── value-objects/                   # Value objects genuinos
@@ -276,7 +274,7 @@ src/modules/catalogo/
 
 - Toda modificación de un agregado debe pasar por su raíz cuando afecte invariantes internas.
 - Un servicio de dominio solo se justifica si la regla genuinamente no pertenece a una entidad, abarca varios agregados o una entidad no puede resolverla con la información que posee. Coordinar agregados, por sí solo, no lo justifica.
-- Los **puertos** llevan prefijo `I`. Una interfaz que solo describe la forma de un dato (`DetalleValidacion`, `Page`) vive en `<nombre>.interface.ts` y no lleva prefijo. Para ubicarlos, aplicar el criterio de §2: el repositorio pertenece al dominio y el puerto de una proyección específica, a aplicación. La implementación concreta no lleva prefijo: `MikroOrmPlanRepository` en `infrastructure/repositories/mikro-orm-plan.repository.ts`, `MikroOrmPlanDeAlumnoReader` en `infrastructure/queries/`.
+- Los **puertos** llevan prefijo `I`; una interfaz que solo describe la forma de un dato (`DetalleValidacion`, `Page`) usa `<nombre>.interface.ts` o `<nombre>.result.ts` según la sección 2 y prescinde del prefijo. Los repositorios de agregados viven en `domain/interfaces/<nombre>.repository.interface.ts` —`IPlanRepository` en `plan.repository.interface.ts`— porque sus operaciones se definen sobre agregados. Los puertos especializados de lectura viven junto a la operación que los consume, en `application/use-cases/<nombre>.query.interface.ts`, porque devuelven proyecciones de aplicación (§6). No se exige una interfaz por operación: un contrato existente puede servir a varias lecturas. La implementación concreta no lleva prefijo: `MikroOrmPlanRepository` en `infrastructure/repositories/mikro-orm-plan.repository.ts`, `MikroOrmPlanDeAlumnoReader` en `infrastructure/queries/`. La ubicación no es libre: el contrato vive del lado del consumidor y la implementación, siempre en `infrastructure/`.
 - **Factory:** se incorpora cuando construir la entidad lo justifica —reunir datos de varias fuentes antes de invocar la raíz, fijar valores por defecto coherentes o preservar una invariante de armado que el constructor no puede expresar—. No se crea una Factory por entidad: en la mayoría de los casos alcanza el constructor o un método estático nombrado de la propia raíz (`Plan.crear(...)`).
 - Las validaciones que requieren consultar la base se coordinan desde aplicación a través de los puertos; el criterio sigue siendo del dominio y la consulta a la persistencia no lo redefine.
 
@@ -618,7 +616,7 @@ src/modules/planes/
 │   │   ├── plan-de-alumno.query.ts             # Opcional: la lectura lo justifica
 │   │   └── plan-de-alumno.query.interface.ts   # IPlanDeAlumnoReader
 │   └── results/
-│       └── plan-de-alumno.result.ts            # PlanDeAlumnoResult
+│       └── plan-de-alumno.result.ts            # Proyección de lectura
 ├── domain/
 │   ├── entities/
 │   │   ├── plan.entity.ts

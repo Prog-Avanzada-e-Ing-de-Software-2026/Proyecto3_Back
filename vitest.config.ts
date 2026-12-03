@@ -7,7 +7,7 @@ export default defineConfig({
   test: {
     globals: true,
     root: './',
-    include: ['**/*.spec.ts'],
+    include: ['**/*.spec.ts', 'test/integration/**/*.integracion.ts'],
     setupFiles: ['./test/support/env.ts'],
     // Integration suites start separate PostgreSQL containers; bound resource contention.
     maxWorkers: 2,
