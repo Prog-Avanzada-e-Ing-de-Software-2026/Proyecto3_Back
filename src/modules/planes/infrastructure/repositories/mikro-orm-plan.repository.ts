@@ -107,4 +107,19 @@ export class MikroOrmPlanRepository implements IPlanRepository {
       },
     );
   }
+
+  findById(planId: number): Promise<Plan | null> {
+    return this.repositorio.findOne(planId, {
+      populate: [
+        'alumno',
+        'alumno.profesorAsignado',
+        'profesor',
+        'objetivo',
+        'movilidad.ejercicio',
+        'core.ejercicio',
+        'diasPlan.ejercicios.ejercicio',
+        'prescripcionesSemanales',
+      ],
+    });
+  }
 }

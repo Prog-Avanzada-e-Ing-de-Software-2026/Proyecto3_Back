@@ -101,6 +101,7 @@ function construir(overrides: {
         return plan;
       }),
       findVigenteByAlumno: vi.fn(),
+      findById: vi.fn(),
     } as IPlanRepository);
   const fotoUrl = {
     execute: vi.fn(async (clave: string | null) =>

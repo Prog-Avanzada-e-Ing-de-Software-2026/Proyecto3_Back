@@ -13,4 +13,7 @@ export interface IPlanRepository {
    * (formato `YYYY-MM-DD`), con sus bloques y prescripciones cargados.
    */
   findVigenteByAlumno(alumnoId: number, hoy: string): Promise<Plan | null>;
+
+  /** Devuelve el plan con sus bloques, días y prescripciones, o `null` si no existe o está dado de baja. */
+  findById(planId: number): Promise<Plan | null>;
 }

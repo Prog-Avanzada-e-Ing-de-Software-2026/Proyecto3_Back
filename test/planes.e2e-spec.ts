@@ -51,6 +51,7 @@ let passwordHash: string;
 
 interface Semilla {
   profesorEmail: string;
+  profesor2Email: string;
   profesorId: number;
   alumnoEmail: string;
   alumnoId: number;
@@ -259,6 +260,7 @@ async function seed(): Promise<Semilla> {
 
   return {
     profesorEmail: usuarioProfesor.email,
+    profesor2Email: usuarioProfesor2.email,
     profesorId: profesor1.id,
     alumnoEmail: usuarioAlumno.email,
     alumnoId: alumno.id,
@@ -574,5 +576,127 @@ describe('GET /api/planes/vigente/:alumnoId', () => {
       .expect(404);
 
     expect(respuesta.body.code).toBe('ALUMNO_NO_ENCONTRADO');
+  });
+});
+
+describe('GET /api/planes', () => {
+  it('responde 200 al profesor con sus planes', async () => {
+    const semilla = await seed();
+    const profesor = await sesionDe(semilla.profesorEmail);
+    const plan = await crearPlanVigente(profesor, semilla);
+
+    const respuesta = await profesor.get('/api/planes').expect(200);
+
+    expect(respuesta.body).toMatchObject({
+      page: 1,
+      limit: 10,
+      totalPages: 1,
+      items: [
+        expect.objectContaining({
+          id: plan.id,
+          numeroPlan: 1,
+          alumno: { id: semilla.alumnoId, nombre: 'Alumno Uno' },
+          objetivo: { id: semilla.objetivoId, nombre: 'Fuerza' },
+          cantidadSemanas: 4,
+          cantidadDias: 1,
+        }),
+      ],
+    });
+  });
+
+  it('responde 200 al alumno con sus propios planes', async () => {
+    const semilla = await seed();
+    const profesor = await sesionDe(semilla.profesorEmail);
+    const plan = await crearPlanVigente(profesor, semilla);
+    const alumno = await sesionDe(semilla.alumnoEmail);
+
+    const respuesta = await alumno.get('/api/planes').expect(200);
+
+    expect(respuesta.body.items.map((item: { id: number }) => item.id)).toEqual([
+      plan.id,
+    ]);
+  });
+
+  it('responde 401 sin sesión', async () => {
+    await seed();
+
+    await request(app!.getHttpServer()).get('/api/planes').expect(401);
+  });
+
+  it('responde 403 sin plan:consultar', async () => {
+    const semilla = await seed();
+    const sesion = await sesionDe(semilla.sinPermisoEmail);
+
+    const respuesta = await sesion.get('/api/planes').expect(403);
+
+    expect(respuesta.body.code).toBe('SIN_PERMISO');
+  });
+
+  it('responde 400 con paginación inválida', async () => {
+    const semilla = await seed();
+    const profesor = await sesionDe(semilla.profesorEmail);
+
+    await profesor.get('/api/planes?page=0').expect(400);
+  });
+});
+
+describe('GET /api/planes/:planId', () => {
+  it('responde 200 al profesor asignado con el detalle', async () => {
+    const semilla = await seed();
+    const profesor = await sesionDe(semilla.profesorEmail);
+    const plan = await crearPlanVigente(profesor, semilla);
+
+    const respuesta = await profesor
+      .get(`/api/planes/${plan.id}`)
+      .expect(200);
+
+    expect(respuesta.body).toMatchObject({
+      id: plan.id,
+      numeroPlan: 1,
+      alumno: { id: semilla.alumnoId },
+      objetivo: { id: semilla.objetivoId },
+      profesorId: semilla.profesorId,
+    });
+    expect(respuesta.body.prescripcionesSemanales).toHaveLength(4);
+  });
+
+  it('responde 200 al alumno titular', async () => {
+    const semilla = await seed();
+    const profesor = await sesionDe(semilla.profesorEmail);
+    const plan = await crearPlanVigente(profesor, semilla);
+    const alumno = await sesionDe(semilla.alumnoEmail);
+
+    await alumno.get(`/api/planes/${plan.id}`).expect(200);
+  });
+
+  it('responde 403 cuando el plan es de un alumno no asignado', async () => {
+    const semilla = await seed();
+    const profesorAjeno = await sesionDe(semilla.profesor2Email);
+    const plan = await crearPlanVigente(profesorAjeno, semilla, {
+      alumnoId: semilla.alumnoAjenoId,
+    });
+    const profesor = await sesionDe(semilla.profesorEmail);
+
+    const respuesta = await profesor
+      .get(`/api/planes/${plan.id}`)
+      .expect(403);
+
+    expect(respuesta.body.code).toBe('ALUMNO_NO_ASIGNADO');
+  });
+
+  it('responde 404 cuando el plan no existe', async () => {
+    const semilla = await seed();
+    const profesor = await sesionDe(semilla.profesorEmail);
+
+    const respuesta = await profesor.get('/api/planes/999999').expect(404);
+
+    expect(respuesta.body.code).toBe('PLAN_NO_ENCONTRADO');
+  });
+
+  it('responde 400 con un identificador inválido', async () => {
+    const semilla = await seed();
+    const profesor = await sesionDe(semilla.profesorEmail);
+
+    await profesor.get('/api/planes/abc').expect(400);
   });
 });
