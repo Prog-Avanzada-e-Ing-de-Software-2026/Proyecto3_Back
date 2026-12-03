@@ -5,6 +5,7 @@ export interface ListPlanesQuery {
   readonly actor: ActorConPerfil;
   readonly page: number;
   readonly limit: number;
+  readonly alumnoId?: number;
 }
 
 export interface PlanesListados {

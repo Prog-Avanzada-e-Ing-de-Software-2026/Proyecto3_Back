@@ -34,10 +34,13 @@ export class MikroOrmPlanesListadosReader implements IPlanesListadosReader {
     if (query.actor.tipo === 'alumno') {
       qb.andWhere('plan.alumno_id = ?', [query.actor.id]);
     } else {
-      qb.andWhere('plan.profesor_id = ?', [query.actor.id]).andWhere(
-        'alumno.profesor_asignado_id = ?',
-        [query.actor.id],
-      );
+      qb.andWhere('alumno.profesor_asignado_id = ?', [query.actor.id]);
+      if (query.alumnoId === undefined) {
+        qb.andWhere('plan.profesor_id = ?', [query.actor.id]);
+      }
+    }
+    if (query.alumnoId !== undefined) {
+      qb.andWhere('plan.alumno_id = ?', [query.alumnoId]);
     }
 
     qb.orderBy({ 'plan.fechaDesde': 'desc', 'plan.id': 'desc' });
@@ -52,6 +55,7 @@ export class MikroOrmPlanesListadosReader implements IPlanesListadosReader {
       {
         populate: [
           'alumno',
+          'profesor',
           'objetivo',
           'prescripcionesSemanales',
           'diasPlan',

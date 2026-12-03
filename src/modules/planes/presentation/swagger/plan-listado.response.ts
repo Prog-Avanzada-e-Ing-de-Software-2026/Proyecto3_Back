@@ -18,6 +18,14 @@ class ObjetivoResumenResponse {
   nombre!: string;
 }
 
+class ProfesorResumenResponse {
+  @ApiProperty()
+  id!: number;
+
+  @ApiProperty()
+  nombre!: string;
+}
+
 class PlanListadoResponse implements PlanListadoResult {
   @ApiProperty()
   id!: number;
@@ -31,6 +39,9 @@ class PlanListadoResponse implements PlanListadoResult {
   @ApiProperty({ type: AlumnoResumenResponse })
   alumno!: AlumnoResumenResponse;
 
+  @ApiProperty({ type: ProfesorResumenResponse })
+  profesor!: ProfesorResumenResponse;
+
   @ApiProperty({ type: String, format: 'date' })
   fechaDesde!: string;
 
@@ -42,6 +53,9 @@ class PlanListadoResponse implements PlanListadoResult {
 
   @ApiProperty()
   cantidadDias!: number;
+
+  @ApiProperty({ enum: ['finalizado', 'vigente', 'futuro'] })
+  situacion!: 'finalizado' | 'vigente' | 'futuro';
 }
 
 export class PagePlanesListadosResponse implements Page<PlanListadoResult> {

@@ -238,6 +238,26 @@ describe('listado y detalle de planes', () => {
     expect(segunda.items.map((item) => item.id)).toEqual([plan1.id]);
   });
 
+  it('el historial por alumno incluye planes de cualquier autor asignado', async () => {
+    const semilla = await seed();
+    const plan1 = await registrarPlan(semilla, semilla.alumno1Id, semilla.profesor1Id, '2026-01-01');
+    const plan2 = await registrarPlan(semilla, semilla.alumno1Id, semilla.profesor2Id, '2026-02-01');
+    await registrarPlan(semilla, semilla.alumno2Id, semilla.profesor2Id, '2026-01-01');
+    const actor: ActorConPerfil = { tipo: 'profesor', id: semilla.profesor1Id };
+    const { listado } = lector();
+
+    const pagina = await listado.listar({
+      actor,
+      page: 1,
+      limit: 10,
+      alumnoId: semilla.alumno1Id,
+    });
+
+    expect(pagina.items.map((item) => item.id)).toEqual([plan2.id, plan1.id]);
+    expect(pagina.items[0].profesor.id).toBe(semilla.profesor2Id);
+    expect(pagina.total).toBe(2);
+  });
+
   it('findById devuelve el agregado con días y prescripciones', async () => {
     const semilla = await seed();
     const plan1 = await registrarPlan(semilla, semilla.alumno1Id, semilla.profesor1Id, '2026-01-01');

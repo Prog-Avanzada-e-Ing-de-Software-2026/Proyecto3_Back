@@ -638,6 +638,56 @@ describe('GET /api/planes', () => {
 
     await profesor.get('/api/planes?page=0').expect(400);
   });
+
+  it('filtra el historial de un alumno asignado con autor y situación', async () => {
+    const semilla = await seed();
+    const profesor = await sesionDe(semilla.profesorEmail);
+    const plan = await crearPlanVigente(profesor, semilla);
+
+    const respuesta = await profesor
+      .get(`/api/planes?alumnoId=${semilla.alumnoId}`)
+      .expect(200);
+
+    expect(respuesta.body.items).toHaveLength(1);
+    expect(respuesta.body.items[0]).toMatchObject({
+      id: plan.id,
+      profesor: { id: semilla.profesorId },
+      situacion: 'vigente',
+    });
+  });
+
+  it('responde 403 con el historial de un alumno no asignado', async () => {
+    const semilla = await seed();
+    const profesor = await sesionDe(semilla.profesorEmail);
+
+    const respuesta = await profesor
+      .get(`/api/planes?alumnoId=${semilla.alumnoAjenoId}`)
+      .expect(403);
+
+    expect(respuesta.body.code).toBe('ALUMNO_NO_ASIGNADO');
+  });
+
+  it('responde 403 cuando un alumno pide el historial de otro', async () => {
+    const semilla = await seed();
+    const alumno = await sesionDe(semilla.alumnoEmail);
+
+    const respuesta = await alumno
+      .get(`/api/planes?alumnoId=${semilla.alumnoAjenoId}`)
+      .expect(403);
+
+    expect(respuesta.body.code).toBe('ALUMNO_AJENO');
+  });
+
+  it('responde 404 con el historial de un alumno inexistente', async () => {
+    const semilla = await seed();
+    const profesor = await sesionDe(semilla.profesorEmail);
+
+    const respuesta = await profesor
+      .get('/api/planes?alumnoId=999999')
+      .expect(404);
+
+    expect(respuesta.body.code).toBe('ALUMNO_NO_ENCONTRADO');
+  });
 });
 
 describe('GET /api/planes/:planId', () => {

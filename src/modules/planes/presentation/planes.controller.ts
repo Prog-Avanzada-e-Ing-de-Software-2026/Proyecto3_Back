@@ -82,6 +82,7 @@ export class PlanesController {
     return await this.listPlanes.execute(
       { page: dto.page, limit: dto.limit },
       actorId,
+      dto.alumnoId,
     );
   }
 
