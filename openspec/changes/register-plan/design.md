@@ -4,7 +4,7 @@
 
 Ver `proposal.md`. El agregado `Plan` y su esquema ya existen (`src/modules/planes/domain/` y `src/migrations/Migration20261122180000.ts`), pero no hay módulo NestJS, casos de uso, puertos ni endpoint. `Plan` hoy es solo un modelo de persistencia: no valida sus invariantes ni calcula la fecha de fin. `Alumno` y `Profesor` ya tienen módulo y casos de uso tras `add-entrenamiento-queries`; `ObjetivoPlan` no tiene módulo.
 
-La búsqueda de ejercicios (`add-ejercicio-search`) ya está implementada en el código aunque su cambio no esté archivado: `GET /api/ejercicios` existe y `EjerciciosModule` está registrado. HU 1 lo consume para seleccionar ejercicios, pero necesita además resolver ejercicios por identificador dentro del alta, excluyendo los dados de baja: `findById` actual no filtra `deletedAt`.
+La búsqueda de ejercicios (`add-ejercicio-search`) ya está implementada en el código aunque su cambio no esté archivado: `GET /api/ejercicios` existe y `EjerciciosModule` está registrado. HU 1 lo consume para seleccionar ejercicios, pero necesita además resolver un conjunto de ejercicios por identificador dentro del alta en una sola lectura; el filtro global `bajaLogica` ya excluye los dados de baja.
 
 ## Goals / Non-Goals
 

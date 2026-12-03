@@ -2,10 +2,10 @@
 
 ## 1. Esquema y agregado
 
-- [ ] 1.1 Crear la migración con `comentario`, `btree_gist`, la restricción de exclusión por alumno y el índice único parcial de numeración; verificar `yarn db:migration:up`, `yarn db:migration:down` y `yarn db:migration:check` sobre PostgreSQL 18 temporal, y que la suite de migraciones pasa.
-- [ ] 1.2 Escribir primero las pruebas unitarias de `Plan.crear` que fallan: bloques vacíos, días fuera de 1 a 5, semanas fuera de 4 a 12, ejercicio repetido por día y prescripciones incompletas o inválidas, con tags `[RN-01]` a `[RN-07]`. Verificar que fallan por ausencia de la validación.
-- [ ] 1.3 Implementar `Plan.comentario`, `Plan.asignarNumero`, `Plan.crear` y `CrearPlan` con el cálculo de `fechaHasta`, la normalización del comentario y la auditoría de los hijos; verificar que las pruebas del punto 1.2 pasan y que el typecheck compila.
-- [ ] 1.4 Documentar en el design o en el JSDoc del agregado las decisiones de orden posicional y de fecha inclusiva, y verificar que no se agregan referencias `RN-nn` en comentarios de producción.
+- [x] 1.1 Crear la migración con `comentario`, `btree_gist`, la restricción de exclusión por alumno y el índice único parcial de numeración; verificar `yarn db:migration:up`, `yarn db:migration:down` y `yarn db:migration:check` sobre PostgreSQL 18 temporal, y que la suite de migraciones pasa. Evidencia: `Migration20261203120000`, suite `test/integration/migracion.spec.ts` en verde (5/5) con Ryuk desactivado por permisos del socket en el entorno.
+- [x] 1.2 Escribir primero las pruebas unitarias de `Plan.crear` que fallan: bloques vacíos, días fuera de 1 a 5, semanas fuera de 4 a 12, ejercicio repetido por día y prescripciones incompletas o inválidas, con tags `[RN-01]` a `[RN-07]`. Verificar que fallan por ausencia de la validación. Evidencia: RED con 27 fallas por `Plan.crear` ausente.
+- [x] 1.3 Implementar `Plan.comentario`, `Plan.asignarNumero`, `Plan.crear` y `CrearPlan` con el cálculo de `fechaHasta`, la normalización del comentario y la auditoría de los hijos; verificar que las pruebas del punto 1.2 pasan y que el typecheck compila. Evidencia: `plan.entity.spec.ts` en verde (26/26) y `yarn typecheck` sin errores.
+- [x] 1.4 Documentar en el design o en el JSDoc del agregado las decisiones de orden posicional y de fecha inclusiva, y verificar que no se agregan referencias `RN-nn` en comentarios de producción. Evidencia: JSDoc de `Plan.crear`; sin `RN-nn` en código de producción.
 
 ## 2. Lecturas de apoyo
 
@@ -14,7 +14,7 @@
 - [ ] 2.3 Implementar el lector `IAlumnosAsignadosReader` con `PartialMatchQueryHelper` y `PaginationQueryHelper`, el caso de uso, el DTO de consulta, el mapper, el resultado y el controller `GET /api/alumnos/asignados` con Swagger; verificar las pruebas del punto 2.2 y la suite de integración con PostgreSQL.
 - [ ] 2.4 Reutilizar `FindProfesorActivoByUsuarioIdUseCase` y su repositorio para resolver el perfil del profesor autenticado; verificar con una prueba que devuelve solo perfiles activos y `null` si no existe. No crear un caso de uso duplicado.
 - [ ] 2.5 Crear `ObjetivosPlanModule` con `FindObjetivoPlanByIdUseCase`, `ListObjetivosPlanUseCase`, puerto paginado, DTO, mapper, resultado, controller `GET /api/objetivos-plan` y Swagger; verificar con pruebas unitarias y de integración la exclusión de dados de baja, el orden y la paginación.
-- [ ] 2.6 Agregar `FindEjerciciosByIdsUseCase` y `IEjerciciosRepository.findByIds` que devuelven solo ejercicios vigentes, exportar el caso de uso desde `EjerciciosModule` y verificar con una prueba unitaria del puerto y una de integración que los dados de baja quedan afuera. El `findById` actual no filtra `deletedAt`, por eso el alta no lo reutiliza.
+- [ ] 2.6 Agregar `FindEjerciciosByIdsUseCase` y `IEjerciciosRepository.findByIds` que devuelven un conjunto de ejercicios vigentes en una sola lectura, exportar el caso de uso desde `EjerciciosModule` y verificar con una prueba unitaria del puerto y una de integración que los dados de baja quedan afuera. El filtro global `bajaLogica` ya excluye `deletedAt`; el método nuevo evita N consultas por identificador.
 
 ## 3. Alta
 
