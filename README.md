@@ -196,6 +196,31 @@ Las pruebas de estos componentes usan dobles de las dependencias externas y no
 requieren credenciales ni acceso a Neon. No demuestran una integración real con
 el proveedor.
 
+### Envío de correo
+
+La aplicación actual no exige SMTP. Estas variables se validan solo al importar
+`MailModule`, que exporta el puerto `MAIL_SENDER` para enviar un mensaje de texto
+a un destinatario. Configure el `.env` del entorno que use el módulo:
+
+```dotenv
+# SMTP
+SMTP_HOST=
+SMTP_PORT=
+SMTP_SECURE=
+SMTP_USER=
+SMTP_PASSWORD=
+
+# Mail
+MAIL_FROM_EMAIL=
+MAIL_FROM_NAME=
+```
+
+`SMTP_SECURE=true` usa TLS desde el inicio (normalmente puerto 465).
+`SMTP_SECURE=false` exige STARTTLS (normalmente puerto 587); no permite enviar
+en claro. Deben usarse los valores del proveedor y un remitente autorizado.
+No se comprueba la conexión al iniciar. Un envío exitoso indica que el servidor
+SMTP aceptó el mensaje, no que llegó al buzón.
+
 ### Paso 4: Preparar PostgreSQL
 
 La aplicación necesita un servidor **PostgreSQL 18** accesible con las
