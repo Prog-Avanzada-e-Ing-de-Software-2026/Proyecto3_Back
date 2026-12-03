@@ -23,7 +23,7 @@ import { RequierePermiso } from '../../../common/presentation/auth/requiere-perm
 import { CreateRolUseCase } from '../application/use-cases/create-rol.use-case.js';
 import { FindRolByIdUseCase } from '../application/use-cases/find-rol-by-id.use-case.js';
 import { toRolResumen } from '../application/mappers/rol.mapper.js';
-import type { RolResumen } from '../application/use-cases/rol-resumen.result.js';
+import type { RolResumen } from '../application/results/rol-resumen.result.js';
 import { ListRolesUseCase } from '../application/use-cases/list-roles.use-case.js';
 import { ReplaceRolPermisosUseCase } from '../application/use-cases/replace-rol-permisos.use-case.js';
 import { UpdateRolUseCase } from '../application/use-cases/update-rol.use-case.js';

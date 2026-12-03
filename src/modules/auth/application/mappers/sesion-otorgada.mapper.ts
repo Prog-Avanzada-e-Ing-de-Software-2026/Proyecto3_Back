@@ -1,5 +1,5 @@
 import type { Usuario } from '../../domain/entities/usuario.entity.js';
-import type { SesionOtorgada } from '../use-cases/sesion-otorgada.result.js';
+import type { SesionOtorgada } from '../results/sesion-otorgada.result.js';
 
 /**
  * Proyección común del login y de la renovación.

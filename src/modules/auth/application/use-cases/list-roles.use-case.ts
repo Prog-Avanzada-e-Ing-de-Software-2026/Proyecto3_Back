@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { ROL_REPOSITORY } from '../../auth.repository-tokens.js';
 import type { IRolRepository } from '../../domain/interfaces/rol.repository.interface.js';
 import { toRolResumen } from '../mappers/rol.mapper.js';
-import type { RolResumen } from './rol-resumen.result.js';
+import type { RolResumen } from '../results/rol-resumen.result.js';
 
 /** Listado de roles vigentes del catálogo. */
 @Injectable()
