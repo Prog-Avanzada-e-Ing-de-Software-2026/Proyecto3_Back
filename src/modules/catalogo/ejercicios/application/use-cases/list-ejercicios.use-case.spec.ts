@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { ResolveFotoUrl } from '../../../../../common/application/storage/resolve-foto-url.js';
 import type { IObjectStorage } from '../../../../../common/application/storage/object-storage.interface.js';
 import { CategoriaEjercicio } from '../../../categorias-ejercicio/domain/entities/categoria-ejercicio.entity.js';
 import { Material } from '../../../materiales/domain/entities/material.entity.js';
@@ -36,6 +37,7 @@ function prepararConsulta(total: number) {
   // El repositorio entrega las filas de la página y el total de toda la búsqueda.
   // Variar el total permite comprobar la paginación con solo dos ejercicios.
   const repositorio: IEjerciciosRepository = {
+    findById: vi.fn(),
     findPage: vi.fn<IEjerciciosRepository['findPage']>().mockResolvedValue({
       items: [primero, segundo],
       total,
@@ -52,7 +54,10 @@ function prepararConsulta(total: number) {
     delete: vi.fn(),
   };
 
-  return { caso: new ListEjerciciosUseCase(repositorio, storage), getReadUrl };
+  return {
+    caso: new ListEjerciciosUseCase(repositorio, new ResolveFotoUrl(storage)),
+    getReadUrl,
+  };
 }
 
 describe('ListEjerciciosUseCase', () => {
