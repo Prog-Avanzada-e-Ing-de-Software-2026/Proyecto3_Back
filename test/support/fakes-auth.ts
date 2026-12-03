@@ -1,6 +1,6 @@
 import type { Permiso } from '../../src/modules/auth/domain/entities/permiso.entity.js';
 import type { Rol } from '../../src/modules/auth/domain/entities/rol.entity.js';
-import type { Usuario } from '../../src/modules/auth/domain/entities/usuario.entity.js';
+import { Usuario } from '../../src/modules/auth/domain/entities/usuario.entity.js';
 import type { IPermisoRepository } from '../../src/modules/auth/domain/interfaces/permiso.repository.interface.js';
 import type { IRolRepository } from '../../src/modules/auth/domain/interfaces/rol.repository.interface.js';
 import type { IUsuarioRepository } from '../../src/modules/auth/domain/interfaces/usuario.repository.interface.js';
@@ -72,7 +72,9 @@ export class RolRepositoryFalso implements IRolRepository {
 
   async findByNombre(nombre: string): Promise<Rol | null> {
     return (
-      this.guardados.find((rol) => rol.nombre.toLowerCase() === nombre.toLowerCase()) ?? null
+      this.guardados.find(
+        (rol) => rol.nombre.toLowerCase() === nombre.toLowerCase(),
+      ) ?? null
     );
   }
 
@@ -123,7 +125,11 @@ export class UsuarioRepositoryFalso implements IUsuarioRepository {
   }
 
   async findByEmail(email: string): Promise<Usuario | null> {
-    return this.usuarios.find((usuario) => usuario.email === email && usuario.estaActivo()) ?? null;
+    return (
+      this.usuarios.find(
+        (usuario) => usuario.email === email && usuario.estaActivo(),
+      ) ?? null
+    );
   }
 
   async findByEmailIncluyendoBaja(email: string): Promise<Usuario | null> {
@@ -131,6 +137,71 @@ export class UsuarioRepositoryFalso implements IUsuarioRepository {
   }
 
   async findById(id: number): Promise<Usuario | null> {
-    return this.usuarios.find((usuario) => usuario.id === id && usuario.estaActivo()) ?? null;
+    return (
+      this.usuarios.find(
+        (usuario) => usuario.id === id && usuario.estaActivo(),
+      ) ?? null
+    );
+  }
+
+  async issuePasswordReset(
+    email: string,
+    tokenHash: string,
+    expiresAt: Date,
+  ): Promise<string | null> {
+    const usuario = this.usuarios.find(
+      (cuenta) =>
+        cuenta.email === email &&
+        cuenta.estaActivo() &&
+        cuenta.rol.estaActivo(),
+    );
+    if (usuario === undefined) {
+      return null;
+    }
+    if (
+      this.usuarios.some(
+        (cuenta) =>
+          cuenta !== usuario && cuenta.tokenRestauracionHash === tokenHash,
+      )
+    ) {
+      throw new Error('No se pudo persistir la restauración de contraseña.');
+    }
+
+    usuario.emitirRestauracion(tokenHash, expiresAt);
+    return usuario.email;
+  }
+
+  async canConfirmPasswordReset(tokenHash: string): Promise<boolean> {
+    return (
+      this.findEligibleReset(tokenHash, new Date(Date.now())) !== undefined
+    );
+  }
+
+  async confirmPasswordReset(
+    tokenHash: string,
+    apply: (usuario: Usuario, momento: Date) => void,
+  ): Promise<boolean> {
+    const momento = new Date(Date.now());
+    const usuario = this.findEligibleReset(tokenHash, momento);
+    if (usuario === undefined) {
+      return false;
+    }
+
+    const candidato = Object.assign(new Usuario(), usuario);
+    apply(candidato, momento);
+    Object.assign(usuario, candidato);
+    return true;
+  }
+
+  private findEligibleReset(
+    tokenHash: string,
+    momento: Date,
+  ): Usuario | undefined {
+    return this.usuarios.find(
+      (cuenta) =>
+        cuenta.estaActivo() &&
+        cuenta.rol.estaActivo() &&
+        cuenta.tieneRestauracionVigente(tokenHash, momento),
+    );
   }
 }

@@ -1438,6 +1438,40 @@
           "enumItems": [],
           "mappedType": "integer"
         },
+        "token_restauracion_hash": {
+          "name": "token_restauracion_hash",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": true,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "text"
+        },
+        "token_restauracion_vence_en": {
+          "name": "token_restauracion_vence_en",
+          "type": "timestamptz(6)",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": 6,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "collation": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        },
         "updated_at": {
           "name": "updated_at",
           "type": "timestamptz(6)",
@@ -1493,6 +1527,17 @@
           "keyName": "usuario_pkey",
           "primary": true,
           "unique": true
+        },
+        {
+          "columnNames": [
+            "token_restauracion_hash"
+          ],
+          "composite": false,
+          "constraint": false,
+          "keyName": "usuario_token_restauracion_hash_unique",
+          "primary": false,
+          "unique": true,
+          "where": "token_restauracion_hash IS NOT NULL"
         }
       ],
       "checks": [
@@ -1507,6 +1552,11 @@
           "expression": "(updated_at IS NULL) = (updated_by_id IS NULL)",
           "definition": "CHECK (((updated_at IS NULL) = (updated_by_id IS NULL)))",
           "columnName": "updated_at"
+        },
+        {
+          "name": "usuario_token_restauracion_par_check",
+          "expression": "(token_restauracion_hash IS NULL) = (token_restauracion_vence_en IS NULL)",
+          "definition": "check ((token_restauracion_hash IS NULL) = (token_restauracion_vence_en IS NULL))"
         }
       ],
       "triggers": [],
