@@ -96,6 +96,7 @@ src/modules/<capacidad>/
 │   ├── <capacidad>.controller.ts
 │   ├── dto/                            # DTO HTTP
 │   └── swagger/                        # Esquemas de respuesta separados cuando aporten claridad
+│   └── factories/                      # Traducción de DTO a criterios internos, si hace falta
 ├── application/
 │   ├── use-cases/                       # Casos de uso: comandos y lecturas
 │   │   ├── <verbo>-<sustantivo>.use-case.ts
@@ -110,19 +111,26 @@ src/modules/<capacidad>/
 │   ├── services/                        # Reglas de dominio que no caben en una entidad o abarcan varios agregados
 │   ├── policies/                        # Opcionales; reglas claramente identificadas
 │   ├── errors/                          # Errores semánticos de dominio
-│   └── interfaces/                      # Puertos de escritura (IPlanRepository)
+│   └── interfaces/                      # Repositorio del agregado y tipos propios de su firma
 └── infrastructure/
     ├── repositories/                    # MikroOrm<Agregado>Repository: implementa el puerto de escritura
     ├── queries/                         # Implementación de puertos de lectura (QueryBuilder, SQL, proyecciones)
     └── external/                        # Integraciones técnicas, si existen
 ```
 
-- La ubicación de un tipo depende del contrato que lo define. Presentación define los DTO HTTP. Cuando una operación aprobada requiere traducir el DTO a criterios internos, la factory que conoce el DTO vive en presentación. Aplicación define la salida de la operación en `application/results/<nombre>.result.ts`, con un nombre terminado en `Result`. Las operaciones se implementan en `application/use-cases/`.
-- El repositorio de un agregado, sus criterios y los resultados que figuran en su firma viven en archivos propios de `domain/interfaces/`. Una lectura especializada que devuelve una proyección diseñada para un caso de uso define su puerto en `application/use-cases/<nombre>.query.interface.ts`. Esta distinción permite reutilizar el repositorio del agregado cuando ya cubre la lectura y evita dependencias hacia aplicación o HTTP.
-- La documentación OpenAPI de una respuesta simple puede quedar en el controller. `presentation/swagger/` se crea cuando separar un esquema estructurado o reutilizado mejora la lectura del controller.
+**Criterio de ubicación:** cada interfaz vive en la capa que define el contrato que representa (`AGENTS.md` §5.2).
+
+| Contrato | Capa y ubicación |
+| --- | --- |
+| Formato HTTP de entrada | **Presentación.** DTO en `presentation/dto/`. Si hace falta una factory para traducir el DTO a criterios internos, va en `presentation/factories/`: adapta el transporte sin decidir reglas de negocio ni construir el agregado. |
+| Resultado propio de un caso de uso | **Aplicación.** En `application/results/<nombre>.result.ts`, con sufijo `Result` (por ejemplo, `PlanDeAlumnoResult`). No es un DTO HTTP. |
+| Recuperación de una proyección específica de una operación | **Aplicación.** El puerto vive junto a la operación que lo consume, en `application/use-cases/<nombre>.query.interface.ts`. Una consulta que recupera el agregado puede reutilizar su repositorio; no exige un puerto nuevo. |
+| Repositorio del agregado | **Dominio.** En `domain/interfaces/` van `<nombre>.repository.interface.ts` y los tipos de entrada y salida definidos para su firma, cada uno en su propio archivo. Las entidades, los value objects y los demás tipos existentes conservan su ubicación. |
+
+Las implementaciones de los puertos viven en `infrastructure/`.
 - `application/` no importa nada de `@mikro-orm/*`. Si un archivo de `application/` menciona `EntityRepository`, `EntityManager` o `QueryBuilder`, el límite está mal trazado.
 
-**No crear estas subcarpetas preventivamente**, con una excepción: el primer caso de uso de un módulo **ya** crea su implementación de persistencia en `infrastructure/` y el puerto que necesita —en `domain/interfaces/` o en `application/`—, porque el ORM no se accede sin ese contrato. Un módulo simple se queda en `<capacidad>.module.ts`, `presentation/`, `application/use-cases/`, `domain/entities/`, `domain/interfaces/` e `infrastructure/repositories/`; `infrastructure/queries/`, `factories/`, `services/`, `policies/` y `external/` aparecen solo cuando la funcionalidad los necesita. **Excepción organizativa expresamente definida: dentro de `catalogo/` cada concepto catalogable tiene su propia subcarpeta y su propio controller, casos de uso, DTO, entidad y módulo NestJS**, aunque su CRUD sea mecánico. No reunir todos los controllers, casos de uso o DTO del catálogo en archivos únicos compartidos.
+**No crear estas subcarpetas preventivamente**, con una excepción: el primer caso de uso de un módulo **ya** crea su implementación de persistencia en `infrastructure/` y el puerto que necesita —en `domain/interfaces/` o en `application/`—, porque el ORM no se accede sin ese contrato. Un módulo simple se queda en `<capacidad>.module.ts`, `presentation/`, `application/use-cases/` (caso de uso), `domain/entities/`, `domain/interfaces/` e `infrastructure/repositories/`; `infrastructure/queries/`, `factories/`, `services/`, `policies/` y `external/` aparecen solo cuando la funcionalidad los necesita. **Excepción organizativa expresamente definida: dentro de `catalogo/` cada concepto catalogable tiene su propia subcarpeta y su propio controller, casos de uso, DTO, entidad y módulo NestJS**, aunque su CRUD sea mecánico. No reunir todos los controllers, casos de uso o DTO del catálogo en archivos únicos compartidos.
 
 ### Excepción de carga inicial de catálogo
 
@@ -258,7 +266,7 @@ src/modules/catalogo/
 
 ### `domain/`
 
-**Incluye:** entidades, raíces de agregado, VO inmutables, invariantes y reglas, servicios y políticas del dominio, factories del dominio cuando aportan, puertos de persistencia de escritura.
+**Incluye:** entidades, raíces de agregado, VO inmutables, invariantes y reglas, servicios y políticas del dominio, factories del dominio cuando aportan y contratos de repositorio de sus agregados.
 
 **Puede:** expresar reglas sobre estados y cambios, impedir operaciones inválidas, calcular resultados de negocio desde los datos necesarios.
 
@@ -402,6 +410,8 @@ Dos artefactos con dueños distintos, que no se reemplazan entre sí:
 - **No existe un Input de aplicación.** No se crea un `<verbo>-<sustantivo>.input.ts` ni un tipo paralelo al DTO. `domain/entities/<agregado>.input.ts` es el contrato de construcción de la entidad, no el de la operación.
 - El DTO **no** se convierte en entidad ni se entrega a MikroORM (§7): el puerto de escritura recibe agregados.
 
+**Factory de presentación.** Si la entrada HTTP requiere una traducción a criterios internos que justifique una factory, esta vive en `presentation/factories/`, separada del DTO. No reemplaza al DTO como contrato de entrada del caso de uso ni introduce un Input paralelo de aplicación.
+
 **Factory de dominio.** Se incorpora cuando la construcción de la entidad lo justifica:
 
 - el agregado necesita datos de varias fuentes antes de invocar su constructor o su método de fábrica;
@@ -421,7 +431,7 @@ El documento distingue comandos de consultas. Esa distinción es **semántica**:
 - Clase con un único método público `execute(input)`, igual que el caso de uso y por la misma razón: un nombre de intención, un límite y un test.
 - Recibe el **DTO de la consulta** como contrato de entrada (§5.6), nunca el `Request`.
 - Declara su **puerto de lectura** `I<Nombre>Reader` en `application/use-cases/<nombre>.query.interface.ts`, implementado en `infrastructure/queries/`. Si un contrato existente ya expone la lectura, se reutiliza en lugar de crear otro.
-- Devuelve una **proyección** (`<Nombre>Result`) cuando el resultado no coincide con una entidad, o los agregados cuando la lectura es de una sola raíz y el agregado ya es el modelo adecuado. La proyección es la opción por defecto en lecturas que cruzan agregados.
+- Devuelve una **proyección** (`<Nombre>Result` en `application/results/`) cuando el resultado no coincide con una entidad, o los agregados cuando la lectura es de una sola raíz y el agregado ya es el modelo adecuado. La proyección es la opción por defecto en lecturas que cruzan agregados.
 - No muta estado, no llama `flush()` y no conoce MikroORM.
 
 **Paginación:** no se reimplementa. Todo listado paginado usa los componentes comunes de `common/` —`PaginationDto`, `Page<T>`, `toPage`, `mapPage` y `PaginationQueryHelper.applyPagination`—; la implementación del puerto aplica `PaginationQueryHelper.applyPagination`, ejecuta la consulta y devuelve `Page<Agregado>`, y el caso de uso proyecta con `mapPage` y el mapper de la capacidad. La norma y el detalle están en `AGENTS.md` §5.11. La paginación por sí sola no obliga a un Query Object.
@@ -652,8 +662,8 @@ Para cada CRUD de catálogo aplica la misma ruta que a cualquier comando: `Contr
 | Autenticación/roles | Reglas de acceso y visibilidad en `docs/dominio/Reglas de negocio.md` (`RN-11`, `RN-12`, `RN-34`, `RN-35`); `AGENTS.md` no las define; el proveedor de identidad se define en el cambio de OpenSpec de `auth` | No inventar proveedor de autenticación, sesiones ni permisos por analogía con proyectos anteriores. |
 | Evento de dominio | Documento conceptualiza hechos y decide una llamada directa para baja de profesor | No agregar RabbitMQ, buses ni publicación asíncrona sin una necesidad aprobada. |
 | Interfaces y puertos de persistencia | **Resuelto:** decisión registrada en §1, §3, §4 y §7 de esta guía y aplicada en `AGENTS.md` §5.1, §5.4, §5.5, §5.7 y §5.9. El acceso a datos de casos de uso y Query Objects pasa siempre por un contrato; lo que sigue prohibido es apilar capas por encima y declarar una interfaz nueva por operación cuando ya existe una adecuada. | Seguir ambos documentos: el ORM solo en `infrastructure/`; `EntityRepository`, `EntityManager` y `QueryBuilder` no aparecen en `application/` ni en `domain/`. |
-| Ubicación de los puertos | **Resuelto:** escritura en `domain/interfaces/`; lectura junto a la operación que la consume, en `application/use-cases/`; alineado en `AGENTS.md` §5.2 y §5.5. | Respetar la ubicación según la proyección devuelta: el contrato vive del lado del consumidor. |
-| Separación de lecturas | **Resuelto:** `application/` mantiene solo `use-cases/`; toda lectura se implementa como operación de aplicación con nombre —caso de uso o Query Object— y el Query Object es opcional. Alineado en `AGENTS.md` §5.2, §5.4 y §5.8. | No crear `application/queries/` como carpeta obligatoria ni una clase por lectura. |
+| Ubicación de los contratos | **Resuelto:** cada contrato vive en la capa que lo define (§2 y `AGENTS.md` §5.2). | Distinguir formato HTTP, resultados y puertos de proyección de aplicación, y repositorios del dominio. |
+| Separación de lecturas | **Resuelto:** toda lectura se implementa como operación de aplicación con nombre —caso de uso o Query Object— y el Query Object es opcional. Alineado en `AGENTS.md` §5.2, §5.4 y §5.8. | No crear `application/queries/` como carpeta obligatoria ni una clase por lectura. |
 | Límite transaccional | **Resuelto:** el caso de uso decide la unidad de trabajo y la implementación del puerto la declara con `@Transactional()`; alineado en `AGENTS.md` §5.7. | No inyectar `EntityManager` en `application/`; exponer una operación con nombre propio en el puerto. |
 | QueryBuilder y consultas de lectura | **Resuelto:** `QueryBuilder`, joins, `LEFT JOIN` y filtros dinámicos viven en `infrastructure/queries/`; el Query Object es opcional y está alineado en `AGENTS.md` §5.8. | No exigirlo en consultas simples ni permitir que cruce el puerto. |
 | Propuestas futuras | Arquitectura de lectura y módulos recomendados | No convertir sugerencias o backlog futuro en requisitos obligatorios. |

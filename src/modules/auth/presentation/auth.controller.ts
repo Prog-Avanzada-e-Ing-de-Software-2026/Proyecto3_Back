@@ -12,7 +12,7 @@ import { Public } from '../../../common/presentation/auth/public.decorator.js';
 import { ApiSolicitudInvalida } from '../../../common/presentation/swagger/solicitud-invalida.decorator.js';
 import { LoginUseCase } from '../application/use-cases/login.use-case.js';
 import { ReadSesionUseCase } from '../application/use-cases/read-sesion.use-case.js';
-import type { SesionOtorgada } from '../application/use-cases/sesion-otorgada.result.js';
+import type { SesionOtorgada } from '../application/results/sesion-otorgada.result.js';
 import { LoginDto } from './dto/login.dto.js';
 import { SesionOtorgadaDto } from './swagger/sesion-otorgada.response.js';
 import { COOKIE_REFRESH, SesionService } from './sesion.service.js';

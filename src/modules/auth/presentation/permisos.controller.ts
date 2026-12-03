@@ -14,7 +14,7 @@ import { RequierePermiso } from '../../../common/presentation/auth/requiere-perm
 import { CreatePermisoUseCase } from '../application/use-cases/create-permiso.use-case.js';
 import { FindPermisoByIdUseCase } from '../application/use-cases/find-permiso-by-id.use-case.js';
 import { toPermisoResumen } from '../application/mappers/permiso.mapper.js';
-import type { PermisoResumen } from '../application/use-cases/permiso-resumen.result.js';
+import type { PermisoResumen } from '../application/results/permiso-resumen.result.js';
 import { ListPermisosUseCase } from '../application/use-cases/list-permisos.use-case.js';
 import { UpdatePermisoUseCase } from '../application/use-cases/update-permiso.use-case.js';
 import { NOMBRES_PERMISO } from '../domain/catalogos.js';

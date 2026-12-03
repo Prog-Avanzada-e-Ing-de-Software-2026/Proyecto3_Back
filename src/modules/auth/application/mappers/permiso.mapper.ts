@@ -1,5 +1,5 @@
 import type { Permiso } from '../../domain/entities/permiso.entity.js';
-import type { PermisoResumen } from '../use-cases/permiso-resumen.result.js';
+import type { PermisoResumen } from '../results/permiso-resumen.result.js';
 
 /** Proyecta el agregado a un resumen plano. */
 export function toPermisoResumen(permiso: Permiso): PermisoResumen {

@@ -1,7 +1,8 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { RolResumen } from '../../application/results/rol-resumen.result.js';
 
 /** Forma documentada de un rol del catálogo. */
-export class RolResumenDto {
+export class RolResumenDto implements RolResumen {
   @ApiProperty({ example: 1, description: 'Identificador del rol' })
   id!: number;
 

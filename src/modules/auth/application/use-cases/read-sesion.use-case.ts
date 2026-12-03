@@ -3,7 +3,7 @@ import { USUARIO_REPOSITORY } from '../../auth.repository-tokens.js';
 import { SesionInvalidaError } from '../../domain/errors/sesion-invalida.error.js';
 import type { IUsuarioRepository } from '../../domain/interfaces/usuario.repository.interface.js';
 import { toSesionOtorgada } from '../mappers/sesion-otorgada.mapper.js';
-import type { SesionOtorgada } from './sesion-otorgada.result.js';
+import type { SesionOtorgada } from '../results/sesion-otorgada.result.js';
 
 /**
  * Lee la sesión vigente de un usuario identificado.

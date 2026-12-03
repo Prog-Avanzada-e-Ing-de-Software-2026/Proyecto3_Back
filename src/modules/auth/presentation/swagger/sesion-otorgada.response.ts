@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { SesionOtorgada } from '../../application/results/sesion-otorgada.result.js';
 
 /**
  * Forma documentada de la sesión concedida.
@@ -7,7 +8,7 @@ import { ApiProperty } from '@nestjs/swagger';
  * clase con metadatos en runtime, y el contrato del transporte vive en
  * `presentation/`.
  */
-export class SesionOtorgadaDto {
+export class SesionOtorgadaDto implements SesionOtorgada {
   @ApiProperty({ example: 7, description: 'Identificador del usuario' })
   id!: number;
 

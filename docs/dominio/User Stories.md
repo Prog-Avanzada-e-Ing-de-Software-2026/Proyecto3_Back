@@ -443,7 +443,9 @@ Como administrador, quiero crear, consultar, modificar y eliminar ejercicios del
 
 ##### Consultar
 
-- El sistema debe mostrar los ejercicios con, como mínimo, identificador, nombre, categoría, material y unidad, y permitir ver la descripción y foto si existen.
+- El sistema debe mostrar los ejercicios con, como mínimo, identificador, nombre, categoría, y unidad, y permitir ver el material, la descripción y foto si existen.
+- El sistema solo debe mostrar ejercicios que no hayan sido dados de baja.
+- El sistema debe mostrar los ejercicios en orden ascendente por nombre.
 - El sistema debe permitir buscar por nombre.
 - El sistema debe permitir filtrar por categoría.
 - El sistema debe usar paginación, trayendo inicialmente de a 10 ejercicios.
