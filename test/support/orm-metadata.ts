@@ -5,9 +5,29 @@ import { Alumno } from '../../src/modules/alumnos/domain/entities/alumno.entity.
 import { Permiso } from '../../src/modules/auth/domain/entities/permiso.entity.js';
 import { Rol } from '../../src/modules/auth/domain/entities/rol.entity.js';
 import { Usuario } from '../../src/modules/auth/domain/entities/usuario.entity.js';
+import { Ejercicio } from '../../src/modules/catalogo/ejercicios/domain/entities/ejercicio.entity.js';
+import { ObjetivoPlan } from '../../src/modules/catalogo/objetivos-plan/domain/entities/objetivo-plan.entity.js';
+import { Entrenamiento } from '../../src/modules/entrenamientos/domain/entities/entrenamiento.entity.js';
+import { DiaDelPlan } from '../../src/modules/planes/domain/entities/dia-del-plan.entity.js';
+import { Plan } from '../../src/modules/planes/domain/entities/plan.entity.js';
+import { EjercicioPlanificado } from '../../src/modules/planes/domain/value-objects/ejercicio-planificado.vo.js';
+import { PrescripcionSemanal } from '../../src/modules/planes/domain/value-objects/prescripcion-semanal.vo.js';
 import { Profesor } from '../../src/modules/profesores/domain/entities/profesor.entity.js';
 
-const ENTIDADES = [Usuario, Rol, Permiso, Alumno, Profesor];
+const ENTIDADES = [
+  Usuario,
+  Rol,
+  Permiso,
+  Alumno,
+  Profesor,
+  Ejercicio,
+  ObjetivoPlan,
+  Entrenamiento,
+  Plan,
+  DiaDelPlan,
+  EjercicioPlanificado,
+  PrescripcionSemanal,
+];
 
 /**
  * Prepara la metadata de MikroORM sin abrir conexión.

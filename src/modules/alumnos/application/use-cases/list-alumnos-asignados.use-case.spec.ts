@@ -1,0 +1,66 @@
+import { describe, expect, it, vi } from 'vitest';
+import { toPage } from '../../../../common/application/pagination/pagination.mapper.js';
+import { ErrorSemantico } from '../../../../common/domain/errors/error-semantico.js';
+import type { FindProfesorActivoByUsuarioIdUseCase } from '../../../profesores/application/use-cases/find-profesor-activo-by-usuario-id.use-case.js';
+import type { Alumno } from '../../domain/entities/alumno.entity.js';
+import type { IAlumnosAsignadosReader } from './alumnos-asignados.query.interface.js';
+import { ListAlumnosAsignadosUseCase } from './list-alumnos-asignados.use-case.js';
+
+function alumno(id: number, nombre: string): Alumno {
+  return { id, nombre } as Alumno;
+}
+
+function construir(
+  profesor: FindProfesorActivoByUsuarioIdUseCase,
+  reader: IAlumnosAsignadosReader,
+) {
+  return new ListAlumnosAsignadosUseCase(profesor, reader);
+}
+
+describe('ListAlumnosAsignadosUseCase', () => {
+  it('resuelve el profesor autenticado y lista solo sus alumnos', async () => {
+    const page = toPage([alumno(2, 'Sofía Pérez')], 1, { page: 1, limit: 10 });
+    const executeProfesor = vi.fn().mockResolvedValue({ id: 7 });
+    const profesor = {
+      execute: executeProfesor,
+    } as unknown as FindProfesorActivoByUsuarioIdUseCase;
+    const listar = vi.fn().mockResolvedValue(page);
+    const reader: IAlumnosAsignadosReader = { listar };
+
+    const resultado = await construir(profesor, reader).execute(
+      { page: 1, limit: 10, nombre: 'so' },
+      99,
+    );
+
+    expect(executeProfesor).toHaveBeenCalledWith(99);
+    expect(listar).toHaveBeenCalledWith({
+      profesorId: 7,
+      nombre: 'so',
+      page: 1,
+      limit: 10,
+    });
+    expect(resultado).toEqual({
+      items: [{ id: 2, nombre: 'Sofía Pérez' }],
+      page: 1,
+      limit: 10,
+      totalPages: 1,
+    });
+  });
+
+  it('[RN-10] rechaza a un actor sin perfil de profesor activo', async () => {
+    const profesor = {
+      execute: vi.fn().mockResolvedValue(null),
+    } as unknown as FindProfesorActivoByUsuarioIdUseCase;
+    const listar = vi.fn();
+    const reader: IAlumnosAsignadosReader = { listar };
+
+    await expect(
+      construir(profesor, reader).execute({ page: 1, limit: 10 }, 99),
+    ).rejects.toMatchObject({
+      constructor: ErrorSemantico,
+      codigo: 'PROFESOR_NO_ACTIVO',
+      categoria: 'prohibido',
+    });
+    expect(listar).not.toHaveBeenCalled();
+  });
+});

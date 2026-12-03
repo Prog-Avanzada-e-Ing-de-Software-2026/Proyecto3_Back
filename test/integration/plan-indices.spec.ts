@@ -9,6 +9,7 @@ import { cerrarPostgres, iniciarPostgres } from '../support/postgres.js';
 import type { EntornoPostgres } from '../support/postgres.js';
 
 const previousMigration = 'Migration20261130010000';
+const targetMigration = 'Migration20261130030000';
 const compositeIndices = [
   'plan_alumno_fecha_desde_index',
   'plan_alumno_numero_index',
@@ -54,19 +55,25 @@ async function seedPlan(): Promise<void> {
     nombre: 'Fuerza',
     createdAt: alta,
   });
-  const plan = Object.assign(new Plan(), {
-    fechaDesde: '2026-01-01',
-    fechaHasta: '2026-01-31',
-    numeroPlan: 1,
-    fechaRegistro: alta,
-    alumno,
-    profesor,
-    objetivo,
-    createdAt: alta,
-    createdById: usuarios[0].id,
-  });
-  em.persist([profesor, alumno, objetivo, plan]);
+  em.persist([profesor, alumno, objetivo]);
   await em.flush();
+  // SQL explícito: el plan se siembra sobre un esquema anterior a `comentario`.
+  const [insertado] = await em.getConnection().execute<{ id: number }[]>(
+    `insert into plan (fecha_desde, fecha_hasta, numero_plan, fecha_registro,
+       alumno_id, profesor_id, objetivo_id, created_at, created_by_id)
+     values (?, ?, 1, ?, ?, ?, ?, ?, ?) returning id`,
+    [
+      '2026-01-01',
+      '2026-01-31',
+      alta,
+      alumno.id,
+      profesor.id,
+      objetivo.id,
+      alta,
+      usuarios[0].id,
+    ],
+  );
+  expect(insertado.id).toBeGreaterThan(0);
 }
 
 async function indices() {
@@ -122,7 +129,7 @@ describe('índice simple de planes por alumno', () => {
       ),
     ).toHaveLength(2);
 
-    await entorno.orm.migrator.up();
+    await entorno.orm.migrator.up({ to: targetMigration });
     const esperados = [
       ...anteriores.filter(
         (indice) => !compositeIndices.includes(indice.indexname),
@@ -140,7 +147,7 @@ describe('índice simple de planes por alumno', () => {
     expect(await indices()).toEqual(anteriores);
     expect(await persistedState()).toEqual(datos);
 
-    await entorno.orm.migrator.up();
+    await entorno.orm.migrator.up({ to: targetMigration });
     expect(await indices()).toEqual(esperados);
     expect(await persistedState()).toEqual(datos);
     expect(

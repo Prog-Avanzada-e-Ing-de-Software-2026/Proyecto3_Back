@@ -38,6 +38,7 @@ function prepararConsulta(total: number) {
   // Variar el total permite comprobar la paginación con solo dos ejercicios.
   const repositorio: IEjerciciosRepository = {
     findById: vi.fn(),
+    findByIds: vi.fn(),
     findPage: vi.fn<IEjerciciosRepository['findPage']>().mockResolvedValue({
       items: [primero, segundo],
       total,

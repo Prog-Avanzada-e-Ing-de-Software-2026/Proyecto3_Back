@@ -83,18 +83,34 @@ async function seed() {
     createdAt: alta,
     createdById: usuarios[0].id,
   });
-  const planes = [1, 2].map((numeroPlan) =>
-    Object.assign(new Plan(), {
-      fechaDesde: '2026-01-01',
-      fechaHasta: '2026-01-31',
-      numeroPlan,
-      fechaRegistro: alta,
-      alumno,
-      profesor,
-      objetivo,
-      createdAt: alta,
-      createdById: usuarios[0].id,
-    }),
+  em.persist([profesor, alumno, objetivo, categoria, unidad, ejercicio]);
+  await em.flush();
+  // SQL explícito: `seed()` también corre tras revertir a un esquema anterior a
+  // la columna `comentario`. Los períodos no se solapan (RN-09).
+  const ids: number[] = [];
+  for (const numeroPlan of [1, 2]) {
+    const [insertado] = await em.getConnection().execute<{ id: number }[]>(
+      `insert into plan (fecha_desde, fecha_hasta, numero_plan, fecha_registro,
+         alumno_id, profesor_id, objetivo_id, created_at, created_by_id)
+       values (?, ?, ?, ?, ?, ?, ?, ?, ?) returning id`,
+      [
+        numeroPlan === 1 ? '2026-01-01' : '2026-02-01',
+        numeroPlan === 1 ? '2026-01-31' : '2026-02-28',
+        numeroPlan,
+        alta,
+        alumno.id,
+        profesor.id,
+        objetivo.id,
+        alta,
+        usuarios[0].id,
+      ],
+    );
+    ids.push(insertado.id);
+  }
+  const planes = await em.find(
+    Plan,
+    { id: { $in: ids } },
+    { orderBy: { numeroPlan: 'asc' }, filters: false },
   );
   const dias = [1, 2].map((orden) =>
     Object.assign(new DiaDelPlan(), {
@@ -105,15 +121,7 @@ async function seed() {
     }),
   );
   planes[0].diasPlan.add(dias);
-  em.persist([
-    profesor,
-    alumno,
-    objetivo,
-    categoria,
-    unidad,
-    ejercicio,
-    ...planes,
-  ]);
+  em.persist(dias);
   await em.flush();
   return { em, planes, dias, ejercicio, actorId: usuarios[0].id };
 }
