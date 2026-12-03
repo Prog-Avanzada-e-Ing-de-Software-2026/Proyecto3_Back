@@ -1,7 +1,10 @@
 import { checkServerIdentity } from 'node:tls';
 import { isEmail } from 'class-validator';
 import { createTransport } from 'nodemailer';
-import { MailDeliveryError } from '../../application/mail/mail-delivery.error.js';
+import {
+  MailDeliveryError,
+  type MailDeliveryFailure,
+} from '../../application/mail/mail-delivery.error.js';
 import type {
   IMailSender,
   MailMessage,
@@ -48,7 +51,7 @@ export class SmtpMailSender implements IMailSender {
 
   async send({ to, subject, text }: MailMessage): Promise<void> {
     if (!isEmail(to)) {
-      throw new MailDeliveryError();
+      throw new MailDeliveryError('recipient_rejected');
     }
 
     let accepted: string[];
@@ -59,13 +62,34 @@ export class SmtpMailSender implements IMailSender {
         subject,
         text,
       }));
-    } catch {
+    } catch (error) {
       // Provider errors can contain SMTP replies, submitted addresses, or message data.
-      throw new MailDeliveryError();
+      throw new MailDeliveryError(classifyMailFailure(error));
     }
 
     if (accepted.length !== 1) {
-      throw new MailDeliveryError();
+      throw new MailDeliveryError('recipient_rejected');
     }
+  }
+}
+
+function classifyMailFailure(error: unknown): MailDeliveryFailure {
+  if (!(error instanceof Error) || !('code' in error)) return 'unknown';
+
+  switch (error.code) {
+    case 'EAUTH':
+      return 'authentication';
+    case 'ECONNECTION':
+    case 'EDNS':
+    case 'ESOCKET':
+      return 'connection';
+    case 'EENVELOPE':
+      return 'envelope_rejected';
+    case 'ETIMEDOUT':
+      return 'timeout';
+    case 'ETLS':
+      return 'tls';
+    default:
+      return 'unknown';
   }
 }

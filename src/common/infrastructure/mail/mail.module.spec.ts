@@ -139,30 +139,41 @@ describe('MailModule', () => {
     }
   });
 
-  it.each(['connection error', 'no accepted recipient'])(
-    'returns only a safe mail error on %s',
-    async (failure) => {
-      if (failure === 'connection error') {
-        sendMail.mockRejectedValue(
+  it.each([
+    ['ETIMEDOUT', 'timeout'],
+    ['EAUTH', 'authentication'],
+    ['ECONNECTION', 'connection'],
+    ['ETLS', 'tls'],
+    ['EENVELOPE', 'envelope_rejected'],
+    ['EAUTH private-code', 'unknown'],
+    [null, 'recipient_rejected'],
+  ])('returns only a safe mail error on %s', async (code, reason) => {
+    if (code !== null) {
+      sendMail.mockRejectedValue(
+        Object.assign(
           new Error(`smtp.example.test fixture-password ${message.text}`),
-        );
-      } else {
-        sendMail.mockResolvedValue({ accepted: [] });
-      }
-      const module = await Test.createTestingModule({
-        imports: [MailModule],
-      }).compile();
-      try {
-        const sender = module.get<IMailSender>(MAIL_SENDER);
-        const attempt = sender.send(message);
-        await expect(attempt).rejects.toBeInstanceOf(MailDeliveryError);
-        await expect(attempt).rejects.toMatchObject({
-          message: 'Mail delivery failed.',
-        });
-        await expect(attempt).rejects.not.toHaveProperty('cause');
-      } finally {
-        await module.close();
-      }
-    },
-  );
+          { code, response: 'private SMTP reply', rejected: [message.to] },
+        ),
+      );
+    } else {
+      sendMail.mockResolvedValue({ accepted: [] });
+    }
+    const module = await Test.createTestingModule({
+      imports: [MailModule],
+    }).compile();
+    try {
+      const sender = module.get<IMailSender>(MAIL_SENDER);
+      const attempt = sender.send(message);
+      await expect(attempt).rejects.toBeInstanceOf(MailDeliveryError);
+      await expect(attempt).rejects.toMatchObject({
+        message: 'Mail delivery failed.',
+        reason,
+      });
+      await expect(attempt).rejects.not.toHaveProperty('cause');
+      await expect(attempt).rejects.not.toHaveProperty('response');
+      await expect(attempt).rejects.not.toHaveProperty('rejected');
+    } finally {
+      await module.close();
+    }
+  });
 });

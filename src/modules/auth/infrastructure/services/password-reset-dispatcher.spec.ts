@@ -4,6 +4,7 @@ import { setImmediate as nextTurn } from 'node:timers/promises';
 import { MikroORM, RequestContext } from '@mikro-orm/postgresql';
 import { Logger } from '@nestjs/common';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { MailDeliveryError } from '../../../../common/application/mail/mail-delivery.error.js';
 import { PasswordResetDispatcher } from './password-reset-dispatcher.js';
 
 describe('PasswordResetDispatcher', () => {
@@ -178,7 +179,12 @@ describe('PasswordResetDispatcher', () => {
       .spyOn(Logger.prototype, 'warn')
       .mockImplementation(() => undefined);
     const failure = vi.fn(() =>
-      Promise.reject(new Error('private-email link secret')),
+      Promise.reject(
+        Object.assign(new Error('private-email link secret'), {
+          name: 'MailDeliveryError',
+          reason: 'private-reason',
+        }),
+      ),
     );
     const later = vi.fn(() => Promise.resolve());
     dispatcher.schedule('person@example.test', 'origin', failure);
@@ -190,6 +196,28 @@ describe('PasswordResetDispatcher', () => {
     ]);
     expect(failure).toHaveBeenCalledOnce();
     expect(later).toHaveBeenCalledOnce();
+  });
+
+  it('[HU 15] registra solo la categoría segura de un fallo SMTP', async () => {
+    const warning = vi
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
+    const failure = Object.assign(new MailDeliveryError('authentication'), {
+      cause: new Error('fixture SMTP credentials and reset link'),
+    });
+    dispatcher.schedule('person@example.test', 'origin', () =>
+      Promise.reject(failure),
+    );
+    await nextTurn();
+
+    expect(warning.mock.calls).toEqual([
+      [
+        {
+          message: 'Password reset background task failed',
+          mailFailure: 'authentication',
+        },
+      ],
+    ]);
   });
 
   it('[HU 15] al cerrar descarta lo pendiente y espera lo que ya comenzó', async () => {

@@ -7,6 +7,7 @@ import {
   Logger,
   type OnModuleDestroy,
 } from '@nestjs/common';
+import { MailDeliveryError } from '../../../../common/application/mail/mail-delivery.error.js';
 import { normalizarEmail } from '../../../../common/domain/validaciones.js';
 import type { IPasswordResetDispatcher } from '../../application/services/password-reset-dispatcher.interface.js';
 
@@ -103,8 +104,13 @@ export class PasswordResetDispatcher
         this.em.setLoggerContext({ enabled: false });
         return task();
       });
-    } catch {
-      this.logger.warn('Password reset background task failed');
+    } catch (error) {
+      const message = 'Password reset background task failed';
+      if (error instanceof MailDeliveryError) {
+        this.logger.warn({ message, mailFailure: error.reason });
+      } else {
+        this.logger.warn(message);
+      }
     }
   }
 }
