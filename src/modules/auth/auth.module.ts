@@ -2,6 +2,10 @@ import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
 import { MikroOrmModule } from '@mikro-orm/nestjs';
+import { MailModule } from '../../common/infrastructure/mail/mail.module.js';
+import { PASSWORD_RESET_CONFIG } from './application/services/password-reset-config.interface.js';
+import { PASSWORD_RESET_DISPATCHER } from './application/services/password-reset-dispatcher.interface.js';
+import { ConfirmPasswordResetUseCase } from './application/use-cases/confirm-password-reset.use-case.js';
 import { CreatePermisoUseCase } from './application/use-cases/create-permiso.use-case.js';
 import { CreateRolUseCase } from './application/use-cases/create-rol.use-case.js';
 import { CreateUsuarioUseCase } from './application/use-cases/create-usuario.use-case.js';
@@ -15,6 +19,7 @@ import { ListRolesUseCase } from './application/use-cases/list-roles.use-case.js
 import { LoginUseCase } from './application/use-cases/login.use-case.js';
 import { ReadSesionUseCase } from './application/use-cases/read-sesion.use-case.js';
 import { ReplaceRolPermisosUseCase } from './application/use-cases/replace-rol-permisos.use-case.js';
+import { RequestPasswordResetUseCase } from './application/use-cases/request-password-reset.use-case.js';
 import { UpdatePermisoUseCase } from './application/use-cases/update-permiso.use-case.js';
 import { UpdateRolUseCase } from './application/use-cases/update-rol.use-case.js';
 import {
@@ -31,11 +36,14 @@ import {
   CONFIGURACION_SESION,
   leerConfiguracionSesion,
 } from './infrastructure/config/jwt-config.js';
+import { readPasswordResetConfig } from './infrastructure/config/password-reset.config.js';
 import { MikroOrmPermisoRepository } from './infrastructure/repositories/mikro-orm-permiso.repository.js';
 import { MikroOrmRolRepository } from './infrastructure/repositories/mikro-orm-rol.repository.js';
 import { MikroOrmUsuarioRepository } from './infrastructure/repositories/mikro-orm-usuario.repository.js';
 import { Argon2PasswordHasher } from './infrastructure/services/argon2-password-hasher.js';
+import { PasswordResetDispatcher } from './infrastructure/services/password-reset-dispatcher.js';
 import { AuthController } from './presentation/auth.controller.js';
+import { PasswordResetController } from './presentation/password-reset.controller.js';
 import { PermisosController } from './presentation/permisos.controller.js';
 import { RolesController } from './presentation/roles.controller.js';
 import { AuthGuard } from './presentation/auth.guard.js';
@@ -50,12 +58,19 @@ import { SesionService } from './presentation/sesion.service.js';
 @Module({
   imports: [
     MikroOrmModule.forFeature([Usuario, Rol, Permiso]),
+    MailModule,
     // Sin secreto global: `SesionService` pasa el secreto del tipo en cada
     // firma y en cada verificación.
     JwtModule.register({ signOptions: { algorithm: ALGORITMO_FIRMA } }),
   ],
-  controllers: [AuthController, RolesController, PermisosController],
+  controllers: [
+    AuthController,
+    PasswordResetController,
+    RolesController,
+    PermisosController,
+  ],
   providers: [
+    ConfirmPasswordResetUseCase,
     CreatePermisoUseCase,
     CreateRolUseCase,
     CreateUsuarioUseCase,
@@ -69,9 +84,18 @@ import { SesionService } from './presentation/sesion.service.js';
     LoginUseCase,
     ReadSesionUseCase,
     ReplaceRolPermisosUseCase,
+    RequestPasswordResetUseCase,
     UpdatePermisoUseCase,
     UpdateRolUseCase,
-    { provide: CONFIGURACION_SESION, useFactory: () => leerConfiguracionSesion() },
+    {
+      provide: CONFIGURACION_SESION,
+      useFactory: () => leerConfiguracionSesion(),
+    },
+    {
+      provide: PASSWORD_RESET_CONFIG,
+      useFactory: () => readPasswordResetConfig(),
+    },
+    { provide: PASSWORD_RESET_DISPATCHER, useClass: PasswordResetDispatcher },
     SesionService,
     { provide: PERMISO_REPOSITORY, useClass: MikroOrmPermisoRepository },
     { provide: ROL_REPOSITORY, useClass: MikroOrmRolRepository },
