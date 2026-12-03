@@ -7,4 +7,10 @@ export interface IPlanRepository {
    * concurrentes.
    */
   registrar(plan: Plan): Promise<Plan>;
+
+  /**
+   * Devuelve el plan no dado de baja del alumno cuyas fechas incluyen `hoy`
+   * (formato `YYYY-MM-DD`), con sus bloques y prescripciones cargados.
+   */
+  findVigenteByAlumno(alumnoId: number, hoy: string): Promise<Plan | null>;
 }

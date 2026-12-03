@@ -86,4 +86,25 @@ export class MikroOrmPlanRepository implements IPlanRepository {
 
     return plan;
   }
+
+  findVigenteByAlumno(alumnoId: number, hoy: string): Promise<Plan | null> {
+    return this.repositorio.findOne(
+      {
+        alumno: alumnoId,
+        fechaDesde: { $lte: hoy },
+        fechaHasta: { $gte: hoy },
+      },
+      {
+        populate: [
+          'alumno',
+          'profesor',
+          'objetivo',
+          'movilidad.ejercicio',
+          'core.ejercicio',
+          'diasPlan.ejercicios.ejercicio',
+          'prescripcionesSemanales',
+        ],
+      },
+    );
+  }
 }

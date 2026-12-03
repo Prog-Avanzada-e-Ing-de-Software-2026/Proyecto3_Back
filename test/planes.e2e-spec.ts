@@ -9,6 +9,7 @@ import {
   OBJECT_STORAGE,
   type IObjectStorage,
 } from '../src/common/application/storage/object-storage.interface.js';
+import { fechaHoyArgentina } from '../src/common/application/tiempo/fecha-hoy-argentina.js';
 import { GlobalExceptionFilter } from '../src/common/presentation/global-exception.filter.js';
 import { crearValidationPipe } from '../src/common/presentation/validation/validation-pipe.js';
 import { AlumnosModule } from '../src/modules/alumnos/alumnos.module.js';
@@ -50,13 +51,19 @@ let passwordHash: string;
 
 interface Semilla {
   profesorEmail: string;
+  profesorId: number;
+  alumnoEmail: string;
   alumnoId: number;
   objetivoId: number;
   movilidad: number[];
   core: number[];
   fuerza: number[];
+  alumnoAjenoEmail: string;
   alumnoAjenoId: number;
   alumnoBajaId: number;
+  alumnoSinProfesorEmail: string;
+  alumnoSinProfesorId: number;
+  sinPermisoEmail: string;
 }
 
 beforeAll(async () => {
@@ -114,17 +121,26 @@ async function seed(): Promise<Semilla> {
   const em = baseDeDatos().em.fork();
   const permisos = [
     NOMBRES_PERMISO.PLAN_CREAR,
+    NOMBRES_PERMISO.PLAN_CONSULTAR,
     NOMBRES_PERMISO.ALUMNO_CONSULTAR,
     NOMBRES_PERMISO.EJERCICIO_CONSULTAR,
     NOMBRES_PERMISO.OBJETIVO_PLAN_CONSULTAR,
   ].map((nombre) => Object.assign(Permiso.crear({ nombre }), { createdAt: alta }));
+  const permisoConsultar = permisos.find(
+    (permiso) => permiso.nombre === NOMBRES_PERMISO.PLAN_CONSULTAR,
+  )!;
   const rolProfesor = Rol.crear({
     nombre: NOMBRES_ROL.PROFESOR,
     permisos,
   });
   rolProfesor.createdAt = alta;
-  const rolAlumno = Rol.crear({ nombre: NOMBRES_ROL.ALUMNO });
+  const rolAlumno = Rol.crear({
+    nombre: NOMBRES_ROL.ALUMNO,
+    permisos: [permisoConsultar],
+  });
   rolAlumno.createdAt = alta;
+  const rolSinPermiso = Rol.crear({ nombre: 'SinPermiso' });
+  rolSinPermiso.createdAt = alta;
 
   const crearUsuario = (email: string, rol: Rol) => {
     const usuario = Usuario.crear({ email, passwordHash, rol });
@@ -136,16 +152,21 @@ async function seed(): Promise<Semilla> {
   const usuarioAlumno = crearUsuario('alumno@gym.test', rolAlumno);
   const usuarioAlumno2 = crearUsuario('alumno2@gym.test', rolAlumno);
   const usuarioBaja = crearUsuario('baja@gym.test', rolAlumno);
+  const usuarioSinProfesor = crearUsuario('sinprofesor@gym.test', rolAlumno);
+  const usuarioSinPermiso = crearUsuario('sinpermiso@gym.test', rolSinPermiso);
 
   em.persist([
     ...permisos,
     rolProfesor,
     rolAlumno,
+    rolSinPermiso,
     usuarioProfesor,
     usuarioProfesor2,
     usuarioAlumno,
     usuarioAlumno2,
     usuarioBaja,
+    usuarioSinProfesor,
+    usuarioSinPermiso,
   ]);
   await em.flush();
 
@@ -184,6 +205,16 @@ async function seed(): Promise<Semilla> {
   alumnoBaja.activo = false;
   alumnoBaja.deletedAt = alta;
   alumnoBaja.deletedById = usuarioProfesor.id;
+  const alumnoSinProfesor = Object.assign(new Alumno(), {
+    nombre: 'Alumno Sin Profesor',
+    fechaNacimiento: '2000-01-01',
+    numeroDocumento: '203',
+    numeroTelefono: '456',
+    fechaIngreso: alta,
+    profesorAsignado: null,
+    usuario: usuarioSinProfesor,
+    createdAt: alta,
+  });
 
   const objetivo = Object.assign(new ObjetivoPlan(), {
     nombre: 'Fuerza',
@@ -204,7 +235,9 @@ async function seed(): Promise<Semilla> {
       unidad,
       createdAt: alta,
     });
-  const movilidad = crearEjercicio('Movilidad');
+  const movilidad = Object.assign(crearEjercicio('Movilidad'), {
+    foto: 'movilidad-clave',
+  });
   const core = crearEjercicio('Core');
   const fuerza = crearEjercicio('Sentadilla');
 
@@ -214,6 +247,7 @@ async function seed(): Promise<Semilla> {
     alumno,
     alumnoAjeno,
     alumnoBaja,
+    alumnoSinProfesor,
     objetivo,
     categoria,
     unidad,
@@ -225,14 +259,27 @@ async function seed(): Promise<Semilla> {
 
   return {
     profesorEmail: usuarioProfesor.email,
+    profesorId: profesor1.id,
+    alumnoEmail: usuarioAlumno.email,
     alumnoId: alumno.id,
     objetivoId: objetivo.id,
     movilidad: [movilidad.id],
     core: [core.id],
     fuerza: [fuerza.id],
+    alumnoAjenoEmail: usuarioAlumno2.email,
     alumnoAjenoId: alumnoAjeno.id,
     alumnoBajaId: alumnoBaja.id,
+    alumnoSinProfesorEmail: usuarioSinProfesor.email,
+    alumnoSinProfesorId: alumnoSinProfesor.id,
+    sinPermisoEmail: usuarioSinPermiso.email,
   };
+}
+
+function sumarDias(fecha: string, dias: number): string {
+  const [anio, mes, dia] = fecha.split('-').map(Number);
+  const resultado = new Date(Date.UTC(anio, mes - 1, dia));
+  resultado.setUTCDate(resultado.getUTCDate() + dias);
+  return resultado.toISOString().slice(0, 10);
 }
 
 function cuerpo(semilla: Semilla, overrides: Record<string, unknown> = {}) {
@@ -264,6 +311,43 @@ async function sesionDe(email: string) {
   return sesion;
 }
 
+function fechaVigente(): string {
+  return sumarDias(fechaHoyArgentina(), -7);
+}
+
+async function crearPlanVigente(
+  sesion: ReturnType<typeof servidor>,
+  semilla: Semilla,
+  overrides: Record<string, unknown> = {},
+) {
+  const respuesta = await sesion
+    .post('/api/planes')
+    .send(cuerpo(semilla, { fechaDesde: fechaVigente(), ...overrides }))
+    .expect(201);
+  return respuesta.body;
+}
+
+async function insertarPlanDelAlumnoSinProfesor(semilla: Semilla) {
+  const hoy = fechaHoyArgentina();
+  const [fila] = await baseDeDatos().em
+    .getConnection()
+    .execute<{ id: number }[]>(
+      `insert into plan (fecha_desde, fecha_hasta, numero_plan, fecha_registro,
+         alumno_id, profesor_id, objetivo_id, created_at)
+       values (?, ?, 1, ?, ?, ?, ?, ?) returning id`,
+      [
+        sumarDias(hoy, -7),
+        sumarDias(hoy, 20),
+        alta,
+        semilla.alumnoSinProfesorId,
+        semilla.profesorId,
+        semilla.objetivoId,
+        alta,
+      ],
+    );
+  return fila.id;
+}
+
 describe('POST /api/planes', () => {
   it('registra el plan y responde 201 con número, fecha y profesor', async () => {
     const semilla = await seed();
@@ -287,7 +371,7 @@ describe('POST /api/planes', () => {
     expect(respuesta.body.id).toEqual(expect.any(Number));
     expect(respuesta.body.movilidad[0]).toMatchObject({
       id: semilla.movilidad[0],
-      foto: null,
+      foto: 'http://almacenamiento/movilidad-clave',
     });
   });
 
@@ -374,5 +458,121 @@ describe('POST /api/planes', () => {
       .expect(409);
 
     expect(respuesta.body.code).toBe('PLAN_SOLAPADO');
+  });
+});
+
+describe('GET /api/planes/vigente/:alumnoId', () => {
+  it('responde 200 al alumno titular con estructura ordenada y fotos', async () => {
+    const semilla = await seed();
+    const profesor = await sesionDe(semilla.profesorEmail);
+    await crearPlanVigente(profesor, semilla);
+    const alumno = await sesionDe(semilla.alumnoEmail);
+
+    const respuesta = await alumno
+      .get(`/api/planes/vigente/${semilla.alumnoId}`)
+      .expect(200);
+
+    expect(respuesta.body).toMatchObject({
+      numeroPlan: 1,
+      alumno: { id: semilla.alumnoId, nombre: 'Alumno Uno' },
+      objetivo: { id: semilla.objetivoId, nombre: 'Fuerza' },
+      profesorId: expect.any(Number),
+    });
+    expect(respuesta.body.movilidad[0]).toMatchObject({
+      ejercicioId: semilla.movilidad[0],
+      foto: 'http://almacenamiento/movilidad-clave',
+    });
+    expect(respuesta.body.core[0].foto).toBeNull();
+    expect(respuesta.body.dias.map((dia: { orden: number }) => dia.orden)).toEqual([
+      1,
+    ]);
+    expect(
+      respuesta.body.prescripcionesSemanales.map(
+        (prescripcion: { nroSemana: number }) => prescripcion.nroSemana,
+      ),
+    ).toEqual([1, 2, 3, 4]);
+  });
+
+  it('responde 200 al profesor asignado', async () => {
+    const semilla = await seed();
+    const profesor = await sesionDe(semilla.profesorEmail);
+    await crearPlanVigente(profesor, semilla);
+
+    await profesor
+      .get(`/api/planes/vigente/${semilla.alumnoId}`)
+      .expect(200);
+  });
+
+  it('[RN-28] responde 200 al alumno sin profesor asignado', async () => {
+    const semilla = await seed();
+    await insertarPlanDelAlumnoSinProfesor(semilla);
+    const alumno = await sesionDe(semilla.alumnoSinProfesorEmail);
+
+    await alumno
+      .get(`/api/planes/vigente/${semilla.alumnoSinProfesorId}`)
+      .expect(200);
+  });
+
+  it('responde 403 cuando el alumno consulta el plan de otro', async () => {
+    const semilla = await seed();
+    const alumno = await sesionDe(semilla.alumnoEmail);
+
+    const respuesta = await alumno
+      .get(`/api/planes/vigente/${semilla.alumnoAjenoId}`)
+      .expect(403);
+
+    expect(respuesta.body.code).toBe('ALUMNO_AJENO');
+  });
+
+  it('responde 403 cuando el profesor consulta un alumno no asignado', async () => {
+    const semilla = await seed();
+    const profesor = await sesionDe(semilla.profesorEmail);
+
+    const respuesta = await profesor
+      .get(`/api/planes/vigente/${semilla.alumnoAjenoId}`)
+      .expect(403);
+
+    expect(respuesta.body.code).toBe('ALUMNO_NO_ASIGNADO');
+  });
+
+  it('responde 403 cuando la sesión no tiene plan:consultar', async () => {
+    const semilla = await seed();
+    const sesion = await sesionDe(semilla.sinPermisoEmail);
+
+    const respuesta = await sesion
+      .get(`/api/planes/vigente/${semilla.alumnoId}`)
+      .expect(403);
+
+    expect(respuesta.body.code).toBe('SIN_PERMISO');
+  });
+
+  it('responde 401 sin sesión', async () => {
+    const semilla = await seed();
+
+    await request(app!.getHttpServer())
+      .get(`/api/planes/vigente/${semilla.alumnoId}`)
+      .expect(401);
+  });
+
+  it('responde 404 cuando el alumno no tiene plan vigente', async () => {
+    const semilla = await seed();
+    const alumno = await sesionDe(semilla.alumnoEmail);
+
+    const respuesta = await alumno
+      .get(`/api/planes/vigente/${semilla.alumnoId}`)
+      .expect(404);
+
+    expect(respuesta.body.code).toBe('PLAN_VIGENTE_NO_ENCONTRADO');
+  });
+
+  it('responde 404 cuando el alumno no existe', async () => {
+    const semilla = await seed();
+    const profesor = await sesionDe(semilla.profesorEmail);
+
+    const respuesta = await profesor
+      .get('/api/planes/vigente/999999')
+      .expect(404);
+
+    expect(respuesta.body.code).toBe('ALUMNO_NO_ENCONTRADO');
   });
 });

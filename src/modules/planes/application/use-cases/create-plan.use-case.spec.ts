@@ -100,6 +100,7 @@ function construir(overrides: {
         plan.asignarNumero(1);
         return plan;
       }),
+      findVigenteByAlumno: vi.fn(),
     } as IPlanRepository);
   const fotoUrl = {
     execute: vi.fn(async (clave: string | null) =>
