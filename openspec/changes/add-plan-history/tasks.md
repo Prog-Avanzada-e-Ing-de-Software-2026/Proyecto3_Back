@@ -18,6 +18,6 @@
 
 ## Evidencia
 
-- 1.1-1.3: `list-planes.use-case.spec.ts` (5 casos) y `plan-listado.spec.ts` (5 casos).
-- 2.1-2.3: `test/planes.e2e-spec.ts` agrega 4 escenarios de historial (31/31 en total); el detalle finalizado se cubre con el endpoint existente.
-- 3.1: `yarn typecheck`, `yarn lint`, `yarn test` (74 archivos, 552 tests), `yarn test:e2e` y `openspec validate add-plan-history --strict` en verde.
+- 1.1-1.3: `list-planes.use-case.spec.ts` (5 casos), `plan-listado.spec.ts` (6 casos) y `plan-listado.mapper.spec.ts` (bordes de situación); el e2e de `GET /api/planes?alumnoId=` cubre las tres situaciones ordenadas.
+- 2.1-2.3: `test/planes.e2e-spec.ts` agrega 4 escenarios de historial y uno de detalle finalizado; el detalle conserva la estructura completa.
+- 3.1: `yarn typecheck`, `yarn lint`, `yarn test` (75 archivos, 559 tests), `yarn test:e2e` (94 tests) y `openspec validate add-plan-history --strict` en verde.

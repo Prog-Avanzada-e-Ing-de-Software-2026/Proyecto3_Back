@@ -5,6 +5,7 @@
 - [x] 1.1 Escribir primero las pruebas de integración del lector `IPlanesListadosReader`: profesor con alumnos asignados, alumno propio, exclusión de planes dados de baja y de alumnos ajenos, orden y paginación. Verificar que fallan.
 - [x] 1.2 Implementar `IPlanesListadosReader` y su adaptador MikroORM con el populate de alumno, objetivo, prescripciones y días; verificar las pruebas del punto 1.1.
 - [x] 1.3 Agregar `IPlanRepository.findById` con el populate del plan vigente y probar que devuelve el agregado con días, ejercicios, prescripciones y fotos disponibles. Verificar que el plan dado de baja no se devuelve.
+- [x] 1.4 Probar que el listado general del profesor excluye los planes de otro autor para el mismo alumno y que el historial con `alumnoId` los incluye; documentar la decisión de RN-13 en el design. Evidencia: `plan-listado.spec.ts` y design D3.
 
 ## 2. Aplicación y autorización
 
@@ -25,8 +26,8 @@
 
 ## Evidencia
 
-- 1.1-1.3: `test/integration/plan-listado.spec.ts` (4 casos) y `MikroOrmPlanRepository.findById`.
+- 1.1-1.4: `test/integration/plan-listado.spec.ts` (6 casos) y `MikroOrmPlanRepository.findById`; el caso `[RN-13]` fija el filtro por autor del listado general.
 - 2.1-2.2: `list-planes.use-case.spec.ts` (2 casos).
 - 2.3-2.4: `get-plan-detalle.use-case.spec.ts` (5 casos).
-- 3.1-3.3: `test/planes.e2e-spec.ts` agrega 10 escenarios HTTP de listado y detalle (27/27 en total).
-- 4.1: `yarn typecheck`, `yarn lint`, `yarn test` (74 archivos, 548 tests), `yarn test:e2e` y `openspec validate add-plan-list --strict` en verde.
+- 3.1-3.3: `test/planes.e2e-spec.ts` agrega escenarios HTTP de listado y detalle (33/33 en total).
+- 4.1: `yarn typecheck`, `yarn lint`, `yarn test` (75 archivos, 559 tests), `yarn test:e2e` (94 tests) y `openspec validate add-plan-list --strict` en verde.

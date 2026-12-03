@@ -30,6 +30,17 @@ El sistema SHALL exponer `GET /api/planes` para que un profesor consulte los pla
 - **WHEN** consulta la primera y la segunda página
 - **THEN** no se repiten filas, el total de páginas corresponde al conjunto filtrado y el orden es por `fechaDesde` descendente y, ante empate, por identificador descendente
 
+### Requirement: Limitar el listado general a los planes del profesor
+
+El listado general de un profesor SHALL incluir solo los planes que él autoría, para que la copia del cliente no ofrezca planes de otro profesor. El historial filtrado por `alumnoId` SHALL incluir los planes de cualquier autor. Trazabilidad: RN-13.
+
+#### Scenario: Plan de otro autor para el mismo alumno
+
+- **GIVEN** un plan de un alumno asignado creado por otro profesor
+- **WHEN** el profesor consulta el listado general
+- **THEN** el plan no aparece
+- **AND** aparece al consultar el historial con `alumnoId`
+
 ### Requirement: Consultar un plan por identificador
 
 El sistema SHALL exponer `GET /api/planes/:planId` para devolver el plan con su objetivo, alumno, profesor autor, bloques de movilidad y core, días con sus ejercicios y prescripciones semanales. La consulta SHALL autorizar al alumno titular o a su profesor asignado y MUST responder `404` cuando el plan no existe o está dado de baja, y `403` cuando el plan pertenece a un alumno ajeno. Trazabilidad: HU 3, HU 4, RN-28, RN-34 y RN-35.

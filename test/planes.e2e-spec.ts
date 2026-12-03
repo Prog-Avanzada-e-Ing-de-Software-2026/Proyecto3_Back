@@ -362,6 +362,7 @@ describe('POST /api/planes', () => {
 
     expect(respuesta.body).toMatchObject({
       numeroPlan: 1,
+      fechaRegistro: expect.any(String),
       fechaDesde: '2026-01-05',
       fechaHasta: '2026-02-01',
       cantidadSemanas: 4,
@@ -370,6 +371,7 @@ describe('POST /api/planes', () => {
       profesor: { id: expect.any(Number), nombre: 'Profesor 100' },
       objetivo: { id: semilla.objetivoId, nombre: 'Fuerza' },
     });
+    expect(Number.isNaN(Date.parse(respuesta.body.fechaRegistro))).toBe(false);
     expect(respuesta.body.id).toEqual(expect.any(Number));
     expect(respuesta.body.movilidad[0]).toMatchObject({
       id: semilla.movilidad[0],
@@ -476,10 +478,17 @@ describe('GET /api/planes/vigente/:alumnoId', () => {
 
     expect(respuesta.body).toMatchObject({
       numeroPlan: 1,
+      fechaRegistro: expect.any(String),
+      fechaDesde: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+      fechaHasta: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+      comentario: 'plan base',
       alumno: { id: semilla.alumnoId, nombre: 'Alumno Uno' },
       objetivo: { id: semilla.objetivoId, nombre: 'Fuerza' },
       profesorId: expect.any(Number),
     });
+    expect(respuesta.body.fechaHasta).toBe(
+      sumarDias(respuesta.body.fechaDesde, 27),
+    );
     expect(respuesta.body.movilidad[0]).toMatchObject({
       ejercicioId: semilla.movilidad[0],
       foto: 'http://almacenamiento/movilidad-clave',
@@ -656,6 +665,33 @@ describe('GET /api/planes', () => {
     });
   });
 
+  it('[RN-08] lista las tres situaciones ordenadas por fecha de inicio descendente', async () => {
+    const semilla = await seed();
+    const profesor = await sesionDe(semilla.profesorEmail);
+    const hoy = fechaHoyArgentina();
+
+    const finalizado = await profesor
+      .post('/api/planes')
+      .send(cuerpo(semilla, { fechaDesde: sumarDias(hoy, -60) }))
+      .expect(201);
+    const vigente = await crearPlanVigente(profesor, semilla);
+    const futuro = await profesor
+      .post('/api/planes')
+      .send(cuerpo(semilla, { fechaDesde: sumarDias(hoy, 30) }))
+      .expect(201);
+
+    const respuesta = await profesor
+      .get(`/api/planes?alumnoId=${semilla.alumnoId}`)
+      .expect(200);
+
+    expect(
+      respuesta.body.items.map((item: { situacion: string }) => item.situacion),
+    ).toEqual(['futuro', 'vigente', 'finalizado']);
+    expect(
+      respuesta.body.items.map((item: { id: number }) => item.id),
+    ).toEqual([futuro.body.id, vigente.id, finalizado.body.id]);
+  });
+
   it('responde 403 con el historial de un alumno no asignado', async () => {
     const semilla = await seed();
     const profesor = await sesionDe(semilla.profesorEmail);
@@ -717,6 +753,32 @@ describe('GET /api/planes/:planId', () => {
     const alumno = await sesionDe(semilla.alumnoEmail);
 
     await alumno.get(`/api/planes/${plan.id}`).expect(200);
+  });
+
+  it('[RN-08] devuelve el detalle de un plan finalizado', async () => {
+    const semilla = await seed();
+    const profesor = await sesionDe(semilla.profesorEmail);
+    const hoy = fechaHoyArgentina();
+    const plan = await profesor
+      .post('/api/planes')
+      .send(cuerpo(semilla, { fechaDesde: sumarDias(hoy, -60) }))
+      .expect(201);
+
+    const respuesta = await profesor
+      .get(`/api/planes/${plan.body.id}`)
+      .expect(200);
+
+    expect(respuesta.body).toMatchObject({
+      id: plan.body.id,
+      numeroPlan: 1,
+      fechaDesde: sumarDias(hoy, -60),
+      fechaHasta: sumarDias(hoy, -33),
+      comentario: 'plan base',
+      alumno: { id: semilla.alumnoId },
+      objetivo: { id: semilla.objetivoId },
+      profesorId: semilla.profesorId,
+    });
+    expect(respuesta.body.prescripcionesSemanales).toHaveLength(4);
   });
 
   it('responde 403 cuando el plan es de un alumno no asignado', async () => {

@@ -119,7 +119,10 @@ describe('GetPlanVigenteUseCase', () => {
       alumno: { id: 20, nombre: 'Alumno' },
       profesorId: 10,
       objetivo: { id: 30, nombre: 'Fuerza' },
+      fechaDesde: '2026-01-05',
+      fechaHasta: '2026-02-01',
       fechaRegistro: hoy.toISOString(),
+      comentario: null,
     });
     expect(resultado.movilidad[0]).toMatchObject({
       ejercicioId: 1,

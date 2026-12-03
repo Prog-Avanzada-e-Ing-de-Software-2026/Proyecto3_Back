@@ -258,6 +258,40 @@ describe('listado y detalle de planes', () => {
     expect(pagina.total).toBe(2);
   });
 
+  it('[RN-13] el listado general excluye los planes de otro autor para el mismo alumno', async () => {
+    const semilla = await seed();
+    const propio = await registrarPlan(
+      semilla,
+      semilla.alumno1Id,
+      semilla.profesor1Id,
+      '2026-01-01',
+    );
+    const ajeno = await registrarPlan(
+      semilla,
+      semilla.alumno1Id,
+      semilla.profesor2Id,
+      '2026-02-01',
+    );
+    const actor: ActorConPerfil = { tipo: 'profesor', id: semilla.profesor1Id };
+    const { listado } = lector();
+
+    const general = await listado.listar({ actor, page: 1, limit: 10 });
+    expect(general.items.map((item) => item.id)).toEqual([propio.id]);
+    expect(general.total).toBe(1);
+
+    const historial = await listado.listar({
+      actor,
+      page: 1,
+      limit: 10,
+      alumnoId: semilla.alumno1Id,
+    });
+    expect(historial.items.map((item) => item.id)).toEqual([
+      ajeno.id,
+      propio.id,
+    ]);
+    expect(historial.total).toBe(2);
+  });
+
   it('findById devuelve el agregado con días y prescripciones', async () => {
     const semilla = await seed();
     const plan1 = await registrarPlan(semilla, semilla.alumno1Id, semilla.profesor1Id, '2026-01-01');
