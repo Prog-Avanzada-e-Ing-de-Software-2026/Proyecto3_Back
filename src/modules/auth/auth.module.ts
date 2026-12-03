@@ -43,7 +43,6 @@ import { MikroOrmUsuarioRepository } from './infrastructure/repositories/mikro-o
 import { Argon2PasswordHasher } from './infrastructure/services/argon2-password-hasher.js';
 import { PasswordResetDispatcher } from './infrastructure/services/password-reset-dispatcher.js';
 import { AuthController } from './presentation/auth.controller.js';
-import { PasswordResetController } from './presentation/password-reset.controller.js';
 import { PermisosController } from './presentation/permisos.controller.js';
 import { RolesController } from './presentation/roles.controller.js';
 import { AuthGuard } from './presentation/auth.guard.js';
@@ -63,12 +62,7 @@ import { SesionService } from './presentation/sesion.service.js';
     // firma y en cada verificación.
     JwtModule.register({ signOptions: { algorithm: ALGORITMO_FIRMA } }),
   ],
-  controllers: [
-    AuthController,
-    PasswordResetController,
-    RolesController,
-    PermisosController,
-  ],
+  controllers: [AuthController, RolesController, PermisosController],
   providers: [
     ConfirmPasswordResetUseCase,
     CreatePermisoUseCase,
