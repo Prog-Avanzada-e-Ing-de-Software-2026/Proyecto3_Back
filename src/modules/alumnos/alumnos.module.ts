@@ -8,6 +8,7 @@ import {
 import { FindAlumnoActivoByUsuarioIdUseCase } from './application/use-cases/find-alumno-activo-by-usuario-id.use-case.js';
 import { ReadMiPerfilAlumnoUseCase } from './application/use-cases/read-mi-perfil-alumno.use-case.js';
 import { FindAlumnoByIdUseCase } from './application/use-cases/find-alumno-by-id.use-case.js';
+import { FindAlumnoByIdIncluyendoBajaUseCase } from './application/use-cases/find-alumno-by-id-incluyendo-baja.use-case.js';
 import { ListAlumnosAsignadosUseCase } from './application/use-cases/list-alumnos-asignados.use-case.js';
 import { Alumno } from './domain/entities/alumno.entity.js';
 import { MikroOrmAlumnosAsignadosReader } from './infrastructure/queries/mikro-orm-alumnos-asignados.reader.js';
@@ -19,6 +20,7 @@ import { AlumnosController } from './presentation/alumnos.controller.js';
   controllers: [AlumnosController],
   providers: [
     FindAlumnoByIdUseCase,
+    FindAlumnoByIdIncluyendoBajaUseCase,
     FindAlumnoActivoByUsuarioIdUseCase,
     ReadMiPerfilAlumnoUseCase,
     ListAlumnosAsignadosUseCase,
@@ -28,6 +30,10 @@ import { AlumnosController } from './presentation/alumnos.controller.js';
       useClass: MikroOrmAlumnosAsignadosReader,
     },
   ],
-  exports: [FindAlumnoActivoByUsuarioIdUseCase, FindAlumnoByIdUseCase],
+  exports: [
+    FindAlumnoActivoByUsuarioIdUseCase,
+    FindAlumnoByIdUseCase,
+    FindAlumnoByIdIncluyendoBajaUseCase,
+  ],
 })
 export class AlumnosModule {}

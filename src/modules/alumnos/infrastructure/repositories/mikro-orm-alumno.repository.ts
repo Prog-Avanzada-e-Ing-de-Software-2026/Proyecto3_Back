@@ -15,6 +15,13 @@ export class MikroOrmAlumnoRepository implements IAlumnoRepository {
     return this.alumnos.findOne(id, { populate: ['profesorAsignado'] });
   }
 
+  findByIdIncluyendoBaja(id: number): Promise<Alumno | null> {
+    return this.alumnos.findOne(id, {
+      populate: ['profesorAsignado'],
+      filters: false,
+    });
+  }
+
   findActivoByUsuarioId(usuarioId: number): Promise<Alumno | null> {
     return this.alumnos.findOne(
       { usuario: usuarioId, activo: true },
