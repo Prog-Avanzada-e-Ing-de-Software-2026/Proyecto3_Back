@@ -5,6 +5,8 @@ import { LoggerModule } from 'nestjs-pino';
 import { GlobalExceptionFilter } from './common/presentation/global-exception.filter.js';
 import { buildPinoHttpOptions } from './common/presentation/logging/pino-options.js';
 import mikroOrmConfig from './mikro-orm.config.js';
+import { AlumnosModule } from './modules/alumnos/alumnos.module.js';
+import { EntrenamientosModule } from './modules/entrenamientos/entrenamientos.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { CatalogoModule } from './modules/catalogo/catalogo.module.js';
 
@@ -14,6 +16,8 @@ import { CatalogoModule } from './modules/catalogo/catalogo.module.js';
     MikroOrmModule.forRoot(mikroOrmConfig),
     AuthModule,
     CatalogoModule,
+    AlumnosModule,
+    EntrenamientosModule,
   ],
   providers: [
     {

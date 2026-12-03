@@ -2,8 +2,7 @@ import type { Page } from './page.interface.js';
 
 /**
  * Compone una página con las filas ya resueltas y el total que cumple el
- * filtro. Es el único lugar que arma la forma de la respuesta paginada: lo usa
- * la implementación del puerto de lectura, con las entidades.
+ * filtro. Centraliza la forma de la respuesta paginada.
  */
 export function toPage<T>(
   items: readonly T[],

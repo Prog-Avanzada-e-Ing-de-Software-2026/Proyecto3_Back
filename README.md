@@ -131,11 +131,22 @@ Las variables `DB_*` las consume `src/mikro-orm.config.ts`; `PORT` la consume
 >   cuando el proveedor de PostgreSQL lo exija.
 > - Los valores de arriba son solo para desarrollo local.
 
+### Consultas de entrenamientos
+
+- `GET /api/alumnos/me` devuelve el perfil de Alumno activo de la sesión.
+- `GET /api/entrenamientos/historial/:alumnoId` lista el historial propio o de un alumno asignado. Acepta `fechaDesde` y `fechaHasta` en formato `YYYY-MM-DD` de Argentina, además de `page` y `limit`.
+- `GET /api/entrenamientos/:entrenamientoId` devuelve el detalle autorizado y las fotos firmadas.
+- `GET /api/entrenamientos/ultima-carga/:ejercicioId` devuelve la última carga del Alumno de la sesión o `{ "ultimaCarga": null }` si todavía no realizó ese ejercicio.
+
+Para habilitar las lecturas, un administrador agrega `entrenamiento:consultar`
+al rol Alumno o Profesor mediante `PUT /api/roles/:id/permisos`. El cuerpo
+`{ "permisos": [...] }` incluye el conjunto completo de permisos del rol.
+
 ### Almacenamiento de objetos
 
-La consulta `GET /api/ejercicios` usa el almacenamiento de objetos para devolver
-la URL temporal de la foto de cada ejercicio que tenga una. La API y los
-seeds que arrancan el módulo principal requieren la configuración S3 al iniciar.
+El catálogo de ejercicios y el detalle de entrenamiento firman las fotos
+con el almacenamiento de objetos. La API y los seeds que arrancan el módulo
+principal requieren la configuración S3 al iniciar.
 
 Cuando un módulo necesite almacenamiento, debe importar explícitamente
 `ObjectStorageModule` desde
@@ -641,3 +652,20 @@ yarn db:seed planes
 Carga dos planes de cuatro semanas para los alumnos ficticios Ana Torres y Elena Castro, con sus profesores asignados, movilidad, core, dos días de fuerza y sus prescripciones semanales. Los períodos son fijos: del 30 de noviembre al 27 de diciembre de 2026, y del 7 de diciembre de 2026 al 3 de enero de 2027.
 
 La carga puede repetirse si los ejemplos no cambiaron. Un solapamiento distinto o una dependencia faltante cancela la carga sin reemplazar planes.
+
+## Datos para probar el historial y la última carga
+
+Con las migraciones aplicadas y los seeds `catalogo` y `personas` cargados en la base de demostración, compilá el backend y ejecutá el script con la configuración de esa base.
+
+```sh
+yarn build
+node --env-file=.env.local test/manual/seed-entrenamientos.mjs
+```
+
+El script agrega 12 entrenamientos para Ana Torres y 2 para Bruno Díaz. Reutiliza los planes que cubren las fechas y crea planes históricos de demostración cuando hacen falta. Los registros incluyen series con peso positivo, cero y sin peso. La carga se puede repetir sin duplicar sesiones.
+
+El rol Alumno requiere `entrenamiento:consultar` y `ejercicio:consultar`. El rol Profesor requiere `entrenamiento:consultar`. Lucía Ríos puede consultar a los dos alumnos asignados.
+
+Para servir esos datos al frontend local, iniciá el backend con `node --env-file=.env.local dist/main.js`.
+
+Con Ana, el historial muestra 10 entrenamientos en la primera página y 2 en la segunda. El filtro del 1 de junio de 2026 incluye ambos extremos del día. El rango del 3 al 4 de junio queda vacío. La última carga de «Sentadilla completa con barra» es del 2 de julio de 2026, aunque haya una sesión posterior con otros ejercicios. Con Bruno, el historial cabe en una sola página.
