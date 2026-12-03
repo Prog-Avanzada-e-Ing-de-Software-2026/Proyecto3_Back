@@ -15,6 +15,10 @@ export class MikroOrmEjerciciosRepository implements IEjerciciosRepository {
     private readonly ejercicios: EntityRepository<Ejercicio>,
   ) {}
 
+  findById(id: number): Promise<Ejercicio | null> {
+    return this.ejercicios.findOne(id);
+  }
+
   async findPage(query: ListEjerciciosQuery): Promise<EjerciciosPaginados> {
     const builder = this.ejercicios
       .createQueryBuilder('ejercicio')
