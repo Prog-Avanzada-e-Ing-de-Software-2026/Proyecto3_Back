@@ -22,6 +22,12 @@ El sistema SHALL exponer `GET /api/planes/vigente/:alumnoId`, que devuelve el pl
 - **WHEN** se consulta su plan vigente
 - **THEN** la API responde `404` e informa que no hay plan vigente
 
+#### Scenario: Alumno objetivo dado de baja
+
+- **GIVEN** un alumno dado de baja
+- **WHEN** se consulta su plan vigente
+- **THEN** la API responde `404` sin revelar si tiene un plan
+
 #### Scenario: No devolver planes finalizados ni futuros
 
 - **GIVEN** un alumno con un plan finalizado y otro futuro, ninguno vigente

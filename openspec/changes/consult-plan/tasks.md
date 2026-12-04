@@ -36,5 +36,5 @@
 - 1.2-1.3: tres casos del lector en `plan-registrar.spec.ts` (extremos, exclusiones, sin vigente).
 - 2.1-2.2: `consulta-planes.validator.spec.ts` (4/4).
 - 2.3-2.4: `get-plan-vigente.use-case.spec.ts` (6/6); el contrato del vigente afirma `fechaDesde`, `fechaHasta`, `fechaRegistro` y `comentario`.
-- 3.1-3.2: `planes.e2e-spec.ts` agrega 9 escenarios HTTP (17/17 en total).
+- 3.1-3.2: `planes.e2e-spec.ts` agrega 10 escenarios HTTP (35/35 en total); el alumno objetivo inactivo responde 404.
 - 3.3: `seeder.spec.ts` reconcilia `plan:consultar` para Profesor y Alumno (13 asignaciones).

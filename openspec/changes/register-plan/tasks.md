@@ -32,7 +32,7 @@
 ## 5. Integración y verificación
 
 - [x] 5.1 Registrar `PlanesModule` en `AppModule` y `ObjetivosPlanModule` en `CatalogoModule`, actualizar la documentación de Swagger y ejecutar `yarn typecheck`, `yarn lint` y `yarn check:docs`. Evidencia: módulos registrados, Swagger en los controllers; `yarn typecheck`, `yarn lint` y `yarn check:docs` en verde.
-- [x] 5.2 Ejecutar `yarn test`, `yarn test:e2e` y `openspec validate register-plan --strict`; registrar la evidencia por escenario y confirmar que cada regla implementada tiene al menos un test `[RN-nn]` que pasa. Evidencia: 559 tests, 94 e2e y validación estricta en verde; el `201` afirma `fechaRegistro` además de número, fechas y profesor.
+- [x] 5.2 Ejecutar `yarn test`, `yarn test:e2e` y `openspec validate register-plan --strict`; registrar la evidencia por escenario y confirmar que cada regla implementada tiene al menos un test `[RN-nn]` que pasa. Evidencia: 559 tests, 96 e2e y validación estricta en verde; el `201` afirma `fechaRegistro` además de número, fechas y profesor.
 
 ## Workflow follow-up
 

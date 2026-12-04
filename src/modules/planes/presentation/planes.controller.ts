@@ -73,17 +73,17 @@ export class PlanesController {
   @ApiSolicitudInvalida()
   @ApiUnauthorizedResponse({ description: 'La sesión no es válida.' })
   @ApiForbiddenResponse({
-    description: 'Falta el permiso o el perfil activo.',
+    description:
+      'Falta el permiso, el perfil activo o la pertenencia del alumno al profesor.',
+  })
+  @ApiNotFoundResponse({
+    description: 'El alumno indicado no existe o está inactivo.',
   })
   async list(
     @Query() dto: ListPlanesDto,
     @ActorActual() actorId: number,
   ): Promise<Page<PlanListadoResult>> {
-    return await this.listPlanes.execute(
-      { page: dto.page, limit: dto.limit },
-      actorId,
-      dto.alumnoId,
-    );
+    return await this.listPlanes.execute(dto, actorId);
   }
 
   @Get('vigente/:alumnoId')
@@ -99,7 +99,8 @@ export class PlanesController {
       'Falta el permiso, el perfil activo o la pertenencia al alumno.',
   })
   @ApiNotFoundResponse({
-    description: 'El alumno no existe o no tiene un plan vigente.',
+    description:
+      'El alumno no existe, está inactivo o no tiene un plan vigente.',
   })
   async vigente(
     @Param() { alumnoId }: PlanVigenteParamsDto,
@@ -119,7 +120,9 @@ export class PlanesController {
   @ApiForbiddenResponse({
     description: 'Falta el permiso, el perfil activo o la pertenencia al plan.',
   })
-  @ApiNotFoundResponse({ description: 'El plan no existe o está dado de baja.' })
+  @ApiNotFoundResponse({
+    description: 'El plan no existe, está dado de baja o su alumno no está activo.',
+  })
   async detalle(
     @Param() { planId }: PlanParamsDto,
     @ActorActual() actorId: number,

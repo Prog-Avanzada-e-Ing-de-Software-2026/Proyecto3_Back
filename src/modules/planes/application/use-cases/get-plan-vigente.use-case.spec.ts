@@ -165,14 +165,14 @@ describe('GetPlanVigenteUseCase', () => {
     });
   });
 
-  it('responde 403 cuando el alumno está dado de baja', async () => {
+  it('responde 404 cuando el alumno está dado de baja', async () => {
     const { caso } = construir({
       alumno: alumno({ activo: false, deletedAt: new Date() }),
     });
 
     await expect(caso.execute(20, 99)).rejects.toMatchObject({
-      codigo: 'ALUMNO_NO_ACTIVO',
-      categoria: 'prohibido',
+      codigo: 'ALUMNO_NO_ENCONTRADO',
+      categoria: 'no_encontrado',
     });
   });
 

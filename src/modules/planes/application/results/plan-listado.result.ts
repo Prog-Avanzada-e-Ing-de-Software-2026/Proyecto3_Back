@@ -1,4 +1,6 @@
-export type SituacionPlan = 'finalizado' | 'vigente' | 'futuro';
+import type { SituacionPlan } from '../../domain/entities/plan.entity.js';
+
+export type { SituacionPlan };
 
 export interface PlanListadoResult {
   id: number;

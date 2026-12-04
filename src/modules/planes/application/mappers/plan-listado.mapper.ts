@@ -1,14 +1,5 @@
 import type { Plan } from '../../domain/entities/plan.entity.js';
-import type {
-  PlanListadoResult,
-  SituacionPlan,
-} from '../results/plan-listado.result.js';
-
-function situacionDe(plan: Plan, hoy: string): SituacionPlan {
-  if (hoy > plan.fechaHasta) return 'finalizado';
-  if (hoy < plan.fechaDesde) return 'futuro';
-  return 'vigente';
-}
+import type { PlanListadoResult } from '../results/plan-listado.result.js';
 
 export function toPlanListado(plan: Plan, hoy: string): PlanListadoResult {
   return {
@@ -21,6 +12,6 @@ export function toPlanListado(plan: Plan, hoy: string): PlanListadoResult {
     fechaHasta: plan.fechaHasta,
     cantidadSemanas: plan.prescripcionesSemanales.getItems().length,
     cantidadDias: plan.diasPlan.getItems().length,
-    situacion: situacionDe(plan, hoy),
+    situacion: plan.situacion(hoy),
   };
 }

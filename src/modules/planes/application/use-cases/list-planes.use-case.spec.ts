@@ -19,6 +19,7 @@ function plan(): Plan {
     fechaHasta: '2020-02-01',
     prescripcionesSemanales: { getItems: () => [1, 2, 3, 4] },
     diasPlan: { getItems: () => [1, 2, 3] },
+    situacion: () => 'finalizado' as const,
   } as unknown as Plan;
 }
 
@@ -116,7 +117,7 @@ describe('ListPlanesUseCase', () => {
       alumno(),
     );
 
-    await caso.execute({ page: 1, limit: 10 }, 99, 20);
+    await caso.execute({ page: 1, limit: 10, alumnoId: 20 }, 99);
 
     expect(findAlumnoExecute).toHaveBeenCalledWith(20);
     expect(listar).toHaveBeenCalledWith(
@@ -132,7 +133,7 @@ describe('ListPlanesUseCase', () => {
       alumno(11),
     );
 
-    await expect(caso.execute({ page: 1, limit: 10 }, 99, 20)).rejects.toMatchObject({
+    await expect(caso.execute({ page: 1, limit: 10, alumnoId: 20 }, 99)).rejects.toMatchObject({
       codigo: 'ALUMNO_NO_ASIGNADO',
       categoria: 'prohibido',
     });
@@ -142,7 +143,7 @@ describe('ListPlanesUseCase', () => {
   it('responde 404 cuando el alumno no existe o está inactivo', async () => {
     const inexistente = construir({ tipo: 'profesor', id: 10 }, [], 0, null);
     await expect(
-      inexistente.caso.execute({ page: 1, limit: 10 }, 99, 20),
+      inexistente.caso.execute({ page: 1, limit: 10, alumnoId: 20 }, 99),
     ).rejects.toMatchObject({ codigo: 'ALUMNO_NO_ENCONTRADO' });
 
     const inactivo = construir(
@@ -152,7 +153,7 @@ describe('ListPlanesUseCase', () => {
       alumno(10, false),
     );
     await expect(
-      inactivo.caso.execute({ page: 1, limit: 10 }, 99, 20),
+      inactivo.caso.execute({ page: 1, limit: 10, alumnoId: 20 }, 99),
     ).rejects.toMatchObject({ codigo: 'ALUMNO_NO_ENCONTRADO' });
   });
 });

@@ -33,6 +33,8 @@ import { PrescripcionSemanal } from '../value-objects/prescripcion-semanal.vo.js
 import { EjercicioPlanificado } from '../value-objects/ejercicio-planificado.vo.js';
 import type { CrearPlan, CrearPrescripcionSemanal } from './plan.input.js';
 
+export type SituacionPlan = 'finalizado' | 'vigente' | 'futuro';
+
 const MENSAJE_EJERCICIO_REPETIDO =
   'Un ejercicio no puede repetirse en un mismo día del plan.';
 
@@ -206,6 +208,16 @@ export class Plan {
 
   @Property({ columnType: 'integer', nullable: true })
   deletedById: number | null = null;
+
+  /**
+   * Situación del plan para una fecha dada, con rango inclusivo: finalizado
+   * si terminó antes de hoy, futuro si empieza después y vigente en el resto.
+   */
+  situacion(hoy: string): SituacionPlan {
+    if (hoy > this.fechaHasta) return 'finalizado';
+    if (hoy < this.fechaDesde) return 'futuro';
+    return 'vigente';
+  }
 
   /**
    * Único punto de construcción del agregado. Concentra las invariantes del

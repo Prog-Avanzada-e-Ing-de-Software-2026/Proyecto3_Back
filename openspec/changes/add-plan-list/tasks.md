@@ -29,5 +29,5 @@
 - 1.1-1.4: `test/integration/plan-listado.spec.ts` (6 casos) y `MikroOrmPlanRepository.findById`; el caso `[RN-13]` fija el filtro por autor del listado general.
 - 2.1-2.2: `list-planes.use-case.spec.ts` (2 casos).
 - 2.3-2.4: `get-plan-detalle.use-case.spec.ts` (5 casos).
-- 3.1-3.3: `test/planes.e2e-spec.ts` agrega escenarios HTTP de listado y detalle (33/33 en total).
-- 4.1: `yarn typecheck`, `yarn lint`, `yarn test` (75 archivos, 559 tests), `yarn test:e2e` (94 tests) y `openspec validate add-plan-list --strict` en verde.
+- 3.1-3.3: `test/planes.e2e-spec.ts` agrega escenarios HTTP de listado y detalle (35/35 en total), incluido el alumno inactivo con `404`.
+- 4.1: `yarn typecheck`, `yarn lint`, `yarn test` (75 archivos, 559 tests), `yarn test:e2e` (96 tests) y `openspec validate add-plan-list --strict` en verde.

@@ -7,6 +7,7 @@ import { ErrorSemantico } from '../../../../common/domain/errors/error-semantico
 import { FindAlumnoByIdIncluyendoBajaUseCase } from '../../../alumnos/application/use-cases/find-alumno-by-id-incluyendo-baja.use-case.js';
 import { ConsultaPlanesValidator } from '../../domain/services/consulta-planes.validator.js';
 import { PLANES_LISTADOS_READER } from '../../planes.repository-tokens.js';
+import type { ListPlanesDto } from '../../presentation/dto/list-planes.dto.js';
 import { toPlanListado } from '../mappers/plan-listado.mapper.js';
 import type { PlanListadoResult } from '../results/plan-listado.result.js';
 import type { IPlanesListadosReader } from './list-planes.query.interface.js';
@@ -22,10 +23,10 @@ export class ListPlanesUseCase {
   ) {}
 
   async execute(
-    pagination: { page: number; limit: number },
+    dto: ListPlanesDto,
     usuarioId: number,
-    alumnoId?: number,
   ): Promise<Page<PlanListadoResult>> {
+    const { page, limit, alumnoId } = dto;
     const actor = await this.resolveActor.resolve(usuarioId);
 
     if (alumnoId !== undefined) {
@@ -46,7 +47,8 @@ export class ListPlanesUseCase {
 
     const { items, total } = await this.planes.listar({
       actor,
-      ...pagination,
+      page,
+      limit,
       alumnoId,
     });
     const hoy = fechaHoyArgentina();
@@ -54,7 +56,7 @@ export class ListPlanesUseCase {
     return toPage(
       items.map((plan) => toPlanListado(plan, hoy)),
       total,
-      pagination,
+      { page, limit },
     );
   }
 }

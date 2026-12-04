@@ -4,7 +4,7 @@
 
 ### Requirement: Listar los planes del actor
 
-El sistema SHALL exponer `GET /api/planes` para que un profesor consulte los planes de sus alumnos asignados y un alumno consulte los propios. La respuesta SHALL ser paginada con `page` y `limit` y MUST excluir los planes dados de baja y los de alumnos ajenos. Cada fila SHALL incluir `id`, `numeroPlan`, `objetivo`, `alumno`, `fechaDesde`, `fechaHasta`, `cantidadSemanas` y `cantidadDias`. Trazabilidad: HU 4 y RN-09.
+El sistema SHALL exponer `GET /api/planes` para que un profesor consulte los planes de sus alumnos asignados y un alumno consulte los propios. La respuesta SHALL ser paginada con `page` y `limit` y MUST excluir los planes dados de baja y los de alumnos ajenos. Un `alumnoId` inexistente o inactivo MUST responder `404`. Cada fila SHALL incluir `id`, `numeroPlan`, `objetivo`, `alumno`, `fechaDesde`, `fechaHasta`, `cantidadSemanas` y `cantidadDias`. Trazabilidad: HU 4 y RN-09.
 
 #### Scenario: Profesor lista los planes de sus alumnos
 
@@ -41,9 +41,15 @@ El listado general de un profesor SHALL incluir solo los planes que él autoría
 - **THEN** el plan no aparece
 - **AND** aparece al consultar el historial con `alumnoId`
 
+#### Scenario: Alumno del historial inactivo
+
+- **GIVEN** un `alumnoId` que no corresponde a un alumno activo
+- **WHEN** se consulta el historial con ese identificador
+- **THEN** la API responde `404`
+
 ### Requirement: Consultar un plan por identificador
 
-El sistema SHALL exponer `GET /api/planes/:planId` para devolver el plan con su objetivo, alumno, profesor autor, bloques de movilidad y core, días con sus ejercicios y prescripciones semanales. La consulta SHALL autorizar al alumno titular o a su profesor asignado y MUST responder `404` cuando el plan no existe o está dado de baja, y `403` cuando el plan pertenece a un alumno ajeno. Trazabilidad: HU 3, HU 4, RN-28, RN-34 y RN-35.
+El sistema SHALL exponer `GET /api/planes/:planId` para devolver el plan con su objetivo, alumno, profesor autor, bloques de movilidad y core, días con sus ejercicios y prescripciones semanales. La consulta SHALL autorizar al alumno titular o a su profesor asignado y MUST responder `404` cuando el plan no existe, está dado de baja o su alumno no está activo, y `403` cuando el plan pertenece a un alumno ajeno. Trazabilidad: HU 3, HU 4, RN-28, RN-34 y RN-35.
 
 #### Scenario: Profesor consulta un plan de su alumno
 
@@ -56,6 +62,12 @@ El sistema SHALL exponer `GET /api/planes/:planId` para devolver el plan con su 
 - **GIVEN** un alumno activo y un plan propio
 - **WHEN** consulta el plan por su identificador
 - **THEN** la API responde `200` con el detalle
+
+#### Scenario: Plan de un alumno inactivo
+
+- **GIVEN** un plan cuyo alumno está dado de baja
+- **WHEN** se consulta el detalle
+- **THEN** la API responde `404`
 
 #### Scenario: Plan ajeno
 
