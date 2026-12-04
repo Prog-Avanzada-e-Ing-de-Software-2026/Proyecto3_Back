@@ -19,7 +19,7 @@ import {
   createPasswordResetToken,
   hashPasswordResetToken,
 } from '../services/password-reset-token.js';
-import { formatLifetime } from './password-reset-lifetime.helper.js';
+import { formatLifetime } from '../helpers/password-reset-lifetime.helper.js';
 
 @Injectable()
 export class RequestPasswordResetUseCase {
