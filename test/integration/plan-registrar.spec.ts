@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { EntityManager } from '@mikro-orm/postgresql';
+import { fechaHoyArgentina } from '../../src/common/application/tiempo/fecha-hoy-argentina.js';
 import { Alumno } from '../../src/modules/alumnos/domain/entities/alumno.entity.js';
 import { Rol } from '../../src/modules/auth/domain/entities/rol.entity.js';
 import { Usuario } from '../../src/modules/auth/domain/entities/usuario.entity.js';
@@ -24,6 +25,7 @@ let entorno: EntornoPostgres;
 interface Semilla {
   actorId: number;
   alumnoId: number;
+  alumno2Id: number;
   profesorId: number;
   objetivoId: number;
   movilidadId: number;
@@ -48,7 +50,15 @@ async function seed(): Promise<Semilla> {
     }),
     { createdAt: alta },
   );
-  em.persist([rol, actor, alumnoUsuario]);
+  const alumnoUsuario2 = Object.assign(
+    Usuario.crear({
+      email: 'alumno2@gym.test',
+      passwordHash: 'hash',
+      rol,
+    }),
+    { createdAt: alta },
+  );
+  em.persist([rol, actor, alumnoUsuario, alumnoUsuario2]);
   await em.flush();
 
   const profesor = Object.assign(new Profesor(), {
@@ -68,6 +78,16 @@ async function seed(): Promise<Semilla> {
     fechaIngreso: alta,
     profesorAsignado: profesor,
     usuario: alumnoUsuario,
+    createdAt: alta,
+  });
+  const alumno2 = Object.assign(new Alumno(), {
+    nombre: 'Alumno Dos',
+    fechaNacimiento: '2000-01-01',
+    numeroDocumento: '201',
+    numeroTelefono: '456',
+    fechaIngreso: alta,
+    profesorAsignado: profesor,
+    usuario: alumnoUsuario2,
     createdAt: alta,
   });
   const objetivo = Object.assign(new ObjetivoPlan(), {
@@ -95,6 +115,7 @@ async function seed(): Promise<Semilla> {
   em.persist([
     profesor,
     alumno,
+    alumno2,
     objetivo,
     categoria,
     unidad,
@@ -107,6 +128,7 @@ async function seed(): Promise<Semilla> {
   return {
     actorId: actor.id,
     alumnoId: alumno.id,
+    alumno2Id: alumno2.id,
     profesorId: profesor.id,
     objetivoId: objetivo.id,
     movilidadId: movilidad.id,
@@ -119,8 +141,9 @@ async function construirPlan(
   em: EntityManager,
   semilla: Semilla,
   fechaDesde: string,
+  alumnoId = semilla.alumnoId,
 ): Promise<Plan> {
-  const alumno = await em.findOneOrFail(Alumno, semilla.alumnoId, {
+  const alumno = await em.findOneOrFail(Alumno, alumnoId, {
     populate: ['profesorAsignado'],
   });
   const profesor = await em.findOneOrFail(Profesor, semilla.profesorId);
@@ -153,11 +176,19 @@ async function construirPlan(
 async function registrar(
   semilla: Semilla,
   fechaDesde: string,
+  alumnoId = semilla.alumnoId,
 ): Promise<Plan> {
   const em = entorno.orm.em.fork();
-  const plan = await construirPlan(em, semilla, fechaDesde);
+  const plan = await construirPlan(em, semilla, fechaDesde, alumnoId);
   const repositorio = new MikroOrmPlanRepository(em.getRepository(Plan));
   return await repositorio.registrar(plan);
+}
+
+function sumarDias(fecha: string, dias: number): string {
+  const [anio, mes, dia] = fecha.split('-').map(Number);
+  const resultado = new Date(Date.UTC(anio, mes - 1, dia));
+  resultado.setUTCDate(resultado.getUTCDate() + dias);
+  return resultado.toISOString().slice(0, 10);
 }
 
 beforeAll(async () => {
@@ -201,6 +232,63 @@ describe('registro persistente de planes', () => {
 
     const contiguo = await registrar(semilla, '2026-01-29');
     expect(contiguo.numeroPlan).toBe(2);
+  });
+
+  it('encuentra el plan vigente con extremos inclusivos', async () => {
+    const semilla = await seed();
+    const hoy = fechaHoyArgentina();
+    const repositorio = new MikroOrmPlanRepository(
+      entorno.orm.em.fork().getRepository(Plan),
+    );
+
+    const desdeHoy = await registrar(semilla, hoy);
+    const hastaHoy = await registrar(semilla, sumarDias(hoy, -27), semilla.alumno2Id);
+
+    expect(
+      (await repositorio.findVigenteByAlumno(semilla.alumnoId, hoy))?.id,
+    ).toBe(desdeHoy.id);
+    expect(
+      (await repositorio.findVigenteByAlumno(semilla.alumno2Id, hoy))?.id,
+    ).toBe(hastaHoy.id);
+  });
+
+  it('excluye planes finalizados, futuros, dados de baja y de otro alumno', async () => {
+    const semilla = await seed();
+    const hoy = fechaHoyArgentina();
+    const repositorio = new MikroOrmPlanRepository(
+      entorno.orm.em.fork().getRepository(Plan),
+    );
+
+    const borrado = await registrar(semilla, sumarDias(hoy, -7));
+    await entorno.orm.em
+      .getConnection()
+      .execute(
+        'update plan set deleted_at = ?, deleted_by_id = ? where id = ?',
+        [alta, semilla.actorId, borrado.id],
+      );
+
+    const vigente = await registrar(semilla, sumarDias(hoy, -7));
+    await registrar(semilla, sumarDias(hoy, -60));
+    await registrar(semilla, sumarDias(hoy, 30));
+    await registrar(semilla, sumarDias(hoy, -7), semilla.alumno2Id);
+
+    expect(
+      (await repositorio.findVigenteByAlumno(semilla.alumnoId, hoy))?.id,
+    ).toBe(vigente.id);
+  });
+
+  it('devuelve null cuando el alumno no tiene un plan vigente', async () => {
+    const semilla = await seed();
+    const hoy = fechaHoyArgentina();
+    const repositorio = new MikroOrmPlanRepository(
+      entorno.orm.em.fork().getRepository(Plan),
+    );
+
+    await registrar(semilla, sumarDias(hoy, -60));
+
+    expect(
+      await repositorio.findVigenteByAlumno(semilla.alumnoId, hoy),
+    ).toBeNull();
   });
 
   it('serializa altas concurrentes del mismo alumno: exactamente una gana', async () => {

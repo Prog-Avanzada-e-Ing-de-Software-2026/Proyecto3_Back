@@ -129,7 +129,7 @@ describe('seed catalogo-identidad', () => {
     expect(nombres.every((fila) => fila.descripcion.trim().length > 0)).toBe(
       true,
     );
-    expect(await contar('rol_permiso')).toBe(11);
+    expect(await contar('rol_permiso')).toBe(13);
 
     expect(await permisosDeRol(NOMBRES_ROL.ADMINISTRADOR)).toEqual([
       NOMBRES_PERMISO.PERMISO_CONSULTAR,
@@ -144,9 +144,12 @@ describe('seed catalogo-identidad', () => {
       NOMBRES_PERMISO.ALUMNO_CONSULTAR,
       NOMBRES_PERMISO.EJERCICIO_CONSULTAR,
       NOMBRES_PERMISO.OBJETIVO_PLAN_CONSULTAR,
+      NOMBRES_PERMISO.PLAN_CONSULTAR,
       NOMBRES_PERMISO.PLAN_CREAR,
     ]);
-    expect(await permisosDeRol(NOMBRES_ROL.ALUMNO)).toEqual([]);
+    expect(await permisosDeRol(NOMBRES_ROL.ALUMNO)).toEqual([
+      NOMBRES_PERMISO.PLAN_CONSULTAR,
+    ]);
   });
 
   it('[seeder] una segunda ejecución no agrega ni modifica filas', async () => {
@@ -252,12 +255,13 @@ describe('seed catalogo-identidad', () => {
         NOMBRES_PERMISO.ALUMNO_CONSULTAR,
         NOMBRES_PERMISO.EJERCICIO_CONSULTAR,
         NOMBRES_PERMISO.OBJETIVO_PLAN_CONSULTAR,
+        NOMBRES_PERMISO.PLAN_CONSULTAR,
         NOMBRES_PERMISO.PLAN_CREAR,
       ].sort(),
     );
-    expect(await permisosDeRol(NOMBRES_ROL.ALUMNO)).toEqual([
-      'especial:consultar',
-    ]);
+    expect(await permisosDeRol(NOMBRES_ROL.ALUMNO)).toEqual(
+      ['especial:consultar', NOMBRES_PERMISO.PLAN_CONSULTAR].sort(),
+    );
     expect(await permisosDeRol('Personalizado')).toEqual([
       'especial:consultar',
     ]);
@@ -275,7 +279,7 @@ describe('seed catalogo-identidad', () => {
 
     expect(await contar('permiso')).toBe(43);
     expect(await contar('rol')).toBe(3);
-    expect(await contar('rol_permiso')).toBe(11);
+    expect(await contar('rol_permiso')).toBe(13);
   });
 });
 

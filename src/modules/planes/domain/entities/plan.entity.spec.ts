@@ -278,3 +278,15 @@ describe('Plan.crear', () => {
     });
   });
 });
+
+describe('Plan.situacion', () => {
+  it.each([
+    ['2026-01-04', 'futuro'],
+    ['2026-01-05', 'vigente'],
+    ['2026-01-20', 'vigente'],
+    ['2026-02-01', 'vigente'],
+    ['2026-02-02', 'finalizado'],
+  ])('[RN-08] con hoy %s la situación es %s', (hoy, esperada) => {
+    expect(Plan.crear(crear()).situacion(hoy)).toBe(esperada);
+  });
+});

@@ -100,6 +100,8 @@ function construir(overrides: {
         plan.asignarNumero(1);
         return plan;
       }),
+      findVigenteByAlumno: vi.fn(),
+      findById: vi.fn(),
     } as IPlanRepository);
   const fotoUrl = {
     execute: vi.fn(async (clave: string | null) =>
@@ -138,6 +140,7 @@ describe('CreatePlanUseCase', () => {
     expect(resultado).toMatchObject({
       id: 99,
       numeroPlan: 1,
+      fechaRegistro: expect.any(Date),
       fechaDesde: '2026-01-05',
       fechaHasta: '2026-02-01',
       cantidadSemanas: 4,
