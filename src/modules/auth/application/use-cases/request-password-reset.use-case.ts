@@ -19,6 +19,7 @@ import {
   createPasswordResetToken,
   hashPasswordResetToken,
 } from '../services/password-reset-token.js';
+import { formatLifetime } from './password-reset-lifetime.helper.js';
 
 @Injectable()
 export class RequestPasswordResetUseCase {
@@ -53,11 +54,4 @@ export class RequestPasswordResetUseCase {
       text: `Para restaurar tu contraseña, abre este enlace:\n${link}\n\nEl enlace vence ${formatLifetime(ttlSeconds)} después de su emisión. Si no solicitaste la restauración, puedes ignorar este correo.`,
     });
   }
-}
-
-function formatLifetime(seconds: number): string {
-  if (seconds === 1) return '1 segundo';
-  if (seconds === 60) return '1 minuto';
-  if (seconds % 60 === 0) return `${seconds / 60} minutos`;
-  return `${seconds} segundos`;
 }
