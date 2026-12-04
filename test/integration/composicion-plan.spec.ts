@@ -1,7 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { IsolationLevel } from '@mikro-orm/core';
 import { Rol } from '../../src/modules/auth/domain/entities/rol.entity.js';
-import { Usuario } from '../../src/modules/auth/domain/entities/usuario.entity.js';
 import { Alumno } from '../../src/modules/alumnos/domain/entities/alumno.entity.js';
 import { Profesor } from '../../src/modules/profesores/domain/entities/profesor.entity.js';
 import { CategoriaEjercicio } from '../../src/modules/catalogo/categorias-ejercicio/domain/entities/categoria-ejercicio.entity.js';
@@ -14,6 +13,7 @@ import { EjercicioPlanificado } from '../../src/modules/planes/domain/value-obje
 import {
   cerrarPostgres,
   iniciarPostgres,
+  seedUsuariosDeMigracion,
   vaciarTablas,
 } from '../support/postgres.js';
 import type { EntornoPostgres } from '../support/postgres.js';
@@ -31,17 +31,12 @@ async function seed() {
   const em = entorno.orm.em.fork();
   const rol = Rol.crear({ nombre: 'Administrador' });
   rol.createdAt = alta;
-  const usuarios = ['profesor', 'alumno'].map((nombre) => {
-    const usuario = Usuario.crear({
-      email: `${nombre}@gym.test`,
-      passwordHash: 'hash',
-      rol,
-    });
-    usuario.createdAt = alta;
-    return usuario;
-  });
-  em.persist([rol, ...usuarios]);
-  await em.flush();
+  const usuarios = await seedUsuariosDeMigracion(
+    em,
+    rol,
+    ['profesor', 'alumno'],
+    alta,
+  );
 
   const profesor = Object.assign(new Profesor(), {
     nombre: 'Profesor',

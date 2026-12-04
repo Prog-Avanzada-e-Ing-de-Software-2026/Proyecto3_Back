@@ -207,6 +207,55 @@ Las pruebas de estos componentes usan dobles de las dependencias externas y no
 requieren credenciales ni acceso a Neon. No demuestran una integración real con
 el proveedor.
 
+### Envío de correo
+
+Auth importa `MailModule` para enviar el enlace de restauración. El arranque
+valida estas variables, pero no conecta con SMTP hasta el primer envío.
+Configure el `.env` de cada entorno:
+
+```dotenv
+# SMTP
+SMTP_HOST=
+SMTP_PORT=
+SMTP_SECURE=
+SMTP_USER=
+SMTP_PASSWORD=
+
+# Mail
+MAIL_FROM_EMAIL=
+MAIL_FROM_NAME=
+```
+
+`SMTP_SECURE=true` usa TLS desde el inicio (normalmente puerto 465).
+`SMTP_SECURE=false` exige STARTTLS (normalmente puerto 587); no permite enviar
+en claro. Deben usarse los valores del proveedor y un remitente autorizado.
+Un envío exitoso indica que el servidor SMTP aceptó el mensaje, no que llegó
+al buzón.
+
+### Restauración de contraseña
+
+```dotenv
+# Ejemplo para desarrollo; no hay valor por defecto.
+AUTH_RESTORACION_TTL_SEGUNDOS=1200
+AUTH_RESTORACION_URL_FRONTEND=http://localhost:4200/restaurar-contrasena
+```
+
+La vigencia es un entero positivo en segundos. La URL es la pantalla pública
+del frontend y debe usar HTTPS, salvo en loopback para desarrollo y pruebas.
+El backend agrega `token` al enlace; el frontend debe evitar compartirlo en
+analítica o referencias (`Referrer-Policy: no-referrer`).
+
+1. `POST /api/auth/password-reset/request` con `{ "email": "..." }` devuelve
+   `202` sin confirmar si existe la cuenta ni garantizar el envío.
+2. Abrir el enlace no lo consume. La pantalla envía `{ "token": "...",
+   "newPassword": "..." }` a `POST /api/auth/password-reset/confirm`. Un `204`
+   confirma el cambio; no inicia sesión.
+
+El nuevo plazo solo afecta enlaces emitidos a partir del cambio de
+configuración. El despacho y sus límites son locales a cada instancia; el
+trabajo pendiente no sobrevive un reinicio. En despliegues con varias
+réplicas, aplicar también límites de admisión en el punto de entrada común.
+
 ### Paso 4: Preparar PostgreSQL
 
 La aplicación necesita un servidor **PostgreSQL 18** accesible con las
