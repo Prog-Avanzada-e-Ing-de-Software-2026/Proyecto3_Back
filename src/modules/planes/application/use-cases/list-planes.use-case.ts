@@ -41,7 +41,7 @@ export class ListPlanesUseCase {
       this.validator.asegurarPuedeConsultar(actor, alumno);
     }
 
-    const { items, total } = await this.planes.listar({
+    const { items, total, cantidades } = await this.planes.listar({
       actor,
       page,
       limit,
@@ -50,7 +50,15 @@ export class ListPlanesUseCase {
     const hoy = fechaHoyArgentina();
 
     return toPage(
-      items.map((plan) => toPlanListado(plan, hoy)),
+      items.map((plan) => {
+        const cantidad = cantidades.get(plan.id) ?? { semanas: 0, dias: 0 };
+        return toPlanListado(
+          plan,
+          hoy,
+          cantidad.semanas,
+          cantidad.dias,
+        );
+      }),
       total,
       { page, limit },
     );

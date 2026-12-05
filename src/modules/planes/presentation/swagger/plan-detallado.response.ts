@@ -1,12 +1,12 @@
 import { ApiProperty } from '@nestjs/swagger';
 import type {
-  DiaDelPlanVigenteResult,
-  EjercicioDelPlanVigenteResult,
-  PlanVigenteResult,
+  DiaDelPlanDetalladoResult,
+  EjercicioDelPlanDetalladoResult,
+  PlanDetalladoResult,
   PrescripcionSemanalVigenteResult,
-} from '../../application/results/plan-vigente.result.js';
+} from '../../application/results/plan-detallado.result.js';
 
-class EjercicioDelPlanVigenteResponse implements EjercicioDelPlanVigenteResult {
+class EjercicioDelPlanDetalladoResponse implements EjercicioDelPlanDetalladoResult {
   @ApiProperty()
   ejercicioId!: number;
 
@@ -24,15 +24,15 @@ class EjercicioDelPlanVigenteResponse implements EjercicioDelPlanVigenteResult {
   foto!: string | null;
 }
 
-class DiaDelPlanVigenteResponse implements DiaDelPlanVigenteResult {
+class DiaDelPlanDetalladoResponse implements DiaDelPlanDetalladoResult {
   @ApiProperty()
   orden!: number;
 
-  @ApiProperty({ type: [EjercicioDelPlanVigenteResponse] })
-  ejercicios!: EjercicioDelPlanVigenteResponse[];
+  @ApiProperty({ type: [EjercicioDelPlanDetalladoResponse] })
+  ejercicios!: EjercicioDelPlanDetalladoResponse[];
 }
 
-class PrescripcionSemanalVigenteResponse
+class PrescripcionSemanalDetalladaResponse
   implements PrescripcionSemanalVigenteResult
 {
   @ApiProperty()
@@ -67,7 +67,7 @@ class ObjetivoResumenResponse {
   nombre!: string;
 }
 
-export class PlanVigenteResponse implements PlanVigenteResult {
+export class PlanDetalladoResponse implements PlanDetalladoResult {
   @ApiProperty()
   id!: number;
 
@@ -95,15 +95,15 @@ export class PlanVigenteResponse implements PlanVigenteResult {
   @ApiProperty({ type: ObjetivoResumenResponse })
   objetivo!: ObjetivoResumenResponse;
 
-  @ApiProperty({ type: [EjercicioDelPlanVigenteResponse] })
-  movilidad!: EjercicioDelPlanVigenteResponse[];
+  @ApiProperty({ type: [EjercicioDelPlanDetalladoResponse] })
+  movilidad!: EjercicioDelPlanDetalladoResponse[];
 
-  @ApiProperty({ type: [EjercicioDelPlanVigenteResponse] })
-  core!: EjercicioDelPlanVigenteResponse[];
+  @ApiProperty({ type: [EjercicioDelPlanDetalladoResponse] })
+  core!: EjercicioDelPlanDetalladoResponse[];
 
-  @ApiProperty({ type: [DiaDelPlanVigenteResponse] })
-  dias!: DiaDelPlanVigenteResponse[];
+  @ApiProperty({ type: [DiaDelPlanDetalladoResponse] })
+  dias!: DiaDelPlanDetalladoResponse[];
 
-  @ApiProperty({ type: [PrescripcionSemanalVigenteResponse] })
-  prescripcionesSemanales!: PrescripcionSemanalVigenteResponse[];
+  @ApiProperty({ type: [PrescripcionSemanalDetalladaResponse] })
+  prescripcionesSemanales!: PrescripcionSemanalDetalladaResponse[];
 }

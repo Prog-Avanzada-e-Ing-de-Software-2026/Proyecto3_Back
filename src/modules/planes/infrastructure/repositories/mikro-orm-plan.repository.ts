@@ -11,6 +11,7 @@ import type {
   PlanesListados,
 } from '../../domain/interfaces/list-planes.query.interface.js';
 import type { IPlanRepository } from '../../domain/interfaces/plan.repository.interface.js';
+import { PlanQueryHelper } from '../queries/plan-query.helper.js';
 
 /**
  * Namespace del lock de aplicación que serializa las altas de un mismo alumno.
@@ -116,18 +117,14 @@ export class MikroOrmPlanRepository implements IPlanRepository {
 
     const [filas, total] = await qb.getResultAndCount();
     const ids = filas.map((fila) => fila.id);
-    if (ids.length === 0) return { items: [], total };
+    if (ids.length === 0) {
+      return { items: [], total, cantidades: new Map() };
+    }
 
     const planes = (await this.repositorio.find(
       { id: { $in: ids } },
       {
-        populate: [
-          'alumno',
-          'profesor',
-          'objetivo',
-          'prescripcionesSemanales',
-          'diasPlan',
-        ],
+        populate: PlanQueryHelper.populateBasico(),
       },
     )) as Plan[];
     const porId = new Map(planes.map((plan) => [plan.id, plan]));
@@ -135,7 +132,24 @@ export class MikroOrmPlanRepository implements IPlanRepository {
       .map((id) => porId.get(id))
       .filter((plan): plan is Plan => plan !== undefined);
 
-    return { items, total };
+    const filasCantidades = await this.repositorio
+      .getEntityManager()
+      .getConnection()
+      .execute<{ plan_id: number; semanas: string; dias: string }[]>(
+        `select p.id as plan_id,
+           (select count(*) from prescripcion_semanal ps where ps.plan_id = p.id)::text as semanas,
+           (select count(*) from dia_del_plan d where d.plan_id = p.id)::text as dias
+         from plan p where p.id in (${ids.map(() => '?').join(',')})`,
+        ids,
+      );
+    const cantidades = new Map(
+      filasCantidades.map((fila) => [
+        fila.plan_id,
+        { semanas: Number(fila.semanas), dias: Number(fila.dias) },
+      ]),
+    );
+
+    return { items, total, cantidades };
   }
 
   findVigenteByAlumno(alumnoId: number, hoy: string): Promise<Plan | null> {
@@ -146,31 +160,14 @@ export class MikroOrmPlanRepository implements IPlanRepository {
         fechaHasta: { $gte: hoy },
       },
       {
-        populate: [
-          'alumno',
-          'profesor',
-          'objetivo',
-          'movilidad.ejercicio',
-          'core.ejercicio',
-          'diasPlan.ejercicios.ejercicio',
-          'prescripcionesSemanales',
-        ],
+        populate: PlanQueryHelper.populateDetalle(),
       },
     );
   }
 
   findById(planId: number): Promise<Plan | null> {
     return this.repositorio.findOne(planId, {
-      populate: [
-        'alumno',
-        'alumno.profesorAsignado',
-        'profesor',
-        'objetivo',
-        'movilidad.ejercicio',
-        'core.ejercicio',
-        'diasPlan.ejercicios.ejercicio',
-        'prescripcionesSemanales',
-      ],
+      populate: PlanQueryHelper.populateDetalle(),
     });
   }
 }

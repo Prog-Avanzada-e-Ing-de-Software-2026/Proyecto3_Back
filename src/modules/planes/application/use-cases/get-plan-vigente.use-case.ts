@@ -7,8 +7,9 @@ import { FindAlumnoByIdIncluyendoBajaUseCase } from '../../../alumnos/applicatio
 import type { IPlanRepository } from '../../domain/interfaces/plan.repository.interface.js';
 import { ConsultaPlanesValidator } from '../../domain/services/consulta-planes.validator.js';
 import { PLAN_REPOSITORY } from '../../planes.repository-tokens.js';
-import { toPlanVigente } from '../mappers/plan-vigente.mapper.js';
-import type { PlanVigenteResult } from '../results/plan-vigente.result.js';
+import { resolverFotosDelPlan } from '../mappers/plan-fotos.js';
+import { toPlanDetallado } from '../mappers/plan-detallado.mapper.js';
+import type { PlanDetalladoResult } from '../results/plan-detallado.result.js';
 
 /**
  * Consulta el plan que abarca la fecha actual para el alumno titular o su
@@ -29,7 +30,7 @@ export class GetPlanVigenteUseCase {
   async execute(
     alumnoId: number,
     usuarioId: number,
-  ): Promise<PlanVigenteResult> {
+  ): Promise<PlanDetalladoResult> {
     const actor = await this.resolveActor.resolve(usuarioId);
 
     const alumno = await this.findAlumno.execute(alumnoId);
@@ -55,6 +56,7 @@ export class GetPlanVigenteUseCase {
       );
     }
 
-    return await toPlanVigente(plan, this.fotoUrl);
+    const fotos = await resolverFotosDelPlan(plan, this.fotoUrl);
+    return await toPlanDetallado(plan, fotos);
   }
 }

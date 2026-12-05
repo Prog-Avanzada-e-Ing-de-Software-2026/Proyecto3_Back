@@ -365,16 +365,15 @@ describe('POST /api/planes', () => {
       fechaRegistro: expect.any(String),
       fechaDesde: '2026-01-05',
       fechaHasta: '2026-02-01',
-      cantidadSemanas: 4,
       comentario: 'plan base',
       alumno: { id: semilla.alumnoId, nombre: 'Alumno Uno' },
-      profesor: { id: expect.any(Number), nombre: 'Profesor 100' },
+      profesorId: expect.any(Number),
       objetivo: { id: semilla.objetivoId, nombre: 'Fuerza' },
     });
     expect(Number.isNaN(Date.parse(respuesta.body.fechaRegistro))).toBe(false);
     expect(respuesta.body.id).toEqual(expect.any(Number));
     expect(respuesta.body.movilidad[0]).toMatchObject({
-      id: semilla.movilidad[0],
+      ejercicioId: semilla.movilidad[0],
       foto: 'http://almacenamiento/movilidad-clave',
     });
   });

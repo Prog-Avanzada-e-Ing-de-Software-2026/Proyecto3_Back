@@ -16,8 +16,7 @@ import { RequierePermiso } from '../../../common/presentation/auth/requiere-perm
 import { ApiSolicitudInvalida } from '../../../common/presentation/swagger/solicitud-invalida.decorator.js';
 import { NOMBRES_PERMISO } from '../../auth/domain/catalogos.js';
 import type { PlanListadoResult } from '../application/results/plan-listado.result.js';
-import type { PlanRegistradoResult } from '../application/results/plan-registrado.result.js';
-import type { PlanVigenteResult } from '../application/results/plan-vigente.result.js';
+import type { PlanDetalladoResult } from '../application/results/plan-detallado.result.js';
 import { CreatePlanUseCase } from '../application/use-cases/create-plan.use-case.js';
 import { GetPlanDetalleUseCase } from '../application/use-cases/get-plan-detalle.use-case.js';
 import { GetPlanVigenteUseCase } from '../application/use-cases/get-plan-vigente.use-case.js';
@@ -27,8 +26,7 @@ import { ListPlanesDto } from './dto/list-planes.dto.js';
 import { PlanParamsDto } from './dto/plan-params.dto.js';
 import { PlanVigenteParamsDto } from './dto/plan-vigente-params.dto.js';
 import { PagePlanesListadosResponse } from './swagger/plan-listado.response.js';
-import { PlanRegistradoResponse } from './swagger/plan-registrado.response.js';
-import { PlanVigenteResponse } from './swagger/plan-vigente.response.js';
+import { PlanDetalladoResponse } from './swagger/plan-detallado.response.js';
 
 @ApiTags('planes')
 @ApiCookieAuth('access')
@@ -46,7 +44,7 @@ export class PlanesController {
   @ApiOperation({
     summary: 'Registra un plan de entrenamiento para un alumno asignado',
   })
-  @ApiCreatedResponse({ type: PlanRegistradoResponse })
+  @ApiCreatedResponse({ type: PlanDetalladoResponse })
   @ApiSolicitudInvalida()
   @ApiUnauthorizedResponse({ description: 'La sesión no es válida.' })
   @ApiForbiddenResponse({
@@ -60,7 +58,7 @@ export class PlanesController {
   async create(
     @Body() dto: CreatePlanDto,
     @ActorActual() actorId: number,
-  ): Promise<PlanRegistradoResult> {
+  ): Promise<PlanDetalladoResult> {
     return await this.createPlan.execute(dto, actorId);
   }
 
@@ -91,7 +89,7 @@ export class PlanesController {
   @ApiOperation({
     summary: 'Consulta el plan vigente de un alumno propio o asignado',
   })
-  @ApiOkResponse({ type: PlanVigenteResponse })
+  @ApiOkResponse({ type: PlanDetalladoResponse })
   @ApiSolicitudInvalida()
   @ApiUnauthorizedResponse({ description: 'La sesión no es válida.' })
   @ApiForbiddenResponse({
@@ -105,7 +103,7 @@ export class PlanesController {
   async vigente(
     @Param() { alumnoId }: PlanVigenteParamsDto,
     @ActorActual() actorId: number,
-  ): Promise<PlanVigenteResult> {
+  ): Promise<PlanDetalladoResult> {
     return await this.getPlanVigente.execute(alumnoId, actorId);
   }
 
@@ -114,7 +112,7 @@ export class PlanesController {
   @ApiOperation({
     summary: 'Consulta un plan por identificador, propio o de un alumno asignado',
   })
-  @ApiOkResponse({ type: PlanVigenteResponse })
+  @ApiOkResponse({ type: PlanDetalladoResponse })
   @ApiSolicitudInvalida()
   @ApiUnauthorizedResponse({ description: 'La sesión no es válida.' })
   @ApiForbiddenResponse({
@@ -126,7 +124,7 @@ export class PlanesController {
   async detalle(
     @Param() { planId }: PlanParamsDto,
     @ActorActual() actorId: number,
-  ): Promise<PlanVigenteResult> {
+  ): Promise<PlanDetalladoResult> {
     return await this.getPlanDetalle.execute(planId, actorId);
   }
 }

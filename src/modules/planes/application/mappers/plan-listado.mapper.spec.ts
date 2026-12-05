@@ -20,7 +20,7 @@ function plan(overrides: Partial<Plan> = {}): Plan {
 
 describe('toPlanListado', () => {
   it('proyecta la fila completa con el autor, las semanas y los días', () => {
-    expect(toPlanListado(plan(), '2026-01-20')).toEqual({
+    expect(toPlanListado(plan(), '2026-01-20', 4, 3)).toEqual({
       id: 5,
       numeroPlan: 2,
       objetivo: { id: 30, nombre: 'Fuerza' },

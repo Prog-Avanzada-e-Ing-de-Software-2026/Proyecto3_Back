@@ -1,13 +1,13 @@
-export interface EjercicioDelPlanVigenteResult {
+export interface EjercicioDelPlanDetalladoResult {
   ejercicioId: number;
   nombre: string;
   orden: number;
   foto: string | null;
 }
 
-export interface DiaDelPlanVigenteResult {
+export interface DiaDelPlanDetalladoResult {
   orden: number;
-  ejercicios: EjercicioDelPlanVigenteResult[];
+  ejercicios: EjercicioDelPlanDetalladoResult[];
 }
 
 export interface PrescripcionSemanalVigenteResult {
@@ -18,7 +18,7 @@ export interface PrescripcionSemanalVigenteResult {
   segundosDeDescanso: number | null;
 }
 
-export interface PlanVigenteResult {
+export interface PlanDetalladoResult {
   id: number;
   numeroPlan: number;
   fechaDesde: string;
@@ -28,8 +28,8 @@ export interface PlanVigenteResult {
   alumno: { id: number; nombre: string };
   profesorId: number;
   objetivo: { id: number; nombre: string };
-  movilidad: EjercicioDelPlanVigenteResult[];
-  core: EjercicioDelPlanVigenteResult[];
-  dias: DiaDelPlanVigenteResult[];
+  movilidad: EjercicioDelPlanDetalladoResult[];
+  core: EjercicioDelPlanDetalladoResult[];
+  dias: DiaDelPlanDetalladoResult[];
   prescripcionesSemanales: PrescripcionSemanalVigenteResult[];
 }

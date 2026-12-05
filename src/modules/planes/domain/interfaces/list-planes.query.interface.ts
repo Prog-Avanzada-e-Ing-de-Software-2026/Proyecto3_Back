@@ -8,7 +8,13 @@ export interface ListPlanesQuery {
   readonly alumnoId?: number;
 }
 
+export interface PlanCantidades {
+  semanas: number;
+  dias: number;
+}
+
 export interface PlanesListados {
   items: Plan[];
   total: number;
+  cantidades: Map<number, PlanCantidades>;
 }

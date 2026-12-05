@@ -40,7 +40,13 @@ function construir(
   alumnoEncontrado: Alumno | null = null,
 ) {
   const resolve = vi.fn().mockResolvedValue(actor);
-  const listar = vi.fn().mockResolvedValue({ items, total });
+  const listar = vi.fn().mockResolvedValue({
+    items,
+    total,
+    cantidades: new Map(
+      items.map((item) => [item.id, { semanas: 4, dias: 3 }]),
+    ),
+  });
   const findAlumnoExecute = vi.fn().mockResolvedValue(alumnoEncontrado);
   const findAlumno = {
     execute: findAlumnoExecute,

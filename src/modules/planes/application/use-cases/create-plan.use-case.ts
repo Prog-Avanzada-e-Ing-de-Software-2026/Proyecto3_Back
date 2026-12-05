@@ -9,8 +9,9 @@ import type { CreatePlanDto } from '../../presentation/dto/create-plan.dto.js';
 import { PlanFactory } from '../../domain/factories/plan.factory.js';
 import type { IPlanRepository } from '../../domain/interfaces/plan.repository.interface.js';
 import { PLAN_REPOSITORY } from '../../planes.repository-tokens.js';
-import { toPlanRegistrado } from '../mappers/plan-registrado.mapper.js';
-import type { PlanRegistradoResult } from '../results/plan-registrado.result.js';
+import { resolverFotosDelPlan } from '../mappers/plan-fotos.js';
+import { toPlanDetallado } from '../mappers/plan-detallado.mapper.js';
+import type { PlanDetalladoResult } from '../results/plan-detallado.result.js';
 
 /**
  * Registra un plan para un alumno activo asignado al profesor autenticado.
@@ -33,7 +34,7 @@ export class CreatePlanUseCase {
   async execute(
     dto: CreatePlanDto,
     actorId: number,
-  ): Promise<PlanRegistradoResult> {
+  ): Promise<PlanDetalladoResult> {
     const profesor = await this.profesorActivo.execute(actorId);
     if (profesor === null) {
       throw new ErrorSemantico(
@@ -125,6 +126,7 @@ export class CreatePlanUseCase {
 
     const registrado = await this.planes.registrar(plan);
 
-    return await toPlanRegistrado(registrado, this.fotoUrl);
+    const fotos = await resolverFotosDelPlan(registrado, this.fotoUrl);
+    return await toPlanDetallado(registrado, fotos);
   }
 }
