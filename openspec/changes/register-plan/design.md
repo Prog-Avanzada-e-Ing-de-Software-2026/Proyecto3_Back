@@ -61,6 +61,8 @@ Alternativa descartada: validar en el DTO o en el caso de uso. Duplicaría regla
 
 Las restricciones de D4 son la garantía de última instancia: si una ejecución las viola, la transacción falla y el error se traduce a `409`.
 
+La regla de solapamiento inclusivo también se expresa en el dominio con `Plan.abarcaRangoDeFechas(fechaDesde, fechaHasta)` y pruebas de extremos. La garantía atómica sigue siendo la exclusión de PostgreSQL dentro de `registrar`, sin una lectura previa no atómica.
+
 Alternativas descartadas:
 
 - Verificar en el caso de uso antes de escribir: es una carrera entre dos peticiones.
@@ -98,11 +100,11 @@ En `CreatePlanUseCase`, en este orden:
 
 La copia es un flujo del cliente sobre la lectura de plan de HU 3: el profesor consulta un plan visible, el front precarga el formulario, el profesor ajusta y envía `POST /api/planes`. Este cambio no expone endpoint ni lógica de copia en el servidor.
 
-Consecuencia: RN-13 exige que el origen sea un plan que el mismo profesor creó. En una copia asistida por el cliente el servidor no puede verificarlo, porque solo recibe el alta nueva. El cliente debe ofrecer como origen únicamente planes cuyo autor sea el profesor autenticado. Copiar un plan que no sea el vigente requiere la lectura de historial de HU 4 o HU 5.
+Consecuencia: RN-13 exige que el origen sea un plan que el mismo profesor creó. En una copia asistida por el cliente el servidor no puede verificarlo, porque solo recibe el alta nueva. Por eso se deja asentado que **RN-13 no queda garantizada por el backend en la copia**: la garantía vive en el cliente, cuyo origen de copia es el listado general filtrado por autor (RN-13). El servidor acepta altas manuales con cualquier contenido válido. Copiar un plan que no sea el vigente requiere la lectura de historial de HU 4 o HU 5.
 
 ### D8. Fotos de ejercicios
 
-`CreatePlanUseCase` firma la foto de cada ejercicio de la respuesta con `ResolveFotoUrl`, el colaborador común que ya usan `Ejercicios` y `Entrenamientos`. Un ejercicio sin foto devuelve `null`.
+`CreatePlanUseCase` resuelve una sola vez la URL vigente de cada ejercicio con `ResolveFotoUrl` (`resolverFotosDelPlan`), el colaborador común que ya usan `Ejercicios` y `Entrenamientos`, y le pasa el mapa al mapper. El mapper no depende del almacenamiento. Un ejercicio sin foto devuelve `null`.
 
 ### D9. Autorización y seed
 

@@ -138,6 +138,15 @@ export class Plan {
     return 'finalizado';
   }
 
+  /**
+   * Indica si el período del plan se solapa con el rango dado, con extremos
+   * inclusivos (RN-09). La garantía atómica del alta sigue en el puerto
+   * `registrar`; este método expresa la misma regla en el dominio.
+   */
+  abarcaRangoDeFechas(fechaDesde: string, fechaHasta: string): boolean {
+    return this.fechaDesde <= fechaHasta && fechaDesde <= this.fechaHasta;
+  }
+
   /** Completa el número que asigna la operación de puerto según el historial. */
   asignarNumero(numero: number): void {
     if (!Number.isInteger(numero) || numero < 1) {

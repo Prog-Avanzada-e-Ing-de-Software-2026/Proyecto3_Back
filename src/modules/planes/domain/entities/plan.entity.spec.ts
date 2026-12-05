@@ -165,10 +165,7 @@ describe('PlanFactory.crear', () => {
   it('[RN-05] permite el mismo ejercicio en días distintos', () => {
     const plan = PlanFactory.crear(
       crear({
-        dias: [
-          { fuerza: [ejercicio(3)] },
-          { fuerza: [ejercicio(3)] },
-        ],
+        dias: [{ fuerza: [ejercicio(3)] }, { fuerza: [ejercicio(3)] }],
       }),
     );
 
@@ -211,9 +208,24 @@ describe('PlanFactory.crear', () => {
         PlanFactory.crear(
           crear({
             prescripcionesSemanales: [
-              { series: 3, cantidadObjetivo: 10, rir: 2, segundosDeDescanso: 90 },
-              { series: 3, cantidadObjetivo: 10, rir: 2, segundosDeDescanso: 90 },
-              { series: 3, cantidadObjetivo: 10, rir: 2, segundosDeDescanso: 90 },
+              {
+                series: 3,
+                cantidadObjetivo: 10,
+                rir: 2,
+                segundosDeDescanso: 90,
+              },
+              {
+                series: 3,
+                cantidadObjetivo: 10,
+                rir: 2,
+                segundosDeDescanso: 90,
+              },
+              {
+                series: 3,
+                cantidadObjetivo: 10,
+                rir: 2,
+                segundosDeDescanso: 90,
+              },
             ],
           }),
         ),
@@ -227,37 +239,55 @@ describe('PlanFactory.crear', () => {
     { campo: 'rir', valor: -1 },
     { campo: 'segundosDeDescanso', valor: -1 },
     { campo: 'series', valor: 1.5 },
-  ])('[RN-07] rechaza una prescripción con $campo inválido', ({ campo, valor }) => {
-    const prescripcion = {
-      series: 3,
-      cantidadObjetivo: 10,
-      rir: 2,
-      segundosDeDescanso: 90,
-      [campo]: valor,
-    };
+  ])(
+    '[RN-07] rechaza una prescripción con $campo inválido',
+    ({ campo, valor }) => {
+      const prescripcion = {
+        series: 3,
+        cantidadObjetivo: 10,
+        rir: 2,
+        segundosDeDescanso: 90,
+        [campo]: valor,
+      };
 
-    expect(
-      codigo(() =>
-        PlanFactory.crear(
-          crear({
-            prescripcionesSemanales: [
-              prescripcion,
-              { series: 3, cantidadObjetivo: 10, rir: 2, segundosDeDescanso: 90 },
-              { series: 3, cantidadObjetivo: 10, rir: 2, segundosDeDescanso: 90 },
-              { series: 3, cantidadObjetivo: 10, rir: 2, segundosDeDescanso: 90 },
-            ],
-          }),
+      expect(
+        codigo(() =>
+          PlanFactory.crear(
+            crear({
+              prescripcionesSemanales: [
+                prescripcion,
+                {
+                  series: 3,
+                  cantidadObjetivo: 10,
+                  rir: 2,
+                  segundosDeDescanso: 90,
+                },
+                {
+                  series: 3,
+                  cantidadObjetivo: 10,
+                  rir: 2,
+                  segundosDeDescanso: 90,
+                },
+                {
+                  series: 3,
+                  cantidadObjetivo: 10,
+                  rir: 2,
+                  segundosDeDescanso: 90,
+                },
+              ],
+            }),
+          ),
         ),
-      ),
-    ).toBe('PRESCRIPCION_INVALIDA');
-  });
+      ).toBe('PRESCRIPCION_INVALIDA');
+    },
+  );
 
   it('[RN-06] asigna la progresión al plan y numera las semanas por posición', () => {
     const plan = PlanFactory.crear(crear());
 
-    expect(plan.prescripcionesSemanales.getItems().map((p) => p.nroSemana)).toEqual(
-      [1, 2, 3, 4],
-    );
+    expect(
+      plan.prescripcionesSemanales.getItems().map((p) => p.nroSemana),
+    ).toEqual([1, 2, 3, 4]);
   });
 
   it('normaliza el comentario y completa la auditoría de los hijos', () => {
@@ -288,5 +318,26 @@ describe('Plan.situacion', () => {
     ['2026-02-02', 'finalizado'],
   ])('[RN-08] con hoy %s la situación es %s', (hoy, esperada) => {
     expect(PlanFactory.crear(crear()).situacion(hoy)).toBe(esperada);
+  });
+});
+
+describe('Plan.abarcaRangoDeFechas', () => {
+  // El plan de `crear()` va del 2026-01-05 al 2026-02-01 (4 semanas).
+  const plan = () => PlanFactory.crear(crear());
+
+  it('[RN-09] detecta el solapamiento con extremos inclusivos', () => {
+    const sujeto = plan();
+
+    expect(sujeto.abarcaRangoDeFechas('2026-02-01', '2026-02-10')).toBe(true);
+    expect(sujeto.abarcaRangoDeFechas('2025-12-20', '2026-01-05')).toBe(true);
+    expect(sujeto.abarcaRangoDeFechas('2026-01-10', '2026-01-20')).toBe(true);
+    expect(sujeto.abarcaRangoDeFechas('2025-12-01', '2026-03-01')).toBe(true);
+  });
+
+  it('[RN-09] no marca solapamiento cuando el rango queda afuera', () => {
+    const sujeto = plan();
+
+    expect(sujeto.abarcaRangoDeFechas('2025-12-01', '2026-01-04')).toBe(false);
+    expect(sujeto.abarcaRangoDeFechas('2026-02-02', '2026-02-10')).toBe(false);
   });
 });
