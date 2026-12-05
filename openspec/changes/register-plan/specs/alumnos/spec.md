@@ -8,7 +8,7 @@ Permitir que un profesor encuentre y seleccione, entre sus alumnos activos asign
 
 ### Requirement: Listar los alumnos activos asignados al profesor
 
-El sistema SHALL exponer `GET /api/alumnos/asignados`, que devuelve únicamente los alumnos activos cuyo profesor asignado es el profesor autenticado. La respuesta SHALL incluir identificador y nombre de cada alumno y MUST NOT incluir alumnos de otro profesor ni alumnos dados de baja (HU 1, RN-10, RN-26 y RN-35).
+El sistema SHALL exponer `GET /api/alumnos/asignados`, que devuelve los alumnos cuyo profesor asignado es el profesor autenticado. Por defecto SHALL incluir solo los activos y no dados de baja; con `incluirInactivos=true` SHALL incluir también los inactivos y dados de baja. La respuesta SHALL incluir identificador, nombre y `activo` de cada alumno y MUST NOT incluir alumnos de otro profesor (HU 1, RN-10, RN-26 y RN-35).
 
 #### Scenario: Alumno de otro profesor
 
@@ -19,8 +19,14 @@ El sistema SHALL exponer `GET /api/alumnos/asignados`, que devuelve únicamente 
 #### Scenario: Alumno dado de baja
 
 - **GIVEN** un alumno dado de baja que conserva el profesor asignado
-- **WHEN** el profesor consulta sus alumnos asignados
+- **WHEN** el profesor consulta sus alumnos asignados sin `incluirInactivos`
 - **THEN** el alumno dado de baja no aparece en los resultados
+
+#### Scenario: Incluir alumnos inactivos
+
+- **GIVEN** un alumno inactivo o dado de baja que conserva el profesor asignado
+- **WHEN** el profesor consulta sus alumnos asignados con `incluirInactivos=true`
+- **THEN** el alumno aparece en los resultados con `activo: false`
 
 #### Scenario: Usuario sin perfil de profesor
 

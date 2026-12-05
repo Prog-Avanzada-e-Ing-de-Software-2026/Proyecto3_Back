@@ -22,11 +22,12 @@ El sistema SHALL exponer `GET /api/planes/vigente/:alumnoId`, que devuelve el pl
 - **WHEN** se consulta su plan vigente
 - **THEN** la API responde `404` e informa que no hay plan vigente
 
-#### Scenario: Alumno objetivo dado de baja
+#### Scenario: Profesor consulta un alumno dado de baja
 
-- **GIVEN** un alumno dado de baja
-- **WHEN** se consulta su plan vigente
-- **THEN** la API responde `404` sin revelar si tiene un plan
+- **GIVEN** un profesor asignado a un alumno dado de baja
+- **WHEN** consulta el plan vigente de ese alumno
+- **THEN** la API responde `200` si tiene un plan vigente o `404` si no lo tiene
+- **AND** el alumno inactivo no puede acceder a la aplicación
 
 #### Scenario: No devolver planes finalizados ni futuros
 
@@ -42,7 +43,7 @@ El sistema SHALL exponer `GET /api/planes/vigente/:alumnoId`, que devuelve el pl
 
 ### Requirement: Autorizar la consulta del plan
 
-La operación SHALL exigir una sesión válida y el permiso `plan:consultar`. El `Alumno` activo SHALL consultar solo su propio plan, incluso si no tiene profesor asignado. El `Profesor` activo SHALL consultar solo el plan de un alumno activo que tenga asignado. Una sesión ausente o inválida MUST responder `401`; la falta de permiso, un perfil inactivo, un alumno ajeno o un profesor no asignado MUST responder `403` (HU 3, RN-28, RN-34 y RN-35).
+La operación SHALL exigir una sesión válida y el permiso `plan:consultar`. El `Alumno` activo SHALL consultar solo su propio plan, incluso si no tiene profesor asignado. El `Profesor` activo SHALL consultar solo el plan de un alumno que tenga asignado, aunque el alumno esté inactivo o dado de baja. Una sesión ausente o inválida MUST responder `401`; la falta de permiso, un perfil inactivo, un alumno ajeno o un profesor no asignado MUST responder `403` (HU 3, RN-28, RN-34 y RN-35).
 
 #### Scenario: Alumno consulta su propio plan
 
