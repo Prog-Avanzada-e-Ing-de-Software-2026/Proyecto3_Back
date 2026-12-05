@@ -5,5 +5,6 @@ export function toAlumnoAsignado(alumno: Alumno): AlumnoAsignadoResult {
   return {
     id: alumno.id,
     nombre: alumno.nombre,
+    activo: alumno.estaActivo(),
   };
 }

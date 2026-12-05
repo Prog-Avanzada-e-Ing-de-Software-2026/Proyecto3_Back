@@ -8,6 +8,7 @@ import type { Alumno } from '../../domain/entities/alumno.entity.js';
 export interface BuscarAlumnosAsignadosQuery {
   readonly profesorId: number;
   readonly nombre?: string;
+  readonly incluirInactivos: boolean;
   readonly page: number;
   readonly limit: number;
 }

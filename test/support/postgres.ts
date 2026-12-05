@@ -1,4 +1,5 @@
 import { defineConfig, MikroORM } from '@mikro-orm/postgresql';
+import type { EntityManager } from '@mikro-orm/postgresql';
 import { ReflectMetadataProvider } from '@mikro-orm/decorators/legacy';
 import { Migrator } from '@mikro-orm/migrations';
 import { PostgreSqlContainer } from '@testcontainers/postgresql';
@@ -51,7 +52,10 @@ export interface EntornoPostgres {
 /** Configuración de MikroORM contra el contenedor; la comparten las suites de integración. */
 export function configuracionOrm(
   container: StartedPostgreSqlContainer,
-  opciones: { logger?: (mensaje: string) => void; allowGlobalContext?: boolean } = {},
+  opciones: {
+    logger?: (mensaje: string) => void;
+    allowGlobalContext?: boolean;
+  } = {},
 ) {
   return defineConfig({
     host: container.getHost(),
@@ -64,7 +68,10 @@ export function configuracionOrm(
     metadataProvider: ReflectMetadataProvider,
     ...(opciones.logger === undefined
       ? {}
-      : { debug: true, logger: (mensaje: string) => opciones.logger?.(mensaje) }),
+      : {
+          debug: true,
+          logger: (mensaje: string) => opciones.logger?.(mensaje),
+        }),
     filters: {
       bajaLogica: {
         cond: { deletedAt: null },
@@ -94,6 +101,28 @@ export async function iniciarPostgres(): Promise<EntornoPostgres> {
 export async function cerrarPostgres(entorno: EntornoPostgres): Promise<void> {
   await entorno.orm.close(true);
   await entorno.container.stop();
+}
+
+/** Siembra las referencias de identidad sobre el esquema fijado por la prueba de migración. */
+export async function seedUsuariosDeMigracion(
+  em: EntityManager,
+  rol: Rol,
+  nombres: string[],
+  alta: Date,
+): Promise<Usuario[]> {
+  em.persist(rol);
+  await em.flush();
+  const usuarios: Usuario[] = [];
+  for (const nombre of nombres) {
+    const [row] = await em
+      .getConnection()
+      .execute<{ id: number }[]>(
+        'insert into usuario (email, password_hash, rol_id, created_at) values (?, ?, ?, ?) returning id',
+        [`${nombre}@gym.test`, 'hash', rol.id, alta],
+      );
+    usuarios.push(em.getReference(Usuario, row.id));
+  }
+  return usuarios;
 }
 
 /** Deja las tablas del cambio vacías sin depender del orden de claves foráneas. */

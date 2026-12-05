@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { Rol } from '../../src/modules/auth/domain/entities/rol.entity.js';
-import { Usuario } from '../../src/modules/auth/domain/entities/usuario.entity.js';
 import { Alumno } from '../../src/modules/alumnos/domain/entities/alumno.entity.js';
 import { Profesor } from '../../src/modules/profesores/domain/entities/profesor.entity.js';
 import { ObjetivoPlan } from '../../src/modules/catalogo/objetivos-plan/domain/entities/objetivo-plan.entity.js';
@@ -14,6 +13,7 @@ import { Serie } from '../../src/modules/entrenamientos/domain/value-objects/ser
 import {
   cerrarPostgres,
   iniciarPostgres,
+  seedUsuariosDeMigracion,
   vaciarTablas,
 } from '../support/postgres.js';
 import type { EntornoPostgres } from '../support/postgres.js';
@@ -27,17 +27,12 @@ async function seed() {
   const em = entorno.orm.em.fork();
   const rol = Rol.crear({ nombre: 'Alumno' });
   rol.createdAt = alta;
-  const usuarios = ['profesor', 'alumno'].map((nombre) => {
-    const usuario = Usuario.crear({
-      email: `${nombre}@gym.test`,
-      passwordHash: 'hash',
-      rol,
-    });
-    usuario.createdAt = alta;
-    return usuario;
-  });
-  em.persist([rol, ...usuarios]);
-  await em.flush();
+  const usuarios = await seedUsuariosDeMigracion(
+    em,
+    rol,
+    ['profesor', 'alumno'],
+    alta,
+  );
   const profesor = Object.assign(new Profesor(), {
     nombre: 'Profesor',
     fechaNacimiento: '1980-01-01',
@@ -100,19 +95,17 @@ async function seed() {
 }
 
 async function columns() {
-  return entorno.orm.em
-    .getConnection()
-    .execute<
-      {
-        column_name: string;
-        is_nullable: string;
-        data_type: string;
-        column_default: string | null;
-      }[]
-    >(
-      `select column_name, is_nullable, data_type, column_default from information_schema.columns
+  return entorno.orm.em.getConnection().execute<
+    {
+      column_name: string;
+      is_nullable: string;
+      data_type: string;
+      column_default: string | null;
+    }[]
+  >(
+    `select column_name, is_nullable, data_type, column_default from information_schema.columns
      where table_schema = 'public' and table_name = 'entrenamiento' order by ordinal_position`,
-    );
+  );
 }
 
 beforeAll(async () => {

@@ -1,6 +1,16 @@
-import { Entity, ManyToOne, PrimaryKey, Property } from '@mikro-orm/decorators/legacy';
+import {
+  Check,
+  Entity,
+  ManyToOne,
+  PrimaryKey,
+  Property,
+  Unique,
+} from '@mikro-orm/decorators/legacy';
 import { ErrorSemantico } from '../../../../common/domain/errors/error-semantico.js';
-import { normalizarTextoObligatorio, normalizarEmail } from '../../../../common/domain/validaciones.js';
+import {
+  normalizarTextoObligatorio,
+  normalizarEmail,
+} from '../../../../common/domain/validaciones.js';
 import type { Permiso } from './permiso.entity.js';
 import { Rol } from './rol.entity.js';
 import type { CrearUsuario } from './usuario.input.js';
@@ -10,6 +20,16 @@ import type { CrearUsuario } from './usuario.input.js';
  * permisos efectivos de su rol; ninguno de los dos se persiste.
  */
 @Entity({ tableName: 'usuario' })
+@Check({
+  name: 'usuario_token_restauracion_par_check',
+  expression:
+    '(token_restauracion_hash IS NULL) = (token_restauracion_vence_en IS NULL)',
+})
+@Unique({
+  name: 'usuario_token_restauracion_hash_unique',
+  properties: ['tokenRestauracionHash'],
+  where: 'token_restauracion_hash IS NOT NULL',
+})
 export class Usuario {
   @PrimaryKey({ type: 'integer' })
   id!: number;
@@ -19,6 +39,12 @@ export class Usuario {
 
   @Property({ type: 'text' })
   passwordHash!: string;
+
+  @Property({ type: 'text', nullable: true, hidden: true })
+  tokenRestauracionHash: string | null = null;
+
+  @Property({ columnType: 'timestamptz', nullable: true, hidden: true })
+  tokenRestauracionVenceEn: Date | null = null;
 
   @ManyToOne(() => Rol, {
     fieldName: 'rol_id',
@@ -46,12 +72,19 @@ export class Usuario {
 
   static crear(datos: CrearUsuario): Usuario {
     if (datos.rol === undefined || datos.rol === null) {
-      throw new ErrorSemantico('entrada_invalida', 'ROL_REQUERIDO', 'El usuario requiere un rol.');
+      throw new ErrorSemantico(
+        'entrada_invalida',
+        'ROL_REQUERIDO',
+        'El usuario requiere un rol.',
+      );
     }
 
     const usuario = new Usuario();
     usuario.email = normalizarEmail(datos.email);
-    usuario.passwordHash = normalizarTextoObligatorio(datos.passwordHash, 'CREDENCIAL');
+    usuario.passwordHash = normalizarTextoObligatorio(
+      datos.passwordHash,
+      'CREDENCIAL',
+    );
     usuario.rol = datos.rol;
 
     return usuario;
@@ -61,8 +94,29 @@ export class Usuario {
     return this.deletedAt === null;
   }
 
+  emitirRestauracion(tokenHash: string, venceEn: Date): void {
+    this.tokenRestauracionHash = tokenHash;
+    this.tokenRestauracionVenceEn = venceEn;
+  }
+
+  tieneRestauracionVigente(tokenHash: string, momento: Date): boolean {
+    return (
+      this.tokenRestauracionHash === tokenHash &&
+      this.tokenRestauracionVenceEn !== null &&
+      this.tokenRestauracionVenceEn > momento
+    );
+  }
+
+  restaurarContrasena(passwordHash: string): void {
+    this.passwordHash = normalizarTextoObligatorio(passwordHash, 'CREDENCIAL');
+    this.tokenRestauracionHash = null;
+    this.tokenRestauracionVenceEn = null;
+  }
+
   permisosEfectivos(): Permiso[] {
-    return this.rol.permisos.getItems().filter((permiso) => permiso.estaActivo());
+    return this.rol.permisos
+      .getItems()
+      .filter((permiso) => permiso.estaActivo());
   }
 
   get rolId(): number {

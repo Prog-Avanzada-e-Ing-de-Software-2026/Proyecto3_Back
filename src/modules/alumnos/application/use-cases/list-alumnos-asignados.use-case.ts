@@ -41,6 +41,7 @@ export class ListAlumnosAsignadosUseCase {
     const page = await this.alumnos.listar({
       profesorId: profesor.id,
       nombre: dto.nombre,
+      incluirInactivos: dto.incluirInactivos === 'true',
       page: dto.page,
       limit: dto.limit,
     });

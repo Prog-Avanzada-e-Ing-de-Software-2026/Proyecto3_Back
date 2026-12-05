@@ -5171,6 +5171,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"nodemailer@npm:^10.6.3":
+  version: 10.6.3
+  resolution: "nodemailer@npm:10.6.3"
+  checksum: 10c0/d9b27e6dadeeaed8418851316be8d7ff59826712c2399cb07ceb89fc70e216d0db7dd801e1ec14ac31f03a1b3beed3d3e9d0489e3283bdc066fd1e6c8fcd95e7
+  languageName: node
+  linkType: hard
+
 "nopt@npm:^10.0.0":
   version: 10.0.1
   resolution: "nopt@npm:10.0.1"
@@ -5861,6 +5868,7 @@ __metadata:
     cookie-parser: "npm:^1.4.7"
     dotenv: "npm:^18.0.8"
     nestjs-pino: "npm:^5"
+    nodemailer: "npm:^10.6.3"
     oxlint: "npm:^1.58.0"
     oxlint-tsgolint: "npm:^7.0.2001"
     pino: "npm:^10"

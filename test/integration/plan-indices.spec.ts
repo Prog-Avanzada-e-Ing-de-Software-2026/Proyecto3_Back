@@ -1,11 +1,14 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Rol } from '../../src/modules/auth/domain/entities/rol.entity.js';
-import { Usuario } from '../../src/modules/auth/domain/entities/usuario.entity.js';
 import { Alumno } from '../../src/modules/alumnos/domain/entities/alumno.entity.js';
 import { Profesor } from '../../src/modules/profesores/domain/entities/profesor.entity.js';
 import { ObjetivoPlan } from '../../src/modules/catalogo/objetivos-plan/domain/entities/objetivo-plan.entity.js';
 import { Plan } from '../../src/modules/planes/domain/entities/plan.entity.js';
-import { cerrarPostgres, iniciarPostgres } from '../support/postgres.js';
+import {
+  cerrarPostgres,
+  iniciarPostgres,
+  seedUsuariosDeMigracion,
+} from '../support/postgres.js';
 import type { EntornoPostgres } from '../support/postgres.js';
 
 const previousMigration = 'Migration20261130010000';
@@ -22,16 +25,12 @@ async function seedPlan(): Promise<void> {
   const rol = Object.assign(Rol.crear({ nombre: 'Alumno' }), {
     createdAt: alta,
   });
-  const usuarios = ['alumno', 'profesor'].map((nombre) =>
-    Object.assign(
-      Usuario.crear({ email: `${nombre}@gym.test`, passwordHash: 'hash', rol }),
-      {
-        createdAt: alta,
-      },
-    ),
+  const usuarios = await seedUsuariosDeMigracion(
+    em,
+    rol,
+    ['alumno', 'profesor'],
+    alta,
   );
-  em.persist([rol, ...usuarios]);
-  await em.flush();
   const profesor = Object.assign(new Profesor(), {
     nombre: 'Profesor',
     fechaNacimiento: '1980-01-01',

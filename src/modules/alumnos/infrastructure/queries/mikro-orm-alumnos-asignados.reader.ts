@@ -1,9 +1,9 @@
 import { InjectRepository } from '@mikro-orm/nestjs';
+import type { FilterQuery } from '@mikro-orm/core';
 import type { EntityRepository } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import type { Page } from '../../../../common/application/pagination/page.interface.js';
 import { toPage } from '../../../../common/application/pagination/pagination.mapper.js';
-import { PaginationQueryHelper } from '../../../../common/infrastructure/queries/pagination-query-helper.js';
 import { PartialMatchQueryHelper } from '../../../../common/infrastructure/queries/partial-match-query-helper.js';
 import { Alumno } from '../../domain/entities/alumno.entity.js';
 import type {
@@ -12,10 +12,11 @@ import type {
 } from '../../application/use-cases/alumnos-asignados.query.interface.js';
 
 /**
- * Lector paginado de los alumnos activos asignados a un profesor.
+ * Lector paginado de los alumnos asignados a un profesor.
  *
- * El filtro global `bajaLogica` excluye los alumnos dados de baja; además se
- * exige `activo` para que el listado coincida con el estado del dominio.
+ * Por defecto muestra solo los activos y no dados de baja. Con
+ * `incluirInactivos` desactiva el filtro global de baja lógica y no exige
+ * `activo`, para que el profesor pueda abrir la ficha de un alumno inactivo.
  */
 @Injectable()
 export class MikroOrmAlumnosAsignadosReader implements IAlumnosAsignadosReader {
@@ -25,26 +26,24 @@ export class MikroOrmAlumnosAsignadosReader implements IAlumnosAsignadosReader {
   ) {}
 
   async listar(query: BuscarAlumnosAsignadosQuery): Promise<Page<Alumno>> {
-    const qb = this.alumnos
-      .createQueryBuilder('alumno')
-      .where({
-        deletedAt: null,
-        profesorAsignado: query.profesorId,
-        activo: true,
-      });
-
     const condicion = PartialMatchQueryHelper.buildPartialMatchCondition<Alumno>(
       query.nombre,
       ['nombre'],
     );
-    if (Object.keys(condicion).length > 0) {
-      qb.andWhere(condicion);
-    }
+    const where = {
+      profesorAsignado: query.profesorId,
+      ...condicion,
+      ...(query.incluirInactivos
+        ? {}
+        : { activo: true, deletedAt: null }),
+    } as FilterQuery<Alumno>;
 
-    qb.orderBy({ nombre: 'asc', id: 'asc' });
-    PaginationQueryHelper.applyPagination(qb, query);
-
-    const [items, total] = await qb.getResultAndCount();
+    const [items, total] = await this.alumnos.findAndCount(where, {
+      orderBy: { nombre: 'asc', id: 'asc' },
+      limit: query.limit,
+      offset: (query.page - 1) * query.limit,
+      ...(query.incluirInactivos ? { filters: false } : {}),
+    });
 
     return toPage(items, total, query);
   }

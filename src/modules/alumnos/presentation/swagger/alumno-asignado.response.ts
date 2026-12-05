@@ -8,6 +8,9 @@ class AlumnoAsignadoResponse implements AlumnoAsignadoResult {
 
   @ApiProperty()
   nombre!: string;
+
+  @ApiProperty()
+  activo!: boolean;
 }
 
 export class PageAlumnosAsignadosResponse implements Page<AlumnoAsignadoResult> {
