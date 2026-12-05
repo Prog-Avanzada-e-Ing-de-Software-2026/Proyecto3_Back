@@ -7,7 +7,7 @@ import type { IAlumnosAsignadosReader } from './alumnos-asignados.query.interfac
 import { ListAlumnosAsignadosUseCase } from './list-alumnos-asignados.use-case.js';
 
 function alumno(id: number, nombre: string): Alumno {
-  return { id, nombre } as Alumno;
+  return { id, nombre, estaActivo: () => true } as Alumno;
 }
 
 function construir(
@@ -36,11 +36,12 @@ describe('ListAlumnosAsignadosUseCase', () => {
     expect(listar).toHaveBeenCalledWith({
       profesorId: 7,
       nombre: 'so',
+      incluirInactivos: false,
       page: 1,
       limit: 10,
     });
     expect(resultado).toEqual({
-      items: [{ id: 2, nombre: 'Sofía Pérez' }],
+      items: [{ id: 2, nombre: 'Sofía Pérez', activo: true }],
       page: 1,
       limit: 10,
       totalPages: 1,

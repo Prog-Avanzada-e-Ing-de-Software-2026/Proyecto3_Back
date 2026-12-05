@@ -197,7 +197,28 @@ describe('lecturas de apoyo del alta de plan', () => {
       'Martín Gómez',
       'Sofía Pérez',
     ]);
+    expect(pagina.items.every((item) => item.activo)).toBe(true);
     expect(pagina.totalPages).toBe(1);
+  });
+
+  it('incluye los alumnos inactivos cuando se solicita', async () => {
+    const { listar } = casos();
+    const semilla = await seed();
+
+    const pagina = await listar.execute(
+      { page: 1, limit: 10, incluirInactivos: 'true' },
+      semilla.profesor1UsuarioId,
+    );
+
+    expect(pagina.items.map((item) => item.nombre)).toEqual([
+      'Ana Díaz',
+      'Martín Gómez',
+      'Sofía Baja',
+      'Sofía Pérez',
+    ]);
+    expect(
+      pagina.items.find((item) => item.nombre === 'Sofía Baja')?.activo,
+    ).toBe(false);
   });
 
   it('busca por coincidencia parcial sin distinguir mayúsculas ni diacríticos', async () => {
