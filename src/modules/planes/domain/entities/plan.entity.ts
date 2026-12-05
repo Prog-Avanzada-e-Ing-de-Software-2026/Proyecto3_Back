@@ -24,8 +24,8 @@ import { DiaDelPlan } from './dia-del-plan.entity.js';
 import { PrescripcionSemanal } from '../value-objects/prescripcion-semanal.vo.js';
 // oxlint-disable-next-line import/no-cycle -- el catálogo vuelve al plan a través de los entrenamientos.
 import { EjercicioPlanificado } from '../value-objects/ejercicio-planificado.vo.js';
+import { calcularLimitesDeVigencia } from '../services/vigencia-plan.js';
 export type SituacionPlan = 'finalizado' | 'vigente' | 'futuro';
-
 
 /**
  * Raíz del agregado Plan: la planificación mensual que un profesor arma para un
@@ -125,7 +125,11 @@ export class Plan {
    * si terminó antes de hoy, futuro si empieza después y vigente en el resto.
    */
   estaActivo(hoy: string): boolean {
-    return this.fechaDesde <= hoy && hoy <= this.fechaHasta;
+    const { fechaDesdeMaxima, fechaHastaMinima } =
+      calcularLimitesDeVigencia(hoy);
+    return (
+      this.fechaDesde <= fechaDesdeMaxima && fechaHastaMinima <= this.fechaHasta
+    );
   }
 
   situacion(hoy: string): SituacionPlan {

@@ -11,6 +11,7 @@ import type {
   PlanesListados,
 } from '../../domain/interfaces/list-planes.query.interface.js';
 import type { IPlanRepository } from '../../domain/interfaces/plan.repository.interface.js';
+import { calcularLimitesDeVigencia } from '../../domain/services/vigencia-plan.js';
 import { PlanQueryHelper } from '../queries/plan-query.helper.js';
 
 /**
@@ -44,7 +45,9 @@ export class MikroOrmPlanRepository implements IPlanRepository {
     readonly repositorio: EntityRepository<Plan>,
   ) {}
 
-  @Transactional({ context: (self: MikroOrmPlanRepository) => self.repositorio })
+  @Transactional({
+    context: (self: MikroOrmPlanRepository) => self.repositorio,
+  })
   async registrar(plan: Plan): Promise<Plan> {
     // `TransactionContext` resuelve el EntityManager de la transacción abierta
     // por el decorador, aunque el repositorio se haya creado sobre un fork que
@@ -153,11 +156,13 @@ export class MikroOrmPlanRepository implements IPlanRepository {
   }
 
   findVigenteByAlumno(alumnoId: number, hoy: string): Promise<Plan | null> {
+    const { fechaDesdeMaxima, fechaHastaMinima } =
+      calcularLimitesDeVigencia(hoy);
     return this.repositorio.findOne(
       {
         alumno: alumnoId,
-        fechaDesde: { $lte: hoy },
-        fechaHasta: { $gte: hoy },
+        fechaDesde: { $lte: fechaDesdeMaxima },
+        fechaHasta: { $gte: fechaHastaMinima },
       },
       {
         populate: PlanQueryHelper.populateDetalle(),
