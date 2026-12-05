@@ -116,6 +116,10 @@ export class Alumno {
     return this.activo;
   }
 
+  estaAsignadoA(profesorId: number): boolean {
+    return this.profesorAsignado?.id === profesorId;
+  }
+
   darDeBaja(): void {
     if (!this.estaActivo()) {
       throw new ErrorSemantico(

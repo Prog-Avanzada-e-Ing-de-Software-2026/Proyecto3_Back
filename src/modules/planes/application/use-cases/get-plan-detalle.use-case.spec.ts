@@ -22,6 +22,7 @@ function plan(overrides: Record<string, unknown> = {}): Plan {
       deletedAt: null,
       profesorAsignado: { id: 10 },
       estaActivo: () => true,
+      estaAsignadoA: (id: number) => id === 10,
     },
     profesor: { id: 10 },
     objetivo: { id: 30, nombre: 'Fuerza' },
@@ -95,9 +96,9 @@ describe('GetPlanDetalleUseCase', () => {
     });
   });
 
-  it('responde 404 cuando el alumno del plan no está activo', async () => {
+  it('permite al profesor consultar el plan de un alumno inactivo', async () => {
     const { caso } = construir(
-      { tipo: 'alumno', id: 20 },
+      { tipo: 'profesor', id: 10 },
       plan({
         alumno: {
           id: 20,
@@ -106,13 +107,11 @@ describe('GetPlanDetalleUseCase', () => {
           deletedAt: new Date(),
           profesorAsignado: { id: 10 },
           estaActivo: () => false,
+          estaAsignadoA: (id: number) => id === 10,
         },
       }),
     );
 
-    await expect(caso.execute(5, 99)).rejects.toMatchObject({
-      codigo: 'PLAN_NO_ENCONTRADO',
-      categoria: 'no_encontrado',
-    });
+    await expect(caso.execute(5, 99)).resolves.toMatchObject({ id: 5 });
   });
 });

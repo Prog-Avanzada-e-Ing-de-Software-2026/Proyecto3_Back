@@ -31,11 +31,7 @@ export class ListPlanesUseCase {
 
     if (alumnoId !== undefined) {
       const alumno = await this.findAlumno.execute(alumnoId);
-      if (
-        alumno === null ||
-        !alumno.estaActivo() ||
-        alumno.deletedAt !== null
-      ) {
+      if (alumno === null) {
         throw new ErrorSemantico(
           'no_encontrado',
           'ALUMNO_NO_ENCONTRADO',

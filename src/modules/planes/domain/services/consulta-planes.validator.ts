@@ -23,7 +23,7 @@ export class ConsultaPlanesValidator {
       return;
     }
 
-    if (alumno.profesorAsignado?.id !== actor.id) {
+    if (!alumno.estaAsignadoA(actor.id)) {
       throw new ErrorSemantico(
         'prohibido',
         'ALUMNO_NO_ASIGNADO',

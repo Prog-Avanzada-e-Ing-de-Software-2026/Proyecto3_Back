@@ -29,11 +29,7 @@ export class GetPlanDetalleUseCase {
     const actor = await this.resolveActor.resolve(usuarioId);
     const plan = await this.planes.findById(planId);
 
-    if (
-      plan === null ||
-      plan.alumno.deletedAt !== null ||
-      !plan.alumno.estaActivo()
-    ) {
+    if (plan === null) {
       throw new ErrorSemantico(
         'no_encontrado',
         'PLAN_NO_ENCONTRADO',

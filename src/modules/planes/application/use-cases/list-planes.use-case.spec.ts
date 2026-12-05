@@ -140,7 +140,7 @@ describe('ListPlanesUseCase', () => {
     expect(listar).not.toHaveBeenCalled();
   });
 
-  it('responde 404 cuando el alumno no existe o está inactivo', async () => {
+  it('responde 404 solo cuando el alumno no existe', async () => {
     const inexistente = construir({ tipo: 'profesor', id: 10 }, [], 0, null);
     await expect(
       inexistente.caso.execute({ page: 1, limit: 10, alumnoId: 20 }, 99),
@@ -154,6 +154,6 @@ describe('ListPlanesUseCase', () => {
     );
     await expect(
       inactivo.caso.execute({ page: 1, limit: 10, alumnoId: 20 }, 99),
-    ).rejects.toMatchObject({ codigo: 'ALUMNO_NO_ENCONTRADO' });
+    ).resolves.toMatchObject({ items: [] });
   });
 });

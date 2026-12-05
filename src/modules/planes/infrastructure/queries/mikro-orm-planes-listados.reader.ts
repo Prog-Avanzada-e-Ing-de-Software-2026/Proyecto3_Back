@@ -12,8 +12,9 @@ import type {
 /**
  * Lector paginado de los planes del actor.
  *
- * El profesor ve los planes de los alumnos que siguen asignados a él; el alumno
- * ve los propios. Se excluyen los planes y alumnos dados de baja.
+ * El profesor ve los planes de los alumnos que siguen asignados a él, incluso
+ * si el alumno está inactivo; el alumno ve los propios. Se excluyen los planes
+ * dados de baja.
  */
 @Injectable()
 export class MikroOrmPlanesListadosReader implements IPlanesListadosReader {
@@ -27,9 +28,7 @@ export class MikroOrmPlanesListadosReader implements IPlanesListadosReader {
       .createQueryBuilder('plan')
       .select(['plan.id'])
       .leftJoin('plan.alumno', 'alumno')
-      .where('plan.deleted_at is null')
-      .andWhere('alumno.deleted_at is null')
-      .andWhere('alumno.activo = true');
+      .where('plan.deleted_at is null');
 
     if (query.actor.tipo === 'alumno') {
       qb.andWhere('plan.alumno_id = ?', [query.actor.id]);

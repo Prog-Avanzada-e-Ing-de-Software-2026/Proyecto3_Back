@@ -587,7 +587,7 @@ describe('GET /api/planes/vigente/:alumnoId', () => {
     expect(respuesta.body.code).toBe('ALUMNO_NO_ENCONTRADO');
   });
 
-  it('responde 404 cuando el alumno objetivo está dado de baja', async () => {
+  it('permite al profesor consultar el vigente de un alumno dado de baja', async () => {
     const semilla = await seed();
     const profesor = await sesionDe(semilla.profesorEmail);
 
@@ -595,7 +595,7 @@ describe('GET /api/planes/vigente/:alumnoId', () => {
       .get(`/api/planes/vigente/${semilla.alumnoBajaId}`)
       .expect(404);
 
-    expect(respuesta.body.code).toBe('ALUMNO_NO_ENCONTRADO');
+    expect(respuesta.body.code).toBe('PLAN_VIGENTE_NO_ENCONTRADO');
   });
 });
 
@@ -736,15 +736,15 @@ describe('GET /api/planes', () => {
     expect(respuesta.body.code).toBe('ALUMNO_NO_ENCONTRADO');
   });
 
-  it('responde 404 con el historial de un alumno dado de baja', async () => {
+  it('permite al profesor consultar el historial de un alumno dado de baja', async () => {
     const semilla = await seed();
     const profesor = await sesionDe(semilla.profesorEmail);
 
     const respuesta = await profesor
       .get(`/api/planes?alumnoId=${semilla.alumnoBajaId}`)
-      .expect(404);
+      .expect(200);
 
-    expect(respuesta.body.code).toBe('ALUMNO_NO_ENCONTRADO');
+    expect(respuesta.body.items).toEqual([]);
   });
 });
 

@@ -58,7 +58,7 @@ export class CreatePlanUseCase {
         'El alumno indicado está dado de baja.',
       );
     }
-    if (alumno.profesorAsignado?.id !== profesor.id) {
+    if (!alumno.estaAsignadoA(profesor.id)) {
       throw new ErrorSemantico(
         'prohibido',
         'ALUMNO_NO_ASIGNADO',

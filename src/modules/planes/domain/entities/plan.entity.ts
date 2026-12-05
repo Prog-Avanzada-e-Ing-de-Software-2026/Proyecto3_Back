@@ -213,10 +213,14 @@ export class Plan {
    * Situación del plan para una fecha dada, con rango inclusivo: finalizado
    * si terminó antes de hoy, futuro si empieza después y vigente en el resto.
    */
+  estaActivo(hoy: string): boolean {
+    return this.fechaDesde <= hoy && hoy <= this.fechaHasta;
+  }
+
   situacion(hoy: string): SituacionPlan {
-    if (hoy > this.fechaHasta) return 'finalizado';
+    if (this.estaActivo(hoy)) return 'vigente';
     if (hoy < this.fechaDesde) return 'futuro';
-    return 'vigente';
+    return 'finalizado';
   }
 
   /**

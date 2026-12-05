@@ -165,15 +165,13 @@ describe('GetPlanVigenteUseCase', () => {
     });
   });
 
-  it('responde 404 cuando el alumno está dado de baja', async () => {
+  it('permite al profesor consultar el plan de un alumno dado de baja', async () => {
     const { caso } = construir({
+      actor: { tipo: 'profesor', id: 10 },
       alumno: alumno({ activo: false, deletedAt: new Date() }),
     });
 
-    await expect(caso.execute(20, 99)).rejects.toMatchObject({
-      codigo: 'ALUMNO_NO_ENCONTRADO',
-      categoria: 'no_encontrado',
-    });
+    await expect(caso.execute(20, 99)).resolves.toMatchObject({ id: 5 });
   });
 
   it('rechaza al alumno que consulta el plan de otro', async () => {
