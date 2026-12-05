@@ -8,6 +8,7 @@ import { Ejercicio } from '../../src/modules/catalogo/ejercicios/domain/entities
 import { ObjetivoPlan } from '../../src/modules/catalogo/objetivos-plan/domain/entities/objetivo-plan.entity.js';
 import { Unidad } from '../../src/modules/catalogo/unidades/domain/entities/unidad.entity.js';
 import { Plan } from '../../src/modules/planes/domain/entities/plan.entity.js';
+import { PlanFactory } from '../../src/modules/planes/domain/factories/plan.factory.js';
 import { MikroOrmPlanRepository } from '../../src/modules/planes/infrastructure/repositories/mikro-orm-plan.repository.js';
 import { Profesor } from '../../src/modules/profesores/domain/entities/profesor.entity.js';
 import {
@@ -129,7 +130,7 @@ async function construirPlan(
   const core = await em.findOneOrFail(Ejercicio, semilla.coreId);
   const fuerza = await em.findOneOrFail(Ejercicio, semilla.fuerzaId);
 
-  return Plan.crear({
+  return PlanFactory.crear({
     alumno,
     profesor,
     objetivo,
