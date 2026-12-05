@@ -9,6 +9,8 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { GlobalExceptionFilter } from '../src/common/presentation/global-exception.filter.js';
 import { crearValidationPipe } from '../src/common/presentation/validation/validation-pipe.js';
+import { ConfirmPasswordResetUseCase } from '../src/modules/auth/application/use-cases/confirm-password-reset.use-case.js';
+import { RequestPasswordResetUseCase } from '../src/modules/auth/application/use-cases/request-password-reset.use-case.js';
 import { LoginUseCase } from '../src/modules/auth/application/use-cases/login.use-case.js';
 import { ReadSesionUseCase } from '../src/modules/auth/application/use-cases/read-sesion.use-case.js';
 import {
@@ -66,6 +68,8 @@ function crearModulo(usuarios: Usuario[]): new () => object {
       LoginUseCase,
       ReadSesionUseCase,
       SesionService,
+      { provide: RequestPasswordResetUseCase, useValue: {} },
+      { provide: ConfirmPasswordResetUseCase, useValue: {} },
       { provide: USUARIO_REPOSITORY, useValue: new UsuarioRepositoryFalso(usuarios) },
       FindUsuarioByIdUseCase,
       { provide: CONFIGURACION_SESION, useValue: CONFIGURACION },
@@ -435,6 +439,20 @@ describe('Autenticación (e2e)', () => {
     expect(Object.keys(documentacion.body.paths)).toContain('/api/auth/login');
     expect(Object.keys(documentacion.body.paths)).toContain('/api/auth/refresh');
     expect(Object.keys(documentacion.body.paths)).toContain('/api/auth/me');
+    expect(documentacion.body.paths).toMatchObject({
+      '/api/auth/password-reset/request': {
+        post: {
+          operationId: 'PasswordResetController_solicitar',
+          responses: { '202': expect.any(Object) },
+        },
+      },
+      '/api/auth/password-reset/confirm': {
+        post: {
+          operationId: 'PasswordResetController_confirmar',
+          responses: { '204': expect.any(Object) },
+        },
+      },
+    });
 
     const respuestas = documentacion.body.paths['/api/auth/login'].post.responses as Record<
       string,

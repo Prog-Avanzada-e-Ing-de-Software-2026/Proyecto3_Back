@@ -51,6 +51,7 @@
     "cookie-parser": "^1.4.7",
     "dotenv": "^18.0.8",
     "nestjs-pino": "^5",
+    "nodemailer": "^10.6.3",
     "pino": "^10",
     "pino-http": "^11",
     "reflect-metadata": "^0.2.2",

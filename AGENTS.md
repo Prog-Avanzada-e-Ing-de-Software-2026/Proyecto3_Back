@@ -377,6 +377,8 @@ Toda entidad hereda estas seis columnas. Las propiedades se escriben en camelCas
 5. **UTC.** Las fechas se persisten en UTC (`timestamptz`) y se serializan en ISO-8601 con zona.
 6. **La auditoría no se edita.** Ningún endpoint ni caso de uso modifica estos campos después de escritos; `createdAt` y `createdById` son inmutables por definición.
 
+**Excepción autorizada (`restore-password`):** emitir o reemplazar un enlace de restauración actualiza solo el hash y el vencimiento, sin modificar la auditoría de `Usuario`. La solicitud no acredita al titular. Al confirmar, el token válido acredita al `Usuario` al que está vinculado exclusivamente para cambiar su contraseña. El caso de uso toma de ahí el actor, completa `updatedById` y `updatedAt` y persiste ambos en la misma transacción que cambia la contraseña y consume el token. No se admite un actor del payload ni se emite una sesión.
+
 ### 6.3 Eliminación y trazabilidad
 
 - **Baja lógica por defecto.** Cuando la entidad conserva historial o está referenciada por otras (alumno, profesor, plan, entrenamiento), eliminar significa completar `deletedAt` y `deletedById` y actualizar `updatedAt` y `updatedById` en la misma escritura. La fila permanece y con ella queda el rastro de quién la dio de baja.

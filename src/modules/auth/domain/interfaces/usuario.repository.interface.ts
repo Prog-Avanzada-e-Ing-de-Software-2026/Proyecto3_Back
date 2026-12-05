@@ -16,4 +16,18 @@ export interface IUsuarioRepository {
   findByEmailIncluyendoBaja(email: string): Promise<Usuario | null>;
 
   findById(id: number): Promise<Usuario | null>;
+
+  issuePasswordReset(
+    email: string,
+    tokenHash: string,
+    expiresAt: Date,
+  ): Promise<string | null>;
+
+  canConfirmPasswordReset(tokenHash: string): Promise<boolean>;
+
+  // El caso de uso aplica el cambio y su auditoría después de revalidar el token bajo bloqueo.
+  confirmPasswordReset(
+    tokenHash: string,
+    apply: (usuario: Usuario, momento: Date) => void,
+  ): Promise<boolean>;
 }
