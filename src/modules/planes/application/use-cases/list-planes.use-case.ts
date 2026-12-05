@@ -6,11 +6,11 @@ import { fechaHoyArgentina } from '../../../../common/application/tiempo/fecha-h
 import { ErrorSemantico } from '../../../../common/domain/errors/error-semantico.js';
 import { FindAlumnoByIdIncluyendoBajaUseCase } from '../../../alumnos/application/use-cases/find-alumno-by-id-incluyendo-baja.use-case.js';
 import { ConsultaPlanesValidator } from '../../domain/services/consulta-planes.validator.js';
-import { PLANES_LISTADOS_READER } from '../../planes.repository-tokens.js';
+import { PLAN_REPOSITORY } from '../../planes.repository-tokens.js';
 import type { ListPlanesDto } from '../../presentation/dto/list-planes.dto.js';
 import { toPlanListado } from '../mappers/plan-listado.mapper.js';
 import type { PlanListadoResult } from '../results/plan-listado.result.js';
-import type { IPlanesListadosReader } from './list-planes.query.interface.js';
+import type { IPlanRepository } from '../../domain/interfaces/plan.repository.interface.js';
 
 @Injectable()
 export class ListPlanesUseCase {
@@ -18,8 +18,8 @@ export class ListPlanesUseCase {
     private readonly resolveActor: ResolveActorPerfilHelper,
     private readonly findAlumno: FindAlumnoByIdIncluyendoBajaUseCase,
     private readonly validator: ConsultaPlanesValidator,
-    @Inject(PLANES_LISTADOS_READER)
-    private readonly planes: IPlanesListadosReader,
+    @Inject(PLAN_REPOSITORY)
+    private readonly planes: IPlanRepository,
   ) {}
 
   async execute(

@@ -4,7 +4,12 @@ import { Transactional } from '@mikro-orm/decorators/legacy';
 import type { EntityRepository } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import { ErrorSemantico } from '../../../../common/domain/errors/error-semantico.js';
+import { PaginationQueryHelper } from '../../../../common/infrastructure/queries/pagination-query-helper.js';
 import { Plan } from '../../domain/entities/plan.entity.js';
+import type {
+  ListPlanesQuery,
+  PlanesListados,
+} from '../../domain/interfaces/list-planes.query.interface.js';
 import type { IPlanRepository } from '../../domain/interfaces/plan.repository.interface.js';
 
 /**
@@ -85,6 +90,52 @@ export class MikroOrmPlanRepository implements IPlanRepository {
     await em.flush();
 
     return plan;
+  }
+
+  async listar(query: ListPlanesQuery): Promise<PlanesListados> {
+    const qb = this.repositorio
+      .createQueryBuilder('plan')
+      .select(['plan.id'])
+      .leftJoin('plan.alumno', 'alumno')
+      .where('plan.deleted_at is null');
+
+    if (query.actor.tipo === 'alumno') {
+      qb.andWhere('plan.alumno_id = ?', [query.actor.id]);
+    } else {
+      qb.andWhere('alumno.profesor_asignado_id = ?', [query.actor.id]);
+      if (query.alumnoId === undefined) {
+        qb.andWhere('plan.profesor_id = ?', [query.actor.id]);
+      }
+    }
+    if (query.alumnoId !== undefined) {
+      qb.andWhere('plan.alumno_id = ?', [query.alumnoId]);
+    }
+
+    qb.orderBy({ 'plan.fechaDesde': 'desc', 'plan.id': 'desc' });
+    PaginationQueryHelper.applyPagination(qb, query);
+
+    const [filas, total] = await qb.getResultAndCount();
+    const ids = filas.map((fila) => fila.id);
+    if (ids.length === 0) return { items: [], total };
+
+    const planes = (await this.repositorio.find(
+      { id: { $in: ids } },
+      {
+        populate: [
+          'alumno',
+          'profesor',
+          'objetivo',
+          'prescripcionesSemanales',
+          'diasPlan',
+        ],
+      },
+    )) as Plan[];
+    const porId = new Map(planes.map((plan) => [plan.id, plan]));
+    const items = ids
+      .map((id) => porId.get(id))
+      .filter((plan): plan is Plan => plan !== undefined);
+
+    return { items, total };
   }
 
   findVigenteByAlumno(alumnoId: number, hoy: string): Promise<Plan | null> {

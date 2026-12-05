@@ -5,7 +5,7 @@ import type { FindAlumnoByIdIncluyendoBajaUseCase } from '../../../alumnos/appli
 import { Alumno } from '../../../alumnos/domain/entities/alumno.entity.js';
 import type { Plan } from '../../domain/entities/plan.entity.js';
 import { ConsultaPlanesValidator } from '../../domain/services/consulta-planes.validator.js';
-import type { IPlanesListadosReader } from './list-planes.query.interface.js';
+import type { IPlanRepository } from '../../domain/interfaces/plan.repository.interface.js';
 import { ListPlanesUseCase } from './list-planes.use-case.js';
 
 function plan(): Plan {
@@ -46,7 +46,7 @@ function construir(
     execute: findAlumnoExecute,
   } as unknown as FindAlumnoByIdIncluyendoBajaUseCase;
   const resolveActor = { resolve } as unknown as ResolveActorPerfilHelper;
-  const reader: IPlanesListadosReader = { listar };
+  const reader = { listar } as unknown as IPlanRepository;
   return {
     caso: new ListPlanesUseCase(
       resolveActor,

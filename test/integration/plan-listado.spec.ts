@@ -9,7 +9,6 @@ import { Unidad } from '../../src/modules/catalogo/unidades/domain/entities/unid
 import type { ActorConPerfil } from '../../src/common/domain/perfiles/actor-con-perfil.type.js';
 import { Plan } from '../../src/modules/planes/domain/entities/plan.entity.js';
 import { PlanFactory } from '../../src/modules/planes/domain/factories/plan.factory.js';
-import { MikroOrmPlanesListadosReader } from '../../src/modules/planes/infrastructure/queries/mikro-orm-planes-listados.reader.js';
 import { MikroOrmPlanRepository } from '../../src/modules/planes/infrastructure/repositories/mikro-orm-plan.repository.js';
 import { Profesor } from '../../src/modules/profesores/domain/entities/profesor.entity.js';
 import {
@@ -185,7 +184,7 @@ function lector() {
   const em = entorno.orm.em.fork();
   return {
     em,
-    listado: new MikroOrmPlanesListadosReader(em.getRepository(Plan)),
+    listado: new MikroOrmPlanRepository(em.getRepository(Plan)),
     repositorio: new MikroOrmPlanRepository(em.getRepository(Plan)),
   };
 }

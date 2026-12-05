@@ -87,6 +87,7 @@ function construir(overrides: {
       overrides.plan === undefined ? plan() : overrides.plan,
     ),
     findById: vi.fn(),
+    listar: vi.fn(),
   } as IPlanRepository;
   const fotoUrl = {
     execute: vi.fn(async (clave: string | null) =>

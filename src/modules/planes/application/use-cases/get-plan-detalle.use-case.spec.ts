@@ -43,6 +43,7 @@ function construir(actor: ActorConPerfil, detalle: Plan | null) {
     findById,
     findVigenteByAlumno: vi.fn(),
     registrar: vi.fn(),
+    listar: vi.fn(),
   } as IPlanRepository;
   const fotoUrl = {
     execute: vi.fn().mockResolvedValue(null),

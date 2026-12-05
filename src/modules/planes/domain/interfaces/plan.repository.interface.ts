@@ -1,4 +1,8 @@
 import type { Plan } from '../entities/plan.entity.js';
+import type {
+  ListPlanesQuery,
+  PlanesListados,
+} from './list-planes.query.interface.js';
 
 export interface IPlanRepository {
   /**
@@ -16,4 +20,7 @@ export interface IPlanRepository {
 
   /** Devuelve el plan con sus bloques, días y prescripciones, o `null` si no existe o está dado de baja. */
   findById(planId: number): Promise<Plan | null>;
+
+  /** Devuelve la página de planes del actor y el total filtrado. */
+  listar(query: ListPlanesQuery): Promise<PlanesListados>;
 }
