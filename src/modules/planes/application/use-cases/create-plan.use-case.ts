@@ -9,6 +9,7 @@ import type { CreatePlanDto } from '../../presentation/dto/create-plan.dto.js';
 import { PlanFactory } from '../../domain/factories/plan.factory.js';
 import type { IPlanRepository } from '../../domain/interfaces/plan.repository.interface.js';
 import { PLAN_REPOSITORY } from '../../planes.repository-tokens.js';
+import { resolverFotosDelPlan } from '../mappers/plan-fotos.js';
 import { toPlanRegistrado } from '../mappers/plan-registrado.mapper.js';
 import type { PlanRegistradoResult } from '../results/plan-registrado.result.js';
 
@@ -90,7 +91,9 @@ export class CreatePlanUseCase {
         'Uno o más ejercicios indicados no están disponibles.',
       );
     }
-    const porId = new Map(ejercicios.map((ejercicio) => [ejercicio.id, ejercicio]));
+    const porId = new Map(
+      ejercicios.map((ejercicio) => [ejercicio.id, ejercicio]),
+    );
     const resolver = (id: number) => {
       const ejercicio = porId.get(id);
       if (ejercicio === undefined) {
@@ -113,18 +116,21 @@ export class CreatePlanUseCase {
       movilidad: dto.movilidad.map(resolver),
       core: dto.core.map(resolver),
       dias: dto.dias.map((dia) => ({ fuerza: dia.fuerza.map(resolver) })),
-      prescripcionesSemanales: dto.prescripcionesSemanales.map((prescripcion) => ({
-        series: prescripcion.series,
-        cantidadObjetivo: prescripcion.cantidadObjetivo,
-        rir: prescripcion.rir,
-        segundosDeDescanso: prescripcion.segundosDeDescanso,
-      })),
+      prescripcionesSemanales: dto.prescripcionesSemanales.map(
+        (prescripcion) => ({
+          series: prescripcion.series,
+          cantidadObjetivo: prescripcion.cantidadObjetivo,
+          rir: prescripcion.rir,
+          segundosDeDescanso: prescripcion.segundosDeDescanso,
+        }),
+      ),
       actorId,
       ahora: new Date(),
     });
 
     const registrado = await this.planes.registrar(plan);
 
-    return await toPlanRegistrado(registrado, this.fotoUrl);
+    const fotos = await resolverFotosDelPlan(registrado, this.fotoUrl);
+    return await toPlanRegistrado(registrado, fotos);
   }
 }

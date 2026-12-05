@@ -1,4 +1,3 @@
-import type { ResolveFotoUrl } from '../../../../common/application/storage/resolve-foto-url.js';
 import type { Plan } from '../../domain/entities/plan.entity.js';
 import type { EjercicioPlanificado } from '../../domain/value-objects/ejercicio-planificado.vo.js';
 import type {
@@ -8,25 +7,25 @@ import type {
 
 async function toEjerciciosDelPlan(
   items: readonly EjercicioPlanificado[],
-  fotoUrl: ResolveFotoUrl,
+  fotos: Map<number, string | null>,
 ): Promise<EjercicioDelPlanResult[]> {
   return await Promise.all(
     items.map(async (item) => ({
       id: item.ejercicio.id,
       nombre: item.ejercicio.nombre,
       orden: item.orden,
-      foto: await fotoUrl.execute(item.ejercicio.foto),
+      foto: fotos.get(item.ejercicio.id) ?? null,
     })),
   );
 }
 
 /**
- * Proyecta el agregado recién registrado al contrato de respuesta, firmando la
- * foto de cada ejercicio.
+ * Proyecta el agregado recién registrado al contrato de respuesta. Las fotos ya
+ * vienen resueltas por el caso de uso.
  */
 export async function toPlanRegistrado(
   plan: Plan,
-  fotoUrl: ResolveFotoUrl,
+  fotos: Map<number, string | null>,
 ): Promise<PlanRegistradoResult> {
   const dias = plan.diasPlan
     .getItems()
@@ -35,7 +34,7 @@ export async function toPlanRegistrado(
   const diasResult = await Promise.all(
     dias.map(async (dia) => ({
       orden: dia.orden,
-      fuerza: await toEjerciciosDelPlan(dia.ejercicios.getItems(), fotoUrl),
+      fuerza: await toEjerciciosDelPlan(dia.ejercicios.getItems(), fotos),
     })),
   );
   const prescripciones = plan.prescripcionesSemanales
@@ -54,8 +53,8 @@ export async function toPlanRegistrado(
     alumno: { id: plan.alumno.id, nombre: plan.alumno.nombre },
     profesor: { id: plan.profesor.id, nombre: plan.profesor.nombre },
     objetivo: { id: plan.objetivo.id, nombre: plan.objetivo.nombre },
-    movilidad: await toEjerciciosDelPlan(plan.movilidad.getItems(), fotoUrl),
-    core: await toEjerciciosDelPlan(plan.core.getItems(), fotoUrl),
+    movilidad: await toEjerciciosDelPlan(plan.movilidad.getItems(), fotos),
+    core: await toEjerciciosDelPlan(plan.core.getItems(), fotos),
     dias: diasResult,
     prescripcionesSemanales: prescripciones.map((prescripcion) => ({
       nroSemana: prescripcion.nroSemana,
