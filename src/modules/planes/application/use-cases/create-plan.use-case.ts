@@ -6,7 +6,7 @@ import { FindEjerciciosByIdsUseCase } from '../../../catalogo/ejercicios/applica
 import { FindObjetivoPlanByIdUseCase } from '../../../catalogo/objetivos-plan/application/use-cases/find-objetivo-plan-by-id.use-case.js';
 import { FindProfesorActivoByUsuarioIdUseCase } from '../../../profesores/application/use-cases/find-profesor-activo-by-usuario-id.use-case.js';
 import type { CreatePlanDto } from '../../presentation/dto/create-plan.dto.js';
-import { Plan } from '../../domain/entities/plan.entity.js';
+import { PlanFactory } from '../../domain/factories/plan.factory.js';
 import type { IPlanRepository } from '../../domain/interfaces/plan.repository.interface.js';
 import { PLAN_REPOSITORY } from '../../planes.repository-tokens.js';
 import { toPlanRegistrado } from '../mappers/plan-registrado.mapper.js';
@@ -16,7 +16,7 @@ import type { PlanRegistradoResult } from '../results/plan-registrado.result.js'
  * Registra un plan para un alumno activo asignado al profesor autenticado.
  *
  * Resuelve el actor y las referencias a través de los casos de uso dueños de
- * cada agregado, construye el agregado con `Plan.crear` y delega la numeración y
+ * cada agregado, construye el agregado con `PlanFactory.crear` y delega la numeración y
  * el no solapamiento al puerto de persistencia.
  */
 @Injectable()
@@ -103,7 +103,7 @@ export class CreatePlanUseCase {
       return ejercicio;
     };
 
-    const plan = Plan.crear({
+    const plan = PlanFactory.crear({
       alumno,
       profesor,
       objetivo,

@@ -6,7 +6,7 @@ import type { Profesor } from '../../../profesores/domain/entities/profesor.enti
 /**
  * Datos de construcción de un `Plan`.
  *
- * Es el contrato de entrada de `Plan.crear`: no valida nada por sí mismo y las
+ * Es el contrato de entrada de `PlanFactory.crear`: no valida nada por sí mismo y las
  * invariantes las aplica la raíz del agregado. La auditoría del alta la completa
  * el caso de uso a través de `actorId` y `ahora`.
  */

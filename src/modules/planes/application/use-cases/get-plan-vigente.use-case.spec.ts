@@ -9,6 +9,7 @@ import { Ejercicio } from '../../../catalogo/ejercicios/domain/entities/ejercici
 import type { ObjetivoPlan } from '../../../catalogo/objetivos-plan/domain/entities/objetivo-plan.entity.js';
 import type { Profesor } from '../../../profesores/domain/entities/profesor.entity.js';
 import { Plan } from '../../domain/entities/plan.entity.js';
+import { PlanFactory } from '../../domain/factories/plan.factory.js';
 import type { IPlanRepository } from '../../domain/interfaces/plan.repository.interface.js';
 import { ConsultaPlanesValidator } from '../../domain/services/consulta-planes.validator.js';
 import { GetPlanVigenteUseCase } from './get-plan-vigente.use-case.js';
@@ -39,7 +40,7 @@ function alumno(overrides: Partial<Alumno> = {}): Alumno {
 }
 
 function plan(): Plan {
-  const planCreado = Plan.crear({
+  const planCreado = PlanFactory.crear({
     alumno: alumno(),
     profesor: { id: 10, nombre: 'Profesor' } as Profesor,
     objetivo: { id: 30, nombre: 'Fuerza' } as ObjetivoPlan,

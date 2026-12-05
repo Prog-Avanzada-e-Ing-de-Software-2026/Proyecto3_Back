@@ -5,7 +5,7 @@ import { Alumno } from '../../../alumnos/domain/entities/alumno.entity.js';
 import { Ejercicio } from '../../../catalogo/ejercicios/domain/entities/ejercicio.entity.js';
 import { ObjetivoPlan } from '../../../catalogo/objetivos-plan/domain/entities/objetivo-plan.entity.js';
 import { Profesor } from '../../../profesores/domain/entities/profesor.entity.js';
-import { Plan } from './plan.entity.js';
+import { PlanFactory } from '../factories/plan.factory.js';
 import type { CrearPlan } from './plan.input.js';
 
 beforeAll(() => {
@@ -52,9 +52,9 @@ function codigo(accion: () => unknown): string {
   throw new Error('La operación debía fallar.');
 }
 
-describe('Plan.crear', () => {
+describe('PlanFactory.crear', () => {
   it('[RN-04] calcula la fecha de fin inclusiva de una duración válida', () => {
-    const plan = Plan.crear(crear());
+    const plan = PlanFactory.crear(crear());
 
     expect(plan.fechaDesde).toBe('2026-01-05');
     expect(plan.fechaHasta).toBe('2026-02-01');
@@ -63,7 +63,7 @@ describe('Plan.crear', () => {
   });
 
   it.each([4, 12])('[RN-04] acepta %i semanas', (cantidadSemanas) => {
-    const plan = Plan.crear(
+    const plan = PlanFactory.crear(
       crear({
         cantidadSemanas,
         prescripcionesSemanales: Array.from(
@@ -84,7 +84,7 @@ describe('Plan.crear', () => {
   it.each([3, 13])('[RN-04] rechaza %i semanas', (cantidadSemanas) => {
     expect(
       codigo(() =>
-        Plan.crear(
+        PlanFactory.crear(
           crear({
             cantidadSemanas,
             prescripcionesSemanales: Array.from(
@@ -107,7 +107,7 @@ describe('Plan.crear', () => {
     { bloque: 'core', overrides: { core: [] } },
     { bloque: 'fuerza', overrides: { dias: [{ fuerza: [] }] } },
   ])('[RN-01] rechaza el bloque vacío: $bloque', ({ overrides }) => {
-    expect(codigo(() => Plan.crear(crear(overrides)))).toBe(
+    expect(codigo(() => PlanFactory.crear(crear(overrides)))).toBe(
       'PLAN_BLOQUE_VACIO',
     );
   });
@@ -117,7 +117,7 @@ describe('Plan.crear', () => {
       fuerza: [ejercicio(100 + indice)],
     }));
 
-    expect(codigo(() => Plan.crear(crear({ dias })))).toBe(
+    expect(codigo(() => PlanFactory.crear(crear({ dias })))).toBe(
       'PLAN_DIAS_FUERA_DE_RANGO',
     );
   });
@@ -157,13 +157,13 @@ describe('Plan.crear', () => {
       overrides: { dias: [{ fuerza: [ejercicio(3), ejercicio(3)] }] },
     },
   ])('[RN-05] rechaza un ejercicio repetido: $caso', ({ overrides }) => {
-    expect(codigo(() => Plan.crear(crear(overrides)))).toBe(
+    expect(codigo(() => PlanFactory.crear(crear(overrides)))).toBe(
       'EJERCICIO_REPETIDO_EN_DIA',
     );
   });
 
   it('[RN-05] permite el mismo ejercicio en días distintos', () => {
-    const plan = Plan.crear(
+    const plan = PlanFactory.crear(
       crear({
         dias: [
           { fuerza: [ejercicio(3)] },
@@ -176,7 +176,7 @@ describe('Plan.crear', () => {
   });
 
   it('[RN-02] comparte movilidad y core y conserva el orden de días y bloques', () => {
-    const plan = Plan.crear(
+    const plan = PlanFactory.crear(
       crear({
         movilidad: [ejercicio(4), ejercicio(1)],
         core: [ejercicio(5), ejercicio(2)],
@@ -208,7 +208,7 @@ describe('Plan.crear', () => {
   it('[RN-07] exige una prescripción por semana', () => {
     expect(
       codigo(() =>
-        Plan.crear(
+        PlanFactory.crear(
           crear({
             prescripcionesSemanales: [
               { series: 3, cantidadObjetivo: 10, rir: 2, segundosDeDescanso: 90 },
@@ -238,7 +238,7 @@ describe('Plan.crear', () => {
 
     expect(
       codigo(() =>
-        Plan.crear(
+        PlanFactory.crear(
           crear({
             prescripcionesSemanales: [
               prescripcion,
@@ -253,7 +253,7 @@ describe('Plan.crear', () => {
   });
 
   it('[RN-06] asigna la progresión al plan y numera las semanas por posición', () => {
-    const plan = Plan.crear(crear());
+    const plan = PlanFactory.crear(crear());
 
     expect(plan.prescripcionesSemanales.getItems().map((p) => p.nroSemana)).toEqual(
       [1, 2, 3, 4],
@@ -261,7 +261,7 @@ describe('Plan.crear', () => {
   });
 
   it('normaliza el comentario y completa la auditoría de los hijos', () => {
-    const plan = Plan.crear(crear({ comentario: '  fuerza base  ' }));
+    const plan = PlanFactory.crear(crear({ comentario: '  fuerza base  ' }));
 
     expect(plan.comentario).toBe('fuerza base');
     expect(plan.createdAt).toBe(ahora);
@@ -287,6 +287,6 @@ describe('Plan.situacion', () => {
     ['2026-02-01', 'vigente'],
     ['2026-02-02', 'finalizado'],
   ])('[RN-08] con hoy %s la situación es %s', (hoy, esperada) => {
-    expect(Plan.crear(crear()).situacion(hoy)).toBe(esperada);
+    expect(PlanFactory.crear(crear()).situacion(hoy)).toBe(esperada);
   });
 });

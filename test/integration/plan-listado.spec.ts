@@ -8,6 +8,7 @@ import { ObjetivoPlan } from '../../src/modules/catalogo/objetivos-plan/domain/e
 import { Unidad } from '../../src/modules/catalogo/unidades/domain/entities/unidad.entity.js';
 import type { ActorConPerfil } from '../../src/common/domain/perfiles/actor-con-perfil.type.js';
 import { Plan } from '../../src/modules/planes/domain/entities/plan.entity.js';
+import { PlanFactory } from '../../src/modules/planes/domain/factories/plan.factory.js';
 import { MikroOrmPlanesListadosReader } from '../../src/modules/planes/infrastructure/queries/mikro-orm-planes-listados.reader.js';
 import { MikroOrmPlanRepository } from '../../src/modules/planes/infrastructure/repositories/mikro-orm-plan.repository.js';
 import { Profesor } from '../../src/modules/profesores/domain/entities/profesor.entity.js';
@@ -143,7 +144,7 @@ async function registrarPlan(
   const movilidad = await em.findOneOrFail(Ejercicio, { nombre: 'Movilidad' });
   const core = await em.findOneOrFail(Ejercicio, { nombre: 'Core' });
   const fuerza = await em.findOneOrFail(Ejercicio, { nombre: 'Sentadilla' });
-  const plan = Plan.crear({
+  const plan = PlanFactory.crear({
     alumno,
     profesor,
     objetivo,

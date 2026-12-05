@@ -1,5 +1,6 @@
 import type { Rel } from '@mikro-orm/core';
 import { Entity, ManyToOne, PrimaryKey, Property, Unique } from '@mikro-orm/decorators/legacy';
+import { ErrorSemantico } from '../../../../common/domain/errors/error-semantico.js';
 // oxlint-disable-next-line import/no-cycle -- el plan declara la colección inversa de sus prescripciones.
 import { Plan } from '../entities/plan.entity.js';
 
@@ -52,4 +53,39 @@ export class PrescripcionSemanal {
 
   @Property({ columnType: 'integer', nullable: true })
   deletedById: number | null = null;
+
+  static crear(datos: {
+    plan: Plan;
+    nroSemana: number;
+    series: number;
+    cantidadObjetivo: number;
+    rir: number | null;
+    segundosDeDescanso: number | null;
+    createdAt: Date;
+    createdById: number;
+    updatedAt: null;
+    updatedById: null;
+    deletedAt: null;
+    deletedById: null;
+  }): PrescripcionSemanal {
+    if (
+      !Number.isInteger(datos.series) ||
+      datos.series < 1 ||
+      !Number.isInteger(datos.cantidadObjetivo) ||
+      datos.cantidadObjetivo < 1 ||
+      (datos.rir !== null &&
+        (!Number.isInteger(datos.rir) || datos.rir < 0)) ||
+      (datos.segundosDeDescanso !== null &&
+        (!Number.isInteger(datos.segundosDeDescanso) ||
+          datos.segundosDeDescanso < 0))
+    ) {
+      throw new ErrorSemantico(
+        'entrada_invalida',
+        'PRESCRIPCION_INVALIDA',
+        'Cada prescripción requiere series y cantidad objetivo mayores que cero, y rir y descanso no negativos.',
+      );
+    }
+
+    return Object.assign(new PrescripcionSemanal(), datos);
+  }
 }
