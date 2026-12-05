@@ -3,7 +3,7 @@ import { toPage } from '../../../../common/application/pagination/pagination.map
 import { ErrorSemantico } from '../../../../common/domain/errors/error-semantico.js';
 import type { FindProfesorActivoByUsuarioIdUseCase } from '../../../profesores/application/use-cases/find-profesor-activo-by-usuario-id.use-case.js';
 import type { Alumno } from '../../domain/entities/alumno.entity.js';
-import type { IAlumnosAsignadosReader } from './alumnos-asignados.query.interface.js';
+import type { IAlumnoRepository } from '../../domain/interfaces/alumno.repository.interface.js';
 import { ListAlumnosAsignadosUseCase } from './list-alumnos-asignados.use-case.js';
 
 function alumno(id: number, nombre: string): Alumno {
@@ -12,7 +12,7 @@ function alumno(id: number, nombre: string): Alumno {
 
 function construir(
   profesor: FindProfesorActivoByUsuarioIdUseCase,
-  reader: IAlumnosAsignadosReader,
+  reader: IAlumnoRepository,
 ) {
   return new ListAlumnosAsignadosUseCase(profesor, reader);
 }
@@ -25,7 +25,7 @@ describe('ListAlumnosAsignadosUseCase', () => {
       execute: executeProfesor,
     } as unknown as FindProfesorActivoByUsuarioIdUseCase;
     const listar = vi.fn().mockResolvedValue(page);
-    const reader: IAlumnosAsignadosReader = { listar };
+    const reader = { listarAsignados: listar } as unknown as IAlumnoRepository;
 
     const resultado = await construir(profesor, reader).execute(
       { page: 1, limit: 10, nombre: 'so' },
@@ -53,7 +53,7 @@ describe('ListAlumnosAsignadosUseCase', () => {
       execute: vi.fn().mockResolvedValue(null),
     } as unknown as FindProfesorActivoByUsuarioIdUseCase;
     const listar = vi.fn();
-    const reader: IAlumnosAsignadosReader = { listar };
+    const reader = { listarAsignados: listar } as unknown as IAlumnoRepository;
 
     await expect(
       construir(profesor, reader).execute({ page: 1, limit: 10 }, 99),

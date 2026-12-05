@@ -3,11 +3,11 @@ import type { Page } from '../../../../common/application/pagination/page.interf
 import { mapPage } from '../../../../common/application/pagination/pagination.mapper.js';
 import { ErrorSemantico } from '../../../../common/domain/errors/error-semantico.js';
 import { FindProfesorActivoByUsuarioIdUseCase } from '../../../profesores/application/use-cases/find-profesor-activo-by-usuario-id.use-case.js';
-import { ALUMNOS_ASIGNADOS_READER } from '../../alumnos.repository-tokens.js';
+import { ALUMNO_REPOSITORY } from '../../alumnos.repository-tokens.js';
+import type { IAlumnoRepository } from '../../domain/interfaces/alumno.repository.interface.js';
 import type { ListAlumnosAsignadosDto } from '../../presentation/dto/list-alumnos-asignados.dto.js';
 import { toAlumnoAsignado } from '../mappers/alumno-asignado.mapper.js';
 import type { AlumnoAsignadoResult } from '../results/alumno-asignado.result.js';
-import type { IAlumnosAsignadosReader } from './alumnos-asignados.query.interface.js';
 
 /**
  * Lista los alumnos activos asignados al profesor autenticado.
@@ -20,8 +20,8 @@ import type { IAlumnosAsignadosReader } from './alumnos-asignados.query.interfac
 export class ListAlumnosAsignadosUseCase {
   constructor(
     private readonly profesorActivo: FindProfesorActivoByUsuarioIdUseCase,
-    @Inject(ALUMNOS_ASIGNADOS_READER)
-    private readonly alumnos: IAlumnosAsignadosReader,
+    @Inject(ALUMNO_REPOSITORY)
+    private readonly alumnos: IAlumnoRepository,
   ) {}
 
   async execute(
@@ -38,7 +38,7 @@ export class ListAlumnosAsignadosUseCase {
       );
     }
 
-    const page = await this.alumnos.listar({
+    const page = await this.alumnos.listarAsignados({
       profesorId: profesor.id,
       nombre: dto.nombre,
       incluirInactivos: dto.incluirInactivos === 'true',

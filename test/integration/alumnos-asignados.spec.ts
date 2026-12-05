@@ -2,7 +2,6 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { FindAlumnoByIdUseCase } from '../../src/modules/alumnos/application/use-cases/find-alumno-by-id.use-case.js';
 import { ListAlumnosAsignadosUseCase } from '../../src/modules/alumnos/application/use-cases/list-alumnos-asignados.use-case.js';
 import { Alumno } from '../../src/modules/alumnos/domain/entities/alumno.entity.js';
-import { MikroOrmAlumnosAsignadosReader } from '../../src/modules/alumnos/infrastructure/queries/mikro-orm-alumnos-asignados.reader.js';
 import { MikroOrmAlumnoRepository } from '../../src/modules/alumnos/infrastructure/repositories/mikro-orm-alumno.repository.js';
 import { Rol } from '../../src/modules/auth/domain/entities/rol.entity.js';
 import { Usuario } from '../../src/modules/auth/domain/entities/usuario.entity.js';
@@ -142,10 +141,9 @@ function casos() {
   const findProfesor = new FindProfesorActivoByUsuarioIdUseCase(
     profesorRepository,
   );
-  const reader = new MikroOrmAlumnosAsignadosReader(em.getRepository(Alumno));
-  const listar = new ListAlumnosAsignadosUseCase(findProfesor, reader);
+  const listar = new ListAlumnosAsignadosUseCase(findProfesor, alumnoRepository);
 
-  return { em, findAlumno, findProfesor, reader, listar };
+  return { em, findAlumno, findProfesor, listar };
 }
 
 beforeAll(async () => {
