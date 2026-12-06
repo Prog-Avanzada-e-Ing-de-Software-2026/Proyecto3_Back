@@ -220,6 +220,7 @@ const ROLES_INICIALES: readonly RolInicial[] = [
     nombre: NOMBRES_ROL.PROFESOR,
     permisos: [
       NOMBRES_PERMISO.PLAN_CREAR,
+      NOMBRES_PERMISO.PLAN_CONSULTAR,
       NOMBRES_PERMISO.ALUMNO_CONSULTAR,
       NOMBRES_PERMISO.EJERCICIO_CONSULTAR,
       NOMBRES_PERMISO.OBJETIVO_PLAN_CONSULTAR,
@@ -227,7 +228,7 @@ const ROLES_INICIALES: readonly RolInicial[] = [
   },
   {
     nombre: NOMBRES_ROL.ALUMNO,
-    permisos: [],
+    permisos: [NOMBRES_PERMISO.PLAN_CONSULTAR],
   },
 ];
 

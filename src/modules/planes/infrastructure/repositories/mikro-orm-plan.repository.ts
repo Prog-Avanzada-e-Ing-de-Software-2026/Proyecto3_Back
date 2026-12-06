@@ -4,8 +4,14 @@ import { Transactional } from '@mikro-orm/decorators/legacy';
 import type { EntityRepository } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import { ErrorSemantico } from '../../../../common/domain/errors/error-semantico.js';
+import { PaginationQueryHelper } from '../../../../common/infrastructure/queries/pagination-query-helper.js';
 import { Plan } from '../../domain/entities/plan.entity.js';
+import type {
+  ListPlanesQuery,
+  PlanesListados,
+} from '../../domain/interfaces/list-planes.query.interface.js';
 import type { IPlanRepository } from '../../domain/interfaces/plan.repository.interface.js';
+import { PlanQueryHelper } from '../queries/plan-query.helper.js';
 
 /**
  * Namespace del lock de aplicación que serializa las altas de un mismo alumno.
@@ -38,7 +44,13 @@ export class MikroOrmPlanRepository implements IPlanRepository {
     readonly repositorio: EntityRepository<Plan>,
   ) {}
 
-  @Transactional({ context: (self: MikroOrmPlanRepository) => self.repositorio })
+  @Transactional({
+    context: (self: MikroOrmPlanRepository) => self.repositorio,
+  })
+  // Deuda técnica: si la exclusión o el índice único rechazan la escritura en
+  // el flush, la excepción de PostgreSQL (23P01/23505) llega como 500. El lock
+  // y la comprobación previa evitan el caso habitual; traducir esas violaciones
+  // a 409 queda como mejora de robustez.
   async registrar(plan: Plan): Promise<Plan> {
     // `TransactionContext` resuelve el EntityManager de la transacción abierta
     // por el decorador, aunque el repositorio se haya creado sobre un fork que
@@ -85,5 +97,59 @@ export class MikroOrmPlanRepository implements IPlanRepository {
     await em.flush();
 
     return plan;
+  }
+
+  async listar(query: ListPlanesQuery): Promise<PlanesListados> {
+    const qb = this.repositorio
+      .createQueryBuilder('plan')
+      .where('plan.deleted_at is null');
+
+    for (const relacion of PlanQueryHelper.populateListado()) {
+      qb.leftJoinAndSelect(`plan.${relacion}`, relacion);
+    }
+
+    if (query.actor.tipo === 'alumno') {
+      qb.andWhere('plan.alumno_id = ?', [query.actor.id]);
+    } else {
+      qb.andWhere('alumno.profesor_asignado_id = ?', [query.actor.id]);
+    }
+    if (query.alumnoId !== undefined) {
+      qb.andWhere('plan.alumno_id = ?', [query.alumnoId]);
+    }
+
+    qb.orderBy({ 'plan.fechaDesde': 'desc', 'plan.id': 'desc' });
+    PaginationQueryHelper.applyPagination(qb, query);
+
+    const [items, total] = await qb.getResultAndCount();
+    const cantidades = new Map(
+      items.map((plan) => [
+        plan.id,
+        {
+          semanas: plan.prescripcionesSemanales.getItems().length,
+          dias: plan.diasPlan.getItems().length,
+        },
+      ]),
+    );
+
+    return { items, total, cantidades };
+  }
+
+  findVigenteByAlumno(alumnoId: number, hoy: string): Promise<Plan | null> {
+    return this.repositorio.findOne(
+      {
+        alumno: alumnoId,
+        fechaDesde: { $lte: hoy },
+        fechaHasta: { $gte: hoy },
+      },
+      {
+        populate: PlanQueryHelper.populateDetalle(),
+      },
+    );
+  }
+
+  findById(planId: number): Promise<Plan | null> {
+    return this.repositorio.findOne(planId, {
+      populate: PlanQueryHelper.populateDetalle(),
+    });
   }
 }

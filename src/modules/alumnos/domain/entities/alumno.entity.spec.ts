@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { ActorConPerfil } from '../../../../common/domain/perfiles/actor-con-perfil.type.js';
 import { ErrorSemantico } from '../../../../common/domain/errors/error-semantico.js';
 import { Rol } from '../../../auth/domain/entities/rol.entity.js';
 import { Usuario } from '../../../auth/domain/entities/usuario.entity.js';
@@ -141,5 +142,35 @@ describe('Alumno.elegibilidadParaPlan', () => {
   it('[RN-10] rechaza cuando el alumno está asignado a otro profesor', () => {
     const alumno = crearAlumno({ profesorAsignado: profesor(10) });
     expect(alumno.elegibilidadParaPlan(11)).toBe('no_asignado');
+  });
+});
+
+describe('Alumno.puedeSerConsultadoPor', () => {
+  const profesor = (id: number) => Object.assign(crearProfesor(), { id });
+  const actor = (tipo: ActorConPerfil['tipo'], id: number): ActorConPerfil => ({
+    tipo,
+    id,
+  });
+  const alumno = (id: number, profesorId: number) =>
+    Object.assign(crearAlumno({ profesorAsignado: profesor(profesorId) }), {
+      id,
+    });
+
+  it('[RN-35] permite al alumno titular', () => {
+    expect(alumno(20, 10).puedeSerConsultadoPor(actor('alumno', 20))).toBe(
+      true,
+    );
+  });
+
+  it('[RN-35] permite al profesor asignado', () => {
+    expect(alumno(20, 10).puedeSerConsultadoPor(actor('profesor', 10))).toBe(
+      true,
+    );
+  });
+
+  it('[RN-35] rechaza a otro alumno y a un profesor no asignado', () => {
+    const sujeto = alumno(20, 10);
+    expect(sujeto.puedeSerConsultadoPor(actor('alumno', 99))).toBe(false);
+    expect(sujeto.puedeSerConsultadoPor(actor('profesor', 11))).toBe(false);
   });
 });

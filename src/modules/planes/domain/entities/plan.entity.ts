@@ -24,6 +24,7 @@ import { DiaDelPlan } from './dia-del-plan.entity.js';
 import { PrescripcionSemanal } from '../value-objects/prescripcion-semanal.vo.js';
 // oxlint-disable-next-line import/no-cycle -- el catálogo vuelve al plan a través de los entrenamientos.
 import { EjercicioPlanificado } from '../value-objects/ejercicio-planificado.vo.js';
+export type SituacionPlan = 'finalizado' | 'vigente' | 'futuro';
 
 /**
  * Raíz del agregado Plan: la planificación mensual que un profesor arma para un
@@ -117,6 +118,21 @@ export class Plan {
 
   @Property({ columnType: 'integer', nullable: true })
   deletedById: number | null = null;
+
+  /** Indica si el período del plan incluye la fecha, con extremos inclusivos. */
+  estaActivo(hoy: string): boolean {
+    return this.fechaDesde <= hoy && hoy <= this.fechaHasta;
+  }
+
+  /**
+   * Situación del plan para una fecha dada, con rango inclusivo: finalizado
+   * si terminó antes de hoy, futuro si empieza después y vigente en el resto.
+   */
+  situacion(hoy: string): SituacionPlan {
+    if (this.estaActivo(hoy)) return 'vigente';
+    if (hoy < this.fechaDesde) return 'futuro';
+    return 'finalizado';
+  }
 
   /**
    * Indica si el período del plan se solapa con el rango dado, con extremos

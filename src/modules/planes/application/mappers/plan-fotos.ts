@@ -12,7 +12,9 @@ export async function resolverFotosDelPlan(
   const ejercicios = [
     ...plan.movilidad.getItems(),
     ...plan.core.getItems(),
-    ...plan.diasPlan.getItems().flatMap((dia) => dia.ejercicios.getItems()),
+    ...plan.diasPlan
+      .getItems()
+      .flatMap((dia) => dia.ejercicios.getItems()),
   ];
   const porId = new Map(
     ejercicios.map((item) => [item.ejercicio.id, item.ejercicio]),

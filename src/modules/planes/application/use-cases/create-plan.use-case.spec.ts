@@ -110,6 +110,9 @@ function construir(
         plan.asignarNumero(1);
         return plan;
       }),
+      findVigenteByAlumno: vi.fn(),
+      findById: vi.fn(),
+      listar: vi.fn(),
     } as IPlanRepository);
   const fotoUrl = {
     execute: vi.fn(async (clave: string | null) =>
@@ -148,20 +151,20 @@ describe('CreatePlanUseCase', () => {
     expect(resultado).toMatchObject({
       id: 99,
       numeroPlan: 1,
+      fechaRegistro: expect.any(String),
       fechaDesde: '2026-01-05',
       fechaHasta: '2026-02-01',
-      cantidadSemanas: 4,
       comentario: 'base',
       alumno: { id: 20, nombre: 'Alumno' },
-      profesor: { id: 10, nombre: 'Profesor' },
+      profesorId: 10,
       objetivo: { id: 30, nombre: 'Fuerza' },
     });
     expect(resultado.movilidad[0]).toMatchObject({
-      id: 1,
+      ejercicioId: 1,
       foto: 'url:mov',
     });
-    expect(resultado.dias[0].fuerza[0]).toMatchObject({
-      id: 3,
+    expect(resultado.dias[0].ejercicios[0]).toMatchObject({
+      ejercicioId: 3,
       foto: 'url:fuerza',
     });
     expect(resultado.prescripcionesSemanales.map((p) => p.nroSemana)).toEqual([
@@ -251,6 +254,6 @@ describe('CreatePlanUseCase', () => {
 
     expect(repositorio.registrar).toHaveBeenCalledOnce();
     expect(resultado.movilidad[0].foto).toBeNull();
-    expect(resultado.dias[0].fuerza[0].foto).toBeNull();
+    expect(resultado.dias[0].ejercicios[0].foto).toBeNull();
   });
 });
