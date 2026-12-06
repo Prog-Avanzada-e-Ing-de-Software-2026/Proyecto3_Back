@@ -122,7 +122,11 @@ export class CreatePlanUseCase {
       ahora: new Date(),
     });
 
-    const fotos = await resolverFotosDelPlan(plan, this.fotoUrl);
+    // Si el almacenamiento falla, el alta sigue con las fotos en null para no
+    // dejar el plan persistido sin respuesta ni romper el registro.
+    const fotos = await resolverFotosDelPlan(plan, this.fotoUrl).catch(
+      () => new Map<number, string | null>(),
+    );
     const registrado = await this.planes.registrar(plan);
 
     return toPlanRegistrado(registrado, fotos);

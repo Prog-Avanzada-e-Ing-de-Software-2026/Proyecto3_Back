@@ -150,3 +150,9 @@ Consecuencia: RN-13 exige que el origen sea un plan que el mismo profesor creó.
 ## Open Questions
 
 Ninguna que cambie las specs, el enfoque o las tareas. El límite de 1000 caracteres del comentario es una decisión técnica de este cambio y se puede ajustar sin tocar el contrato observable.
+
+## Deuda técnica
+
+- El orden de los días del plan se deriva de la posición enviada, no de una elección explícita del usuario (`DiaDelPlan`); revisar el modelo.
+- Las validaciones de `fechaHasta` y de la prescripción semanal viven en `PlanValidator`; evaluar si corresponden al agregado o al VO.
+- Traducción de las violaciones de exclusión/único de PostgreSQL (`23P01`/`23505`) a `409`: mejora de robustez pendiente en `MikroOrmPlanRepository`.
