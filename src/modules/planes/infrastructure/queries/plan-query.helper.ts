@@ -7,6 +7,23 @@ export class PlanQueryHelper {
     return ['alumno', 'profesor', 'objetivo'];
   }
 
+  /** Relaciones del listado: datos de la fila y colecciones para los conteos. */
+  static populateListado(): [
+    'alumno',
+    'profesor',
+    'objetivo',
+    'prescripcionesSemanales',
+    'diasPlan',
+  ] {
+    return [
+      'alumno',
+      'profesor',
+      'objetivo',
+      'prescripcionesSemanales',
+      'diasPlan',
+    ];
+  }
+
   static populateDetalle(): [
     'alumno',
     'profesor',

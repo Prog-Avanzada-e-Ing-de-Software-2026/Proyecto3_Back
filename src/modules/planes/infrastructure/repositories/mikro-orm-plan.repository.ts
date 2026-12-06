@@ -102,12 +102,11 @@ export class MikroOrmPlanRepository implements IPlanRepository {
   async listar(query: ListPlanesQuery): Promise<PlanesListados> {
     const qb = this.repositorio
       .createQueryBuilder('plan')
-      .leftJoinAndSelect('plan.alumno', 'alumno')
-      .leftJoinAndSelect('plan.profesor', 'profesor')
-      .leftJoinAndSelect('plan.objetivo', 'objetivo')
-      .leftJoinAndSelect('plan.prescripcionesSemanales', 'prescripcion')
-      .leftJoinAndSelect('plan.diasPlan', 'dia')
       .where('plan.deleted_at is null');
+
+    for (const relacion of PlanQueryHelper.populateListado()) {
+      qb.leftJoinAndSelect(`plan.${relacion}`, relacion);
+    }
 
     if (query.actor.tipo === 'alumno') {
       qb.andWhere('plan.alumno_id = ?', [query.actor.id]);
