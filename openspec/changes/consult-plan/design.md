@@ -123,6 +123,4 @@ Ninguna que cambie las specs, el enfoque o las tareas.
 
 ## Deuda técnica
 
-- El listado de planes resuelve los ids paginados y luego recarga las entidades con relaciones; evaluar una lectura de un paso o una proyección.
-- Los conteos de semanas y días del listado usan SQL crudo; evaluar una proyección tipada.
 - `PlanVigenteParamsDto` repite la forma de `ListPlanesDto`; unificar cuando se toque.
