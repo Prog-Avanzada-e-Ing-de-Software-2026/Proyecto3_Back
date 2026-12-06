@@ -53,7 +53,7 @@ export class CreatePlanUseCase {
       );
     }
     const elegibilidad = alumno.elegibilidadParaPlan(profesor.id);
-    if (elegibilidad === 'no_activo') {
+    if (alumno.deletedAt !== null || elegibilidad === 'no_activo') {
       throw new ErrorSemantico(
         'conflicto',
         'ALUMNO_NO_ACTIVO',

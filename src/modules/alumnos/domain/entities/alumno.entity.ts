@@ -143,7 +143,7 @@ export class Alumno {
    * error semántico correspondiente.
    */
   elegibilidadParaPlan(profesorId: number): 'ok' | 'no_activo' | 'no_asignado' {
-    if (!this.estaActivo() || this.deletedAt !== null) return 'no_activo';
+    if (!this.estaActivo()) return 'no_activo';
     if (!this.estaAsignadoA(profesorId)) return 'no_asignado';
     return 'ok';
   }
