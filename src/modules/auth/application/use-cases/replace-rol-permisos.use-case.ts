@@ -35,8 +35,13 @@ export class ReplaceRolPermisosUseCase {
     const solicitados = await resolverPermisos(dto.permisos, this.buscarPermiso);
 
     this.aplicarConjunto(rol, solicitados);
-    rol.updatedAt = new Date();
-    rol.updatedById = actorId ?? null;
+    // Un proceso interno sin actor —la carga inicial— no escribe la auditoría de
+    // edición: la base exige completar `updatedAt` y `updatedById` juntos, y el
+    // seed no puede inventar un usuario. Una operación con actor sí la escribe.
+    if (typeof actorId === 'number') {
+      rol.updatedAt = new Date();
+      rol.updatedById = actorId;
+    }
 
     await this.roles.save(rol);
 

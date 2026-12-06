@@ -11,6 +11,7 @@ import {
 import { Plan } from './plan.entity.js';
 // oxlint-disable-next-line import/no-cycle -- el catálogo vuelve al día a través del plan y los entrenamientos.
 import { EjercicioPlanificado } from '../value-objects/ejercicio-planificado.vo.js';
+import type { Ejercicio } from '../../../catalogo/ejercicios/domain/entities/ejercicio.entity.js';
 
 /**
  * Bloque de fuerza de una jornada del plan. Tiene identidad propia dentro del
@@ -56,4 +57,42 @@ export class DiaDelPlan {
 
   @Property({ columnType: 'integer', nullable: true })
   deletedById: number | null = null;
+
+  static crear(datos: {
+    plan: Plan;
+    orden: number;
+    fuerza: readonly Ejercicio[];
+    createdAt: Date;
+    createdById: number;
+    updatedAt: null;
+    updatedById: null;
+    deletedAt: null;
+    deletedById: null;
+  }): DiaDelPlan {
+    const dia = Object.assign(new DiaDelPlan(), {
+      plan: datos.plan,
+      orden: datos.orden,
+      createdAt: datos.createdAt,
+      createdById: datos.createdById,
+      updatedAt: datos.updatedAt,
+      updatedById: datos.updatedById,
+      deletedAt: datos.deletedAt,
+      deletedById: datos.deletedById,
+    });
+    dia.ejercicios.add(
+      datos.fuerza.map((ejercicio, indice) =>
+        EjercicioPlanificado.crear({
+          ejercicio,
+          orden: indice + 1,
+          createdAt: datos.createdAt,
+          createdById: datos.createdById,
+          updatedAt: datos.updatedAt,
+          updatedById: datos.updatedById,
+          deletedAt: datos.deletedAt,
+          deletedById: datos.deletedById,
+        }),
+      ),
+    );
+    return dia;
+  }
 }

@@ -47,4 +47,17 @@ export class EjercicioPlanificado {
 
   @Property({ columnType: 'integer', nullable: true })
   deletedById: number | null = null;
+
+  static crear(datos: {
+    ejercicio: Ejercicio;
+    orden: number;
+    createdAt: Date;
+    createdById: number;
+    updatedAt: null;
+    updatedById: null;
+    deletedAt: null;
+    deletedById: null;
+  }): EjercicioPlanificado {
+    return Object.assign(new EjercicioPlanificado(), datos);
+  }
 }

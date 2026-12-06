@@ -19,6 +19,14 @@ export class MikroOrmEjerciciosRepository implements IEjerciciosRepository {
     return this.ejercicios.findOne(id);
   }
 
+  async findByIds(ids: readonly number[]): Promise<Ejercicio[]> {
+    if (ids.length === 0) {
+      return [];
+    }
+
+    return await this.ejercicios.find({ id: { $in: [...ids] } });
+  }
+
   async findPage(query: ListEjerciciosQuery): Promise<EjerciciosPaginados> {
     const builder = this.ejercicios
       .createQueryBuilder('ejercicio')

@@ -56,16 +56,6 @@ async function seed() {
     nombre: 'Fuerza',
     createdAt: alta,
   });
-  const plan = Object.assign(new Plan(), {
-    fechaDesde: '2026-01-01',
-    fechaHasta: '2026-01-31',
-    numeroPlan: 1,
-    fechaRegistro: alta,
-    alumno,
-    profesor,
-    objetivo,
-    createdAt: alta,
-  });
   const categoria = Object.assign(new CategoriaEjercicio(), {
     nombre: 'General',
     createdAt: alta,
@@ -80,8 +70,27 @@ async function seed() {
     unidad,
     createdAt: alta,
   });
-  em.persist([profesor, alumno, objetivo, plan, categoria, unidad, ejercicio]);
+  em.persist([profesor, alumno, objetivo, categoria, unidad, ejercicio]);
   await em.flush();
+  // El plan se inserta por SQL para funcionar también cuando la prueba revierte
+  // a un esquema anterior a la columna `comentario`; esa columna es nullable.
+  const [insertado] = await em.getConnection().execute<{ id: number }[]>(
+    `insert into plan (fecha_desde, fecha_hasta, numero_plan, fecha_registro,
+       alumno_id, profesor_id, objetivo_id, created_at, created_by_id,
+       updated_at, updated_by_id, deleted_at, deleted_by_id)
+     values (?, ?, 1, ?, ?, ?, ?, ?, ?, null, null, null, null) returning id`,
+    [
+      '2026-01-01',
+      '2026-01-31',
+      alta,
+      alumno.id,
+      profesor.id,
+      objetivo.id,
+      alta,
+      usuarios[0].id,
+    ],
+  );
+  const plan = em.getReference(Plan, insertado.id);
   return { em, alumno, plan, ejercicio, actorId: usuarios[0].id };
 }
 

@@ -480,6 +480,9 @@ describe('Consultas de entrenamientos', () => {
       const { em, alumno, profesor, plan, planPara, sesion } =
         await prepararDatos();
       plan.fechaHasta = '2026-02-06';
+      // La exclusión de períodos se evalúa al escribir: persistir el recorte
+      // antes de insertar el plan contiguo evita que este lote los solape.
+      await em.flush();
       const siguientePlan = planPara(alumno, profesor, 2, '2026-02-07');
       const registros = Array.from({ length: total }, (_, indice) =>
         sesion(
@@ -795,6 +798,9 @@ describe('Consultas de entrenamientos', () => {
         registrar,
       } = await prepararDatos();
       plan.fechaHasta = '2026-07-05';
+      // Igual que en la paginación: el recorte debe persistirse antes del alta
+      // contigua para que la restricción de exclusión no vea un solapamiento.
+      await em.flush();
       const nuevoPlan = planPara(alumno, profesor, 2, '2026-07-06');
       const anterior = sesion('2026-07-01T18:00:00-03:00');
       const ultima = sesion('2026-07-02T18:00:00-03:00');

@@ -9,6 +9,7 @@ import { AlumnosModule } from './modules/alumnos/alumnos.module.js';
 import { EntrenamientosModule } from './modules/entrenamientos/entrenamientos.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { CatalogoModule } from './modules/catalogo/catalogo.module.js';
+import { PlanesModule } from './modules/planes/planes.module.js';
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { CatalogoModule } from './modules/catalogo/catalogo.module.js';
     CatalogoModule,
     AlumnosModule,
     EntrenamientosModule,
+    PlanesModule,
   ],
   providers: [
     {

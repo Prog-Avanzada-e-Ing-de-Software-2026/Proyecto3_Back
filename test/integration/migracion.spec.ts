@@ -43,6 +43,7 @@ const INDICES_ESPERADOS = [
   'material_nombre_lower_unique',
   'objetivo_plan_nombre_lower_unique',
   'plan_alumno_id_index',
+  'plan_alumno_numero_unique',
   'plan_core_inclusion_unique',
   'plan_movilidad_inclusion_unique',
   'plan_profesor_id_index',
@@ -114,6 +115,24 @@ describe(`migración de add-usuario-identity sobre PostgreSQL 18 (${POSTGRES_IMA
     expect(
       indices.filter((indice) => INDICES_ELIMINADOS.includes(indice)),
     ).toEqual([]);
+  }, 60_000);
+
+  it('[migracion] agrega el comentario y la exclusión de períodos por alumno', async () => {
+    const columnas = await entorno.orm.em
+      .getConnection()
+      .execute<{ is_nullable: string }[]>(
+        `select is_nullable from information_schema.columns where table_schema = 'public' and table_name = 'plan' and column_name = 'comentario';`,
+      );
+    expect(columnas).toHaveLength(1);
+    expect(columnas[0].is_nullable).toBe('YES');
+
+    const restricciones = await entorno.orm.em
+      .getConnection()
+      .execute<{ contype: string }[]>(
+        `select contype from pg_constraint where conname = 'plan_alumno_periodo_exclude';`,
+      );
+    expect(restricciones).toHaveLength(1);
+    expect(restricciones[0].contype).toBe('x');
   }, 60_000);
 
   it('[migracion] revierte los índices retirados y los deja fuera al reaplicar', async () => {
