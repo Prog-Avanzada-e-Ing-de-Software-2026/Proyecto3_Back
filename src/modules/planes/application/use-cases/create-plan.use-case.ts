@@ -84,13 +84,6 @@ export class CreatePlanUseCase {
       ]),
     ];
     const ejercicios = await this.findEjercicios.execute(idsEjercicios);
-    if (ejercicios.length !== idsEjercicios.length) {
-      throw new ErrorSemantico(
-        'entrada_invalida',
-        'EJERCICIO_NO_DISPONIBLE',
-        'Uno o más ejercicios indicados no están disponibles.',
-      );
-    }
     const porId = new Map(
       ejercicios.map((ejercicio) => [ejercicio.id, ejercicio]),
     );
