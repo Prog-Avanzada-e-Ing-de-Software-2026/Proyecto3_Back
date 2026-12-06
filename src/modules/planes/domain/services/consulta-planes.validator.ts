@@ -12,23 +12,20 @@ import type { Alumno } from '../../../alumnos/domain/entities/alumno.entity.js';
 @Injectable()
 export class ConsultaPlanesValidator {
   asegurarPuedeConsultar(actor: ActorConPerfil, alumno: Alumno): void {
-    if (actor.tipo === 'alumno') {
-      if (actor.id !== alumno.id) {
-        throw new ErrorSemantico(
-          'prohibido',
-          'ALUMNO_AJENO',
-          'Solo podés consultar tu propio plan.',
-        );
-      }
-      return;
-    }
+    if (alumno.puedeSerConsultadoPor(actor)) return;
 
-    if (!alumno.estaAsignadoA(actor.id)) {
+    if (actor.tipo === 'alumno') {
       throw new ErrorSemantico(
         'prohibido',
-        'ALUMNO_NO_ASIGNADO',
-        'Solo podés consultar el plan de tus alumnos asignados.',
+        'ALUMNO_AJENO',
+        'Solo podés consultar tu propio plan.',
       );
     }
+
+    throw new ErrorSemantico(
+      'prohibido',
+      'ALUMNO_NO_ASIGNADO',
+      'Solo podés consultar el plan de tus alumnos asignados.',
+    );
   }
 }

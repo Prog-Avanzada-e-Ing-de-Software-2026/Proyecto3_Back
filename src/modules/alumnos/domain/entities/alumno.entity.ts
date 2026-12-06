@@ -8,6 +8,7 @@ import {
   PrimaryKey,
   Property,
 } from '@mikro-orm/decorators/legacy';
+import type { ActorConPerfil } from '../../../../common/domain/perfiles/actor-con-perfil.type.js';
 import { ErrorSemantico } from '../../../../common/domain/errors/error-semantico.js';
 import {
   exigirFechaCalendario,
@@ -145,6 +146,12 @@ export class Alumno {
     if (!this.estaActivo() || this.deletedAt !== null) return 'no_activo';
     if (!this.estaAsignadoA(profesorId)) return 'no_asignado';
     return 'ok';
+  }
+
+  /** Predicado compartido (RN-35): alumno titular o profesor asignado. */
+  puedeSerConsultadoPor(actor: ActorConPerfil): boolean {
+    if (actor.tipo === 'alumno') return this.id === actor.id;
+    return this.estaAsignadoA(actor.id);
   }
   darDeBaja(): void {
     if (!this.estaActivo()) {

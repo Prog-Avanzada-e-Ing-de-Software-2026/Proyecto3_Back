@@ -23,6 +23,8 @@ function plan(overrides: Record<string, unknown> = {}): Plan {
       profesorAsignado: { id: 10 },
       estaActivo: () => true,
       estaAsignadoA: (id: number) => id === 10,
+      puedeSerConsultadoPor: (actor: ActorConPerfil) =>
+        actor.tipo === 'alumno' ? actor.id === 20 : actor.id === 10,
     },
     profesor: { id: 10 },
     objetivo: { id: 30, nombre: 'Fuerza' },
@@ -109,6 +111,8 @@ describe('GetPlanDetalleUseCase', () => {
           profesorAsignado: { id: 10 },
           estaActivo: () => false,
           estaAsignadoA: (id: number) => id === 10,
+          puedeSerConsultadoPor: (actor: ActorConPerfil) =>
+            actor.tipo === 'alumno' ? actor.id === 20 : actor.id === 10,
         },
       }),
     );
