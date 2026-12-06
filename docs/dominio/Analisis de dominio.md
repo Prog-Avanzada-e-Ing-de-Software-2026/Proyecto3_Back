@@ -65,7 +65,7 @@ Para decidir si un concepto es entidad o value object nos preguntamos si el sist
 Se identifican dos agregados principales, el primero de los cuales es Plan:
 
 ***Plan (Aggregate root):*** Representa la planificación del entrenamiento de un alumno para el siguiente mes, armada por su profesor. Se divide en los bloques de movilidad y core, comunes a todos los días, y fuerza, que cambia según el día.\
-Atributos: id, fechaDesde, fechaHasta, númeroPlan, fechaRegistro, movilidad, core, diasPlan, objetivo, alumno, profesor, prescripcionesSemanales.\
+Atributos: id, fechaDesde, fechaHasta, númeroPlan, fechaRegistro, movilidad, core, diasPlan, objetivo, alumno, profesor, prescripcionesSemanales, comentario (opcional).\
 Comportamientos: estaActivo(), abarcaRangoDeFechas(fechaDesde:Date,fechaHasta:Date), terminaPronto(cantDias).\
 Los atributos movilidad y core contienen varios EjercicioPlanificados.\
 El comportamiento abarcaRangoDeFechas() se usa para verificar que cuando un plan se cargue no exista un plan existente con el cual se solapen las fechas (devolverá TRUE si sus rangos de fecha se solapan aunque sea parcialmente).\
@@ -120,31 +120,37 @@ Atributos: id, nombre, descripción.\
 
 ## Reglas de negocio
 
-Las [40 reglas de negocio vigentes](Reglas%20de%20negocio.md) se mantienen en su documento normativo, con sus identificadores originales.
+Las [reglas de negocio vigentes](Reglas%20de%20negocio.md) se mantienen en su documento normativo, con sus identificadores originales.
 
 ## Comportamientos del dominio
 
 El sistema no solo guarda datos, también modela las acciones que realizan el profesor, el alumno y quien administra el gimnasio.
 
-Comandos (cambian el estado del sistema):
+### Comandos
+
+Los comandos cambian el estado del sistema. La raíz del agregado verifica sus invariantes antes de aceptar el cambio.
 
 - Registrar un plan para un alumno, con sus bloques, la organización de ejercicios por día y las prescripciones semanales.
 - Registrar un entrenamiento con los ejercicios y las series realizadas, y corregirlas o completarlas más tarde.
 - Dar de alta y de baja a alumnos y profesores, reactivar alumnos dados de baja y reasignar alumnos a otro profesor.
 - Administrar el catálogo: ejercicios, categorías, materiales, unidades de medida y objetivos de plan.
 
-Consultas (no cambian el estado del sistema):
+### Modelos de lectura
 
-- Seguimiento de planes: lista a los alumnos que no tienen un plan activo o cuyo plan está por terminar, para que el profesor sepa a quién prepararle uno nuevo.
+Las consultas no modifican el estado. Los modelos de lectura pueden combinar datos de varios agregados en una vista propia, sin cargar sus raíces y conservando las reglas de autorización.
+
+- **Plan de un alumno:** permite al alumno y a su profesor asignado consultar el plan vigente con sus bloques, días y prescripciones.
+- **Alumnos asignados:** permite al profesor consultar la información, el plan y el historial de entrenamientos de sus alumnos, con un filtro por estado.
+- **Seguimiento de planes:** lista a los alumnos activos que no tienen un plan vigente o cuyo plan está por terminar, para que el profesor sepa a quién prepararle uno nuevo.
 - Historial de entrenamientos: muestra los entrenamientos realizados por un alumno y permite ver la última carga que usó en cada ejercicio.
 - Asistencias: lista las fechas en que el alumno entrenó y cuenta los entrenamientos por semana o por mes en un período indicado.
 - Récord y evolución por ejercicio: permiten ver el mejor desempeño del alumno en un ejercicio y cómo progresó en el tiempo. Ambos se basan en el concepto de mejor serie.
 
-***Eventos***
+## Eventos de dominio
 
 Se identifican los siguientes eventos de dominio:
 
-- **Alumno dado de baja:** se dispara cuando el administrador da de baja a un alumno. Esto resulta en que el alumno deje de figurar en el seguimiento de planes.
+- **Alumno dado de baja:** se dispara cuando el administrador da de baja a un alumno. El alumno deja de figurar en el seguimiento de planes y no puede acceder a la aplicación. Mientras siga asignado, su profesor puede consultar su información, su plan y su historial de entrenamientos.
 - **Alumno reactivado:** se dispara cuando el administrador reactiva a un alumno dado de baja. Esto resulta en que el alumno vuelva a figurar en el seguimiento de planes si no tiene plan.
 - **Alumno reasignado a otro profesor:** se dispara cuando el administrador reasigna un alumno a otro profesor. Esto resulta en que el nuevo profesor pase a ser responsable del alumno y de su plan, y que el anterior deje de verlo entre sus alumnos.
 - **Profesor dado de baja:** se dispara cuando el administrador da de baja a un profesor. Esto resulta en que los alumnos que tenía asignados queden sin profesor.
