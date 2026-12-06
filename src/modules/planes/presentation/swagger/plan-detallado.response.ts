@@ -80,6 +80,9 @@ export class PlanDetalladoResponse implements PlanDetalladoResult {
   @ApiProperty({ type: String, format: 'date' })
   fechaHasta!: string;
 
+  @ApiProperty({ enum: ['finalizado', 'vigente', 'futuro'] })
+  situacion!: 'finalizado' | 'vigente' | 'futuro';
+
   @ApiProperty({ type: String, format: 'date-time' })
   fechaRegistro!: string;
 

@@ -125,6 +125,7 @@ async function seed(): Promise<Semilla> {
   const permisos = [
     NOMBRES_PERMISO.PLAN_CREAR,
     NOMBRES_PERMISO.PLAN_CONSULTAR,
+    NOMBRES_PERMISO.PLAN_EDITAR,
     NOMBRES_PERMISO.PLAN_ELIMINAR,
     NOMBRES_PERMISO.ALUMNO_CONSULTAR,
     NOMBRES_PERMISO.EJERCICIO_CONSULTAR,
@@ -305,6 +306,15 @@ function cuerpo(semilla: Semilla, overrides: Record<string, unknown> = {}) {
     })),
     ...overrides,
   };
+}
+
+function cuerpoSinAlumno(
+  semilla: Semilla,
+  overrides: Record<string, unknown> = {},
+) {
+  const body = { ...cuerpo(semilla, overrides) } as Record<string, unknown>;
+  delete body.alumnoId;
+  return body;
 }
 
 async function sesionDe(email: string) {
@@ -919,5 +929,149 @@ describe('DELETE /api/planes/:planId', () => {
     const profesor = await sesionDe(semilla.profesorEmail);
 
     await profesor.delete('/api/planes/abc').expect(400);
+  });
+});
+
+describe('PUT /api/planes/:planId', () => {
+  it('modifica el plan y responde 200 con la fecha y la situación', async () => {
+    const semilla = await seed();
+    const profesor = await sesionDe(semilla.profesorEmail);
+    const plan = await crearPlanVigente(profesor, semilla);
+
+    const respuesta = await profesor
+      .put(`/api/planes/${plan.id}`)
+      .send(
+        cuerpoSinAlumno(semilla, {
+          fechaDesde: fechaVigente(),
+          cantidadSemanas: 6,
+          comentario: 'ajuste',
+          prescripcionesSemanales: [1, 2, 3, 4, 5, 6].map(() => ({
+            series: 4,
+            cantidadObjetivo: 8,
+            rir: 1,
+            segundosDeDescanso: 60,
+          })),
+        }),
+      )
+      .expect(200);
+
+    expect(respuesta.body.fechaHasta).toBe(
+      sumarDias(fechaVigente(), 6 * 7 - 1),
+    );
+    expect(respuesta.body.numeroPlan).toBe(plan.numeroPlan);
+    expect(respuesta.body.situacion).toBe('vigente');
+  });
+
+  it('responde 409 cuando el plan está finalizado', async () => {
+    const semilla = await seed();
+    const profesor = await sesionDe(semilla.profesorEmail);
+    const plan = await crearPlanVigente(profesor, semilla, {
+      fechaDesde: sumarDias(fechaHoyArgentina(), -60),
+    });
+
+    const respuesta = await profesor
+      .put(`/api/planes/${plan.id}`)
+      .send(cuerpoSinAlumno(semilla))
+      .expect(409);
+
+    expect(respuesta.body.code).toBe('PLAN_FINALIZADO');
+  });
+
+  it('responde 409 cuando el período se solapa', async () => {
+    const semilla = await seed();
+    const profesor = await sesionDe(semilla.profesorEmail);
+    const plan = await crearPlanVigente(profesor, semilla);
+    await crearPlanVigente(profesor, semilla, {
+      fechaDesde: sumarDias(fechaVigente(), 28),
+    });
+
+    const respuesta = await profesor
+      .put(`/api/planes/${plan.id}`)
+      .send(
+        cuerpoSinAlumno(semilla, {
+          fechaDesde: sumarDias(fechaVigente(), 7),
+        }),
+      )
+      .expect(409);
+
+    expect(respuesta.body.code).toBe('PLAN_SOLAPADO');
+  });
+
+  it('responde 400 cuando se intenta cambiar el alumno', async () => {
+    const semilla = await seed();
+    const profesor = await sesionDe(semilla.profesorEmail);
+    const plan = await crearPlanVigente(profesor, semilla);
+
+    await profesor
+      .put(`/api/planes/${plan.id}`)
+      .send(cuerpo(semilla, { fechaDesde: fechaVigente() }))
+      .expect(400);
+  });
+
+  it('responde 400 con una duración inválida', async () => {
+    const semilla = await seed();
+    const profesor = await sesionDe(semilla.profesorEmail);
+    const plan = await crearPlanVigente(profesor, semilla);
+
+    await profesor
+      .put(`/api/planes/${plan.id}`)
+      .send(
+        cuerpoSinAlumno(semilla, {
+          fechaDesde: fechaVigente(),
+          cantidadSemanas: 3,
+        }),
+      )
+      .expect(400);
+  });
+
+  it('responde 401 sin sesión', async () => {
+    const semilla = await seed();
+    const profesor = await sesionDe(semilla.profesorEmail);
+    const plan = await crearPlanVigente(profesor, semilla);
+
+    await servidor()
+      .put(`/api/planes/${plan.id}`)
+      .send(cuerpoSinAlumno(semilla, { fechaDesde: fechaVigente() }))
+      .expect(401);
+  });
+
+  it('responde 403 cuando la sesión no tiene plan:editar', async () => {
+    const semilla = await seed();
+    const profesor = await sesionDe(semilla.profesorEmail);
+    const plan = await crearPlanVigente(profesor, semilla);
+    const sinPermiso = await sesionDe(semilla.sinPermisoEmail);
+
+    const respuesta = await sinPermiso
+      .put(`/api/planes/${plan.id}`)
+      .send(cuerpoSinAlumno(semilla, { fechaDesde: fechaVigente() }))
+      .expect(403);
+
+    expect(respuesta.body.code).toBe('SIN_PERMISO');
+  });
+
+  it('responde 403 cuando el plan es de un alumno no asignado', async () => {
+    const semilla = await seed();
+    const profesor = await sesionDe(semilla.profesorEmail);
+    const plan = await crearPlanVigente(profesor, semilla);
+    const profesorAjeno = await sesionDe(semilla.profesor2Email);
+
+    const respuesta = await profesorAjeno
+      .put(`/api/planes/${plan.id}`)
+      .send(cuerpoSinAlumno(semilla, { fechaDesde: fechaVigente() }))
+      .expect(403);
+
+    expect(respuesta.body.code).toBe('ALUMNO_NO_ASIGNADO');
+  });
+
+  it('responde 404 cuando el plan no existe', async () => {
+    const semilla = await seed();
+    const profesor = await sesionDe(semilla.profesorEmail);
+
+    const respuesta = await profesor
+      .put('/api/planes/999999')
+      .send(cuerpoSinAlumno(semilla, { fechaDesde: fechaVigente() }))
+      .expect(404);
+
+    expect(respuesta.body.code).toBe('PLAN_NO_ENCONTRADO');
   });
 });

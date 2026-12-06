@@ -7,6 +7,7 @@ import {
   HttpStatus,
   Param,
   Post,
+  Put,
   Query,
 } from '@nestjs/common';
 import {
@@ -33,10 +34,12 @@ import { DeletePlanUseCase } from '../application/use-cases/delete-plan.use-case
 import { GetPlanDetalleUseCase } from '../application/use-cases/get-plan-detalle.use-case.js';
 import { GetPlanVigenteUseCase } from '../application/use-cases/get-plan-vigente.use-case.js';
 import { ListPlanesUseCase } from '../application/use-cases/list-planes.use-case.js';
+import { UpdatePlanUseCase } from '../application/use-cases/update-plan.use-case.js';
 import { CreatePlanDto } from './dto/create-plan.dto.js';
 import { ListPlanesDto } from './dto/list-planes.dto.js';
 import { PlanParamsDto } from './dto/plan-params.dto.js';
 import { PlanVigenteParamsDto } from './dto/plan-vigente-params.dto.js';
+import { UpdatePlanDto } from './dto/update-plan.dto.js';
 import { PagePlanesListadosResponse } from './swagger/plan-listado.response.js';
 import { PlanDetalladoResponse } from './swagger/plan-detallado.response.js';
 
@@ -47,6 +50,7 @@ export class PlanesController {
   constructor(
     private readonly createPlan: CreatePlanUseCase,
     private readonly deletePlan: DeletePlanUseCase,
+    private readonly updatePlan: UpdatePlanUseCase,
     private readonly listPlanes: ListPlanesUseCase,
     private readonly getPlanVigente: GetPlanVigenteUseCase,
     private readonly getPlanDetalle: GetPlanDetalleUseCase,
@@ -73,6 +77,30 @@ export class PlanesController {
     @ActorActual() actorId: number,
   ): Promise<PlanDetalladoResult> {
     return await this.createPlan.execute(dto, actorId);
+  }
+
+  @Put(':planId')
+  @RequierePermiso(NOMBRES_PERMISO.PLAN_EDITAR)
+  @ApiOperation({ summary: 'Modifica un plan del profesor autenticado' })
+  @ApiOkResponse({ type: PlanDetalladoResponse })
+  @ApiSolicitudInvalida()
+  @ApiUnauthorizedResponse({ description: 'La sesión no es válida.' })
+  @ApiForbiddenResponse({
+    description:
+      'Falta el permiso, el perfil de profesor o la asignación del alumno.',
+  })
+  @ApiNotFoundResponse({
+    description: 'El plan no existe o está dado de baja.',
+  })
+  @ApiConflictResponse({
+    description: 'El plan está finalizado o el período se solapa.',
+  })
+  async update(
+    @Param() { planId }: PlanParamsDto,
+    @Body() dto: UpdatePlanDto,
+    @ActorActual() actorId: number,
+  ): Promise<PlanDetalladoResult> {
+    return await this.updatePlan.execute(planId, dto, actorId);
   }
 
   @Delete(':planId')

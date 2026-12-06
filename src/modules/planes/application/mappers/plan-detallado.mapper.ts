@@ -1,3 +1,4 @@
+import { fechaHoyArgentina } from '../../../../common/application/tiempo/fecha-hoy-argentina.js';
 import type { Plan } from '../../domain/entities/plan.entity.js';
 import type { EjercicioPlanificado } from '../../domain/value-objects/ejercicio-planificado.vo.js';
 import type {
@@ -39,6 +40,7 @@ export function toPlanDetallado(
     numeroPlan: plan.numeroPlan,
     fechaDesde: plan.fechaDesde,
     fechaHasta: plan.fechaHasta,
+    situacion: plan.situacion(fechaHoyArgentina()),
     fechaRegistro: plan.fechaRegistro.toISOString(),
     comentario: plan.comentario,
     alumno: { id: plan.alumno.id, nombre: plan.alumno.nombre },
