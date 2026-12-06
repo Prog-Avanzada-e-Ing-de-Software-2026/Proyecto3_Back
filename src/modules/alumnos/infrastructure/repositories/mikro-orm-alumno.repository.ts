@@ -1,9 +1,9 @@
 import { InjectRepository } from '@mikro-orm/nestjs';
-import type { FilterQuery } from '@mikro-orm/core';
 import type { EntityRepository } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import type { Page } from '../../../../common/application/pagination/page.interface.js';
 import { toPage } from '../../../../common/application/pagination/pagination.mapper.js';
+import { PaginationQueryHelper } from '../../../../common/infrastructure/queries/pagination-query-helper.js';
 import { PartialMatchQueryHelper } from '../../../../common/infrastructure/queries/partial-match-query-helper.js';
 import { Alumno } from '../../domain/entities/alumno.entity.js';
 import type { IAlumnoRepository } from '../../domain/interfaces/alumno.repository.interface.js';
@@ -30,26 +30,23 @@ export class MikroOrmAlumnoRepository implements IAlumnoRepository {
   async listarAsignados(
     query: BuscarAlumnosAsignadosQuery,
   ): Promise<Page<Alumno>> {
-    // Deuda técnica: esta consulta calcula el offset a mano porque `filters: false`
-    // (para incluir alumnos dados de baja) no es compatible con el QueryBuilder
-    // del `PaginationQueryHelper`. Migrar cuando el helper soporte desactivar el
-    // filtro de baja lógica.
     const condicion =
       PartialMatchQueryHelper.buildPartialMatchCondition<Alumno>(query.nombre, [
         'nombre',
       ]);
-    const where = {
-      profesorAsignado: query.profesorId,
-      ...condicion,
-      ...(query.incluirInactivos ? {} : { activo: true, deletedAt: null }),
-    } as FilterQuery<Alumno>;
+    const qb = this.alumnos
+      .createQueryBuilder('alumno')
+      .where({ profesorAsignado: query.profesorId, ...condicion })
+      .orderBy({ 'alumno.nombre': 'asc', 'alumno.id': 'asc' });
 
-    const [items, total] = await this.alumnos.findAndCount(where, {
-      orderBy: { nombre: 'asc', id: 'asc' },
-      limit: query.limit,
-      offset: (query.page - 1) * query.limit,
-      ...(query.incluirInactivos ? { filters: false } : {}),
-    });
+    // El QueryBuilder no aplica los filtros globales: la baja lógica se incluye
+    // solo cuando el alcance pide inactivos.
+    if (!query.incluirInactivos) {
+      qb.andWhere({ activo: true, deletedAt: null });
+    }
+
+    PaginationQueryHelper.applyPagination(qb, query);
+    const [items, total] = await qb.getResultAndCount();
 
     return toPage(items, total, query);
   }
