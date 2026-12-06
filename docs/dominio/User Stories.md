@@ -54,7 +54,7 @@ Como profesor, quiero registrar un plan de entrenamiento para un alumno, organiz
 - El sistema no debe permitir que las fechas del plan se solapen con las de otro plan del alumno, pero sí aceptar planes futuros.
 - El sistema debe asignar automáticamente el número de plan.
 - El sistema debe indicar la fecha de registro y el profesor del plan.
-- El sistema debe permitir crear el plan desde cero o copiando un plan anterior del mismo profesor, y permitir editar los datos copiados antes de guardar.
+- El profesor debe poder crear el plan desde cero o copiar un plan de uno de sus alumnos asignados, sin importar quién creó el plan de origen. Debe poder editar los datos copiados antes de guardar.
 - Donde se muestre un ejercicio, el sistema debe permitir ver su foto cuando la tenga.
 - El sistema debe informar que el plan fue registrado correctamente.
 
@@ -371,16 +371,16 @@ Como administrador, quiero dar de baja a un profesor, para que deje de operar en
 
 ### HU 22 - Consultar mis alumnos
 
-Como profesor, quiero consultar mis alumnos, para elegir con cuál trabajar y acceder a su plan e historial.
+Como profesor, quiero consultar mis alumnos para acceder a su información, su plan y su historial de entrenamientos.
 
 **Estimación:** 1 story points.
 
 #### Criterios de aceptación
 
-- El sistema debe listar los alumnos activos asignados al profesor.
+- El sistema debe listar únicamente los alumnos asignados al profesor y permitir incluir alumnos dados de baja o filtrar el listado por estado (activo o dado de baja).
 - El sistema debe mostrar, como mínimo, nombre y observaciones de cada alumno.
 - El sistema debe permitir buscar al alumno por nombre.
-- El sistema debe permitir acceder desde el alumno a su plan y a su historial de entrenamientos.
+- El sistema debe permitir acceder desde el listado al plan y al historial de entrenamientos de cada alumno, incluso si está dado de baja mientras siga asignado al profesor.
 - Si el profesor no tiene alumnos, el sistema debe informarlo.
 
 ### HU 23 - Asignar alumnos

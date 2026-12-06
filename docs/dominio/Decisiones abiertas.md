@@ -39,9 +39,7 @@ decisión ya existía en la documentación; la fila lleva el ID original y no se
 **Pregunta.** ¿P-04 existe como pantalla del nav, o el listado de planes se reduce a un selector
 _"desde cero / copiar un plan anterior"_ invocado desde P-03?
 
-**Por qué importa.** Define si sobran un ítem de navegación y una pantalla completa. `US-12` pide
-listar, copiar y eliminar planes; `RN-7` solo exige poder copiar un plan propio previo, y eso es un
-selector, no una superficie.
+**Por qué importa.** Define si hace falta un ítem de navegación y una pantalla propia. La HU 1 permite copiar un plan de un alumno asignado sin importar quién lo creó. Esa acción puede resolverse con un selector; listar y eliminar planes son necesidades separadas (HU 4 y HU 7).
 
 **Opciones.**
 
@@ -54,9 +52,8 @@ selector, no una superficie.
 
 - El título debe ser el alumno con su número de plan (`Lucía Gómez · Plan 3`), porque la numeración
   es **por alumno**, no global.
-- Los filtros _Personalizados / Copias_ no representan categorías del dominio: `RN-7` dice que un
-  plan se crea desde cero **o** copiando otro. El origen es un dato secundario, no un filtro.
-- Falta `Eliminar` (`US-12`) y falta un filtro útil (estado del plan o alumno).
+- Los filtros _Personalizados / Copias_ no representan categorías del dominio: la HU 1 permite crear un plan desde cero **o** copiando otro.
+- Falta `Eliminar` (HU 7) y falta un filtro útil (estado del plan o alumno).
 - Las tarjetas repiten el objetivo en el título y en el chip, y los valores no coinciden entre sí.
 
 **Recomendación.** Opción **A**.

@@ -62,10 +62,10 @@ Nav lateral (según rol): **Panel · Alumnos · Profesores\* · Planes\*\* · Ca
 | ID        | Pantalla            | Propósito único                                          | Acción primaria          | US                                        |
 | --------- | ------------------- | -------------------------------------------------------- | ------------------------ | ----------------------------------------- |
 | **P-01**  | Panel               | Ver alertas accionables del día                          | Resolver una alerta      | US-19 (RN-9)                              |
-| **P-02**  | Alumnos             | Ver y filtrar alumnos (sin plan / por vencer / vencidos) | Abrir alumno             | US-19                                     |
+| **P-02**  | Alumnos             | Consultar alumnos asignados y filtrar por estado; seguimiento de planes solo para alumnos activos | Abrir alumno | HU 5, HU 22 |
 | **P-03**  | Detalle de alumno   | Ver plan, historial, progreso y récord de ese alumno     | Crear/ver plan           | US-13, US-16, US-17, US-18 (RN-9)         |
-| **P-04**  | Planes              | Listar, copiar y eliminar planes del profesor            | Crear plan / copiar plan | US-12 (RN-7)                              |
-| **P-05**  | Constructor de plan | Armar/editar un plan (días, bloques, progresión)         | Guardar plan             | US-12 (RN-1..RN-8, RN-10, RN-13, RN-23)   |
+| **P-04**  | Planes              | Listar planes de alumnos asignados, copiar sin importar la autoría y eliminar cuando corresponda | Crear plan / copiar plan | HU 1, HU 4, HU 7 |
+| **P-05**  | Constructor de plan | Armar/editar un plan (días, bloques, progresión)         | Guardar plan             | HU 1, HU 6 (RN-01..RN-10, RN-12, RN-14)   |
 | **P-06**  | Ver plan de alumno  | Ver el plan asignado en modo lectura                     | —                        | US-13                                     |
 | **AD-01** | Alumnos (ABM)       | Alta / baja / reactivar alumnos                          | Alta de alumno           | US-06, US-07, US-08 (RN-16, RN-17, RN-19) |
 | **AD-02** | Profesores (ABM)    | Alta / baja de profesores                                | Alta de profesor         | US-09, US-10 (RN-15, RN-18)               |

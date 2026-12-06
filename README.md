@@ -30,7 +30,7 @@ y a las historias de usuario (`HU 1`..`HU 29`) del dominio.
 | --- | --- |
 | [`AGENTS.md`](AGENTS.md) | Guía operativa: flujo de trabajo, arquitectura, comandos y convenciones |
 | [`docs/dominio/Analisis de dominio.md`](docs/dominio/Analisis%20de%20dominio.md) | Lenguaje ubicuo y modelo del dominio (bounded context «Entrenamiento») |
-| [`docs/dominio/Reglas de negocio.md`](docs/dominio/Reglas%20de%20negocio.md) | Fuente de verdad de las 42 reglas de negocio |
+| [`docs/dominio/Reglas de negocio.md`](docs/dominio/Reglas%20de%20negocio.md) | Fuente de verdad de las reglas de negocio vigentes |
 | [`docs/dominio/User Stories.md`](docs/dominio/User%20Stories.md) | 29 historias de usuario con criterios de aceptación |
 | [`docs/dominio/Agregados y entidades.md`](docs/dominio/Agregados%20y%20entidades.md) | Agregados, entidades y value objects |
 | [`docs/dominio/Decisiones abiertas.md`](docs/dominio/Decisiones%20abiertas.md) | Decisiones pendientes (`D-nn`, `DW-nn`) |
@@ -463,7 +463,7 @@ El CI corre en cada push y pull request a `main` y `develop`:
 Cada Pull Request declara las reglas que implementa en una línea
 `Reglas: RN-01, RN-05`; el gate exige que cada regla declarada tenga al menos un
 test que pase, identificado con el tag `[RN-nn]`. Con `workflow_dispatch` y
-`enforce_all_rules` se exige el 100% de las 42 reglas antes del despliegue final.
+`enforce_all_rules` se exige el 100% de las reglas vigentes antes del despliegue final.
 
 ## Despliegue
 
