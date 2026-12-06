@@ -6,7 +6,7 @@ import { Ejercicio } from '../../../catalogo/ejercicios/domain/entities/ejercici
 import { ObjetivoPlan } from '../../../catalogo/objetivos-plan/domain/entities/objetivo-plan.entity.js';
 import { Profesor } from '../../../profesores/domain/entities/profesor.entity.js';
 import { PlanFactory } from '../factories/plan.factory.js';
-import type { CrearPlan } from './plan.input.js';
+import type { CrearPlan } from '../interfaces/plan.input.js';
 
 beforeAll(() => {
   initOrmMetadata();

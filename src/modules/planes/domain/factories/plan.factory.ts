@@ -6,7 +6,7 @@ import {
 import type { Ejercicio } from '../../../catalogo/ejercicios/domain/entities/ejercicio.entity.js';
 import { Plan } from '../entities/plan.entity.js';
 import { DiaDelPlan } from '../entities/dia-del-plan.entity.js';
-import type { CrearPlan } from '../entities/plan.input.js';
+import type { CrearPlan } from '../interfaces/plan.input.js';
 import { PlanValidator } from '../services/plan.validator.js';
 import { EjercicioPlanificado } from '../value-objects/ejercicio-planificado.vo.js';
 import { PrescripcionSemanal } from '../value-objects/prescripcion-semanal.vo.js';
