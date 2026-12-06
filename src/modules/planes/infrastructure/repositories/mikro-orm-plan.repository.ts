@@ -11,7 +11,6 @@ import type {
   PlanesListados,
 } from '../../domain/interfaces/list-planes.query.interface.js';
 import type { IPlanRepository } from '../../domain/interfaces/plan.repository.interface.js';
-import { calcularLimitesDeVigencia } from '../../domain/services/vigencia-plan.js';
 import { PlanQueryHelper } from '../queries/plan-query.helper.js';
 
 /**
@@ -103,8 +102,11 @@ export class MikroOrmPlanRepository implements IPlanRepository {
   async listar(query: ListPlanesQuery): Promise<PlanesListados> {
     const qb = this.repositorio
       .createQueryBuilder('plan')
-      .select(['plan.id'])
-      .leftJoin('plan.alumno', 'alumno')
+      .leftJoinAndSelect('plan.alumno', 'alumno')
+      .leftJoinAndSelect('plan.profesor', 'profesor')
+      .leftJoinAndSelect('plan.objetivo', 'objetivo')
+      .leftJoinAndSelect('plan.prescripcionesSemanales', 'prescripcion')
+      .leftJoinAndSelect('plan.diasPlan', 'dia')
       .where('plan.deleted_at is null');
 
     if (query.actor.tipo === 'alumno') {
@@ -119,37 +121,14 @@ export class MikroOrmPlanRepository implements IPlanRepository {
     qb.orderBy({ 'plan.fechaDesde': 'desc', 'plan.id': 'desc' });
     PaginationQueryHelper.applyPagination(qb, query);
 
-    const [filas, total] = await qb.getResultAndCount();
-    const ids = filas.map((fila) => fila.id);
-    if (ids.length === 0) {
-      return { items: [], total, cantidades: new Map() };
-    }
-
-    const planes = (await this.repositorio.find(
-      { id: { $in: ids } },
-      {
-        populate: PlanQueryHelper.populateBasico(),
-      },
-    )) as Plan[];
-    const porId = new Map(planes.map((plan) => [plan.id, plan]));
-    const items = ids
-      .map((id) => porId.get(id))
-      .filter((plan): plan is Plan => plan !== undefined);
-
-    const filasCantidades = await this.repositorio
-      .getEntityManager()
-      .getConnection()
-      .execute<{ plan_id: number; semanas: string; dias: string }[]>(
-        `select p.id as plan_id,
-           (select count(*) from prescripcion_semanal ps where ps.plan_id = p.id and ps.deleted_at is null)::text as semanas,
-           (select count(*) from dia_del_plan d where d.plan_id = p.id and d.deleted_at is null)::text as dias
-         from plan p where p.id in (${ids.map(() => '?').join(',')})`,
-        ids,
-      );
+    const [items, total] = await qb.getResultAndCount();
     const cantidades = new Map(
-      filasCantidades.map((fila) => [
-        fila.plan_id,
-        { semanas: Number(fila.semanas), dias: Number(fila.dias) },
+      items.map((plan) => [
+        plan.id,
+        {
+          semanas: plan.prescripcionesSemanales.getItems().length,
+          dias: plan.diasPlan.getItems().length,
+        },
       ]),
     );
 
@@ -157,13 +136,11 @@ export class MikroOrmPlanRepository implements IPlanRepository {
   }
 
   findVigenteByAlumno(alumnoId: number, hoy: string): Promise<Plan | null> {
-    const { fechaDesdeMaxima, fechaHastaMinima } =
-      calcularLimitesDeVigencia(hoy);
     return this.repositorio.findOne(
       {
         alumno: alumnoId,
-        fechaDesde: { $lte: fechaDesdeMaxima },
-        fechaHasta: { $gte: fechaHastaMinima },
+        fechaDesde: { $lte: hoy },
+        fechaHasta: { $gte: hoy },
       },
       {
         populate: PlanQueryHelper.populateDetalle(),

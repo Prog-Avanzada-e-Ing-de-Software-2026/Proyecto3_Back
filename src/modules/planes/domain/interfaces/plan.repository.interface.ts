@@ -14,9 +14,7 @@ export interface IPlanRepository {
 
   /**
    * Devuelve el plan no dado de baja del alumno cuyas fechas incluyen `hoy`
-   * (formato `YYYY-MM-DD`), con sus bloques y prescripciones cargados. La
-   * vigencia la define el dominio (`calcularLimitesDeVigencia`); el
-   * repositorio solo traduce esos límites a su consulta.
+   * (formato `YYYY-MM-DD`), con sus bloques y prescripciones cargados.
    */
   findVigenteByAlumno(alumnoId: number, hoy: string): Promise<Plan | null>;
 
