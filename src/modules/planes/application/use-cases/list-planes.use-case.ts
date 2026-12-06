@@ -46,18 +46,14 @@ export class ListPlanesUseCase {
       page,
       limit,
       alumnoId,
+      soloPropios: alumnoId === undefined,
     });
     const hoy = fechaHoyArgentina();
 
     return toPage(
       items.map((plan) => {
         const cantidad = cantidades.get(plan.id) ?? { semanas: 0, dias: 0 };
-        return toPlanListado(
-          plan,
-          hoy,
-          cantidad.semanas,
-          cantidad.dias,
-        );
+        return toPlanListado(plan, hoy, cantidad.semanas, cantidad.dias);
       }),
       total,
       { page, limit },

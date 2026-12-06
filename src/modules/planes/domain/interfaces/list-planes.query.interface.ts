@@ -6,6 +6,8 @@ export interface ListPlanesQuery {
   readonly page: number;
   readonly limit: number;
   readonly alumnoId?: number;
+  /** El listado general se limita a los planes del propio autor (RN-13). */
+  readonly soloPropios: boolean;
 }
 
 export interface PlanCantidades {

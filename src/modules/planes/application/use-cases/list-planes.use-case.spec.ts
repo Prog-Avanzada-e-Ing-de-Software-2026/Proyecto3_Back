@@ -82,6 +82,7 @@ describe('ListPlanesUseCase', () => {
       page: 1,
       limit: 10,
       alumnoId: undefined,
+      soloPropios: true,
     });
     expect(pagina).toEqual({
       items: [
@@ -139,7 +140,9 @@ describe('ListPlanesUseCase', () => {
       alumno(11),
     );
 
-    await expect(caso.execute({ page: 1, limit: 10, alumnoId: 20 }, 99)).rejects.toMatchObject({
+    await expect(
+      caso.execute({ page: 1, limit: 10, alumnoId: 20 }, 99),
+    ).rejects.toMatchObject({
       codigo: 'ALUMNO_NO_ASIGNADO',
       categoria: 'prohibido',
     });

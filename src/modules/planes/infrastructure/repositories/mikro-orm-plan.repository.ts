@@ -48,6 +48,10 @@ export class MikroOrmPlanRepository implements IPlanRepository {
   @Transactional({
     context: (self: MikroOrmPlanRepository) => self.repositorio,
   })
+  // Deuda técnica: si la exclusión o el índice único rechazan la escritura en
+  // el flush, la excepción de PostgreSQL (23P01/23505) llega como 500. El lock
+  // y la comprobación previa evitan el caso habitual; traducir esas violaciones
+  // a 409 queda como mejora de robustez.
   async registrar(plan: Plan): Promise<Plan> {
     // `TransactionContext` resuelve el EntityManager de la transacción abierta
     // por el decorador, aunque el repositorio se haya creado sobre un fork que
@@ -107,7 +111,7 @@ export class MikroOrmPlanRepository implements IPlanRepository {
       qb.andWhere('plan.alumno_id = ?', [query.actor.id]);
     } else {
       qb.andWhere('alumno.profesor_asignado_id = ?', [query.actor.id]);
-      if (query.alumnoId === undefined) {
+      if (query.soloPropios) {
         qb.andWhere('plan.profesor_id = ?', [query.actor.id]);
       }
     }
@@ -140,8 +144,8 @@ export class MikroOrmPlanRepository implements IPlanRepository {
       .getConnection()
       .execute<{ plan_id: number; semanas: string; dias: string }[]>(
         `select p.id as plan_id,
-           (select count(*) from prescripcion_semanal ps where ps.plan_id = p.id)::text as semanas,
-           (select count(*) from dia_del_plan d where d.plan_id = p.id)::text as dias
+           (select count(*) from prescripcion_semanal ps where ps.plan_id = p.id and ps.deleted_at is null)::text as semanas,
+           (select count(*) from dia_del_plan d where d.plan_id = p.id and d.deleted_at is null)::text as dias
          from plan p where p.id in (${ids.map(() => '?').join(',')})`,
         ids,
       );
