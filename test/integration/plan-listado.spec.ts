@@ -192,9 +192,24 @@ function lector() {
 describe('listado y detalle de planes', () => {
   it('el profesor ve solo los planes de sus alumnos asignados', async () => {
     const semilla = await seed();
-    const plan1 = await registrarPlan(semilla, semilla.alumno1Id, semilla.profesor1Id, '2026-01-01');
-    const plan2 = await registrarPlan(semilla, semilla.alumno1Id, semilla.profesor1Id, '2026-02-01');
-    await registrarPlan(semilla, semilla.alumno2Id, semilla.profesor2Id, '2026-01-01');
+    const plan1 = await registrarPlan(
+      semilla,
+      semilla.alumno1Id,
+      semilla.profesor1Id,
+      '2026-01-01',
+    );
+    const plan2 = await registrarPlan(
+      semilla,
+      semilla.alumno1Id,
+      semilla.profesor1Id,
+      '2026-02-01',
+    );
+    await registrarPlan(
+      semilla,
+      semilla.alumno2Id,
+      semilla.profesor2Id,
+      '2026-01-01',
+    );
     const actor: ActorConPerfil = { tipo: 'profesor', id: semilla.profesor1Id };
     const { listado } = lector();
 
@@ -206,8 +221,18 @@ describe('listado y detalle de planes', () => {
 
   it('el alumno ve sus propios planes y se excluyen los dados de baja', async () => {
     const semilla = await seed();
-    const plan1 = await registrarPlan(semilla, semilla.alumno1Id, semilla.profesor1Id, '2026-01-01');
-    const plan2 = await registrarPlan(semilla, semilla.alumno1Id, semilla.profesor1Id, '2026-02-01');
+    const plan1 = await registrarPlan(
+      semilla,
+      semilla.alumno1Id,
+      semilla.profesor1Id,
+      '2026-01-01',
+    );
+    const plan2 = await registrarPlan(
+      semilla,
+      semilla.alumno1Id,
+      semilla.profesor1Id,
+      '2026-02-01',
+    );
     await entorno.orm.em
       .getConnection()
       .execute(
@@ -225,8 +250,18 @@ describe('listado y detalle de planes', () => {
 
   it('pagina el listado con orden por fecha descendente e identificador', async () => {
     const semilla = await seed();
-    const plan1 = await registrarPlan(semilla, semilla.alumno1Id, semilla.profesor1Id, '2026-01-01');
-    const plan2 = await registrarPlan(semilla, semilla.alumno1Id, semilla.profesor1Id, '2026-02-01');
+    const plan1 = await registrarPlan(
+      semilla,
+      semilla.alumno1Id,
+      semilla.profesor1Id,
+      '2026-01-01',
+    );
+    const plan2 = await registrarPlan(
+      semilla,
+      semilla.alumno1Id,
+      semilla.profesor1Id,
+      '2026-02-01',
+    );
     const actor: ActorConPerfil = { tipo: 'profesor', id: semilla.profesor1Id };
     const { listado } = lector();
 
@@ -240,9 +275,24 @@ describe('listado y detalle de planes', () => {
 
   it('el historial por alumno incluye planes de cualquier autor asignado', async () => {
     const semilla = await seed();
-    const plan1 = await registrarPlan(semilla, semilla.alumno1Id, semilla.profesor1Id, '2026-01-01');
-    const plan2 = await registrarPlan(semilla, semilla.alumno1Id, semilla.profesor2Id, '2026-02-01');
-    await registrarPlan(semilla, semilla.alumno2Id, semilla.profesor2Id, '2026-01-01');
+    const plan1 = await registrarPlan(
+      semilla,
+      semilla.alumno1Id,
+      semilla.profesor1Id,
+      '2026-01-01',
+    );
+    const plan2 = await registrarPlan(
+      semilla,
+      semilla.alumno1Id,
+      semilla.profesor2Id,
+      '2026-02-01',
+    );
+    await registrarPlan(
+      semilla,
+      semilla.alumno2Id,
+      semilla.profesor2Id,
+      '2026-01-01',
+    );
     const actor: ActorConPerfil = { tipo: 'profesor', id: semilla.profesor1Id };
     const { listado } = lector();
 
@@ -256,6 +306,55 @@ describe('listado y detalle de planes', () => {
     expect(pagina.items.map((item) => item.id)).toEqual([plan2.id, plan1.id]);
     expect(pagina.items[0].profesor.id).toBe(semilla.profesor2Id);
     expect(pagina.total).toBe(2);
+  });
+
+  it('al reasignar el alumno, el profesor anterior pierde el acceso y el nuevo ve todo el historial', async () => {
+    const semilla = await seed();
+    const plan1 = await registrarPlan(
+      semilla,
+      semilla.alumno1Id,
+      semilla.profesor1Id,
+      '2026-01-01',
+    );
+    const plan2 = await registrarPlan(
+      semilla,
+      semilla.alumno1Id,
+      semilla.profesor2Id,
+      '2026-02-01',
+    );
+
+    await entorno.orm.em
+      .getConnection()
+      .execute('update alumno set profesor_asignado_id = ? where id = ?', [
+        semilla.profesor2Id,
+        semilla.alumno1Id,
+      ]);
+
+    const anterior: ActorConPerfil = {
+      tipo: 'profesor',
+      id: semilla.profesor1Id,
+    };
+    const nuevo: ActorConPerfil = { tipo: 'profesor', id: semilla.profesor2Id };
+    const { listado } = lector();
+
+    const delAnterior = await listado.listar({
+      actor: anterior,
+      page: 1,
+      limit: 10,
+      alumnoId: semilla.alumno1Id,
+    });
+    expect(delAnterior.items).toHaveLength(0);
+
+    const delNuevo = await listado.listar({
+      actor: nuevo,
+      page: 1,
+      limit: 10,
+      alumnoId: semilla.alumno1Id,
+    });
+    expect(delNuevo.items.map((item) => item.id).sort()).toEqual(
+      [plan1.id, plan2.id].sort(),
+    );
+    expect(delNuevo.total).toBe(2);
   });
 
   it('[RN-13] el listado general excluye los planes de otro autor para el mismo alumno', async () => {
@@ -294,7 +393,12 @@ describe('listado y detalle de planes', () => {
 
   it('findById devuelve el agregado con días y prescripciones', async () => {
     const semilla = await seed();
-    const plan1 = await registrarPlan(semilla, semilla.alumno1Id, semilla.profesor1Id, '2026-01-01');
+    const plan1 = await registrarPlan(
+      semilla,
+      semilla.alumno1Id,
+      semilla.profesor1Id,
+      '2026-01-01',
+    );
     const { repositorio } = lector();
 
     const detalle = await repositorio.findById(plan1.id);
