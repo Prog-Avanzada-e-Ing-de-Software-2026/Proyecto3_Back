@@ -82,7 +82,6 @@ describe('ListPlanesUseCase', () => {
       page: 1,
       limit: 10,
       alumnoId: undefined,
-      soloPropios: true,
     });
     expect(pagina).toEqual({
       items: [

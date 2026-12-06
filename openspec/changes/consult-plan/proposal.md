@@ -43,7 +43,7 @@ Ninguna. La asignación de `plan:consultar` a los roles es un dato de la carga i
 - **Dependencia con `register-plan`**: `PlanesModule`, `GET /api/alumnos/asignados` y la reconciliación de roles nacen en `register-plan` (HU 1). `consult-plan` los reutiliza. Si se implementa antes, incorpora la reconciliación y declara el módulo, pero no duplica la búsqueda de alumnos asignados.
 - **Fecha actual**: se calcula en `America/Argentina/Buenos_Aires` y se compara contra las columnas `date` inclusivas.
 - **Plan vigente único**: RN-09 y la restricción de exclusión de `register-plan` garantizan a lo sumo un plan vigente por alumno. No hay desempate.
-- **RN-13 en la copia asistida por el cliente**: el servidor no puede verificar que el origen de una copia lo haya creado el mismo profesor, porque solo recibe el alta nueva. La lectura expone `profesorId` para que el cliente filtre; la restricción no es imponible en el servidor sin un endpoint de copia.
+- **Copia de un plan asignado**: el profesor puede copiar un plan de cualquier alumno que tenga asignado, sin importar el autor (RN-13 ya no aplica). La lectura expone `profesorId` como dato informativo.
 
 ## Trazabilidad
 

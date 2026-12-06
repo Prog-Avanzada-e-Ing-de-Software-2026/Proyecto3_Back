@@ -213,7 +213,7 @@ describe('listado y detalle de planes', () => {
     const actor: ActorConPerfil = { tipo: 'profesor', id: semilla.profesor1Id };
     const { listado } = lector();
 
-    const pagina = await listado.listar({ actor, page: 1, limit: 10, soloPropios: true });
+    const pagina = await listado.listar({ actor, page: 1, limit: 10 });
 
     expect(pagina.items.map((item) => item.id)).toEqual([plan2.id, plan1.id]);
     expect(pagina.total).toBe(2);
@@ -242,7 +242,7 @@ describe('listado y detalle de planes', () => {
     const actor: ActorConPerfil = { tipo: 'alumno', id: semilla.alumno1Id };
     const { listado } = lector();
 
-    const pagina = await listado.listar({ actor, page: 1, limit: 10, soloPropios: true });
+    const pagina = await listado.listar({ actor, page: 1, limit: 10 });
 
     expect(pagina.items.map((item) => item.id)).toEqual([plan1.id]);
     expect(pagina.total).toBe(1);
@@ -265,8 +265,8 @@ describe('listado y detalle de planes', () => {
     const actor: ActorConPerfil = { tipo: 'profesor', id: semilla.profesor1Id };
     const { listado } = lector();
 
-    const primera = await listado.listar({ actor, page: 1, limit: 1, soloPropios: true });
-    const segunda = await listado.listar({ actor, page: 2, limit: 1, soloPropios: true });
+    const primera = await listado.listar({ actor, page: 1, limit: 1 });
+    const segunda = await listado.listar({ actor, page: 2, limit: 1 });
 
     expect(primera.items.map((item) => item.id)).toEqual([plan2.id]);
     expect(primera.total).toBe(2);
@@ -300,7 +300,6 @@ describe('listado y detalle de planes', () => {
       actor,
       page: 1,
       limit: 10,
-      soloPropios: false,
       alumnoId: semilla.alumno1Id,
     });
 
@@ -342,7 +341,6 @@ describe('listado y detalle de planes', () => {
       actor: anterior,
       page: 1,
       limit: 10,
-      soloPropios: false,
       alumnoId: semilla.alumno1Id,
     });
     expect(delAnterior.items).toHaveLength(0);
@@ -351,7 +349,6 @@ describe('listado y detalle de planes', () => {
       actor: nuevo,
       page: 1,
       limit: 10,
-      soloPropios: false,
       alumnoId: semilla.alumno1Id,
     });
     expect(delNuevo.items.map((item) => item.id).sort()).toEqual(
@@ -360,7 +357,7 @@ describe('listado y detalle de planes', () => {
     expect(delNuevo.total).toBe(2);
   });
 
-  it('[RN-13] el listado general excluye los planes de otro autor para el mismo alumno', async () => {
+  it('el listado general incluye los planes de los alumnos asignados sin importar el autor', async () => {
     const semilla = await seed();
     const propio = await registrarPlan(
       semilla,
@@ -377,22 +374,12 @@ describe('listado y detalle de planes', () => {
     const actor: ActorConPerfil = { tipo: 'profesor', id: semilla.profesor1Id };
     const { listado } = lector();
 
-    const general = await listado.listar({ actor, page: 1, limit: 10, soloPropios: true });
-    expect(general.items.map((item) => item.id)).toEqual([propio.id]);
-    expect(general.total).toBe(1);
+    const general = await listado.listar({ actor, page: 1, limit: 10 });
 
-    const historial = await listado.listar({
-      actor,
-      page: 1,
-      limit: 10,
-      soloPropios: false,
-      alumnoId: semilla.alumno1Id,
-    });
-    expect(historial.items.map((item) => item.id)).toEqual([
-      ajeno.id,
-      propio.id,
-    ]);
-    expect(historial.total).toBe(2);
+    expect(general.items.map((item) => item.id).sort()).toEqual(
+      [propio.id, ajeno.id].sort(),
+    );
+    expect(general.total).toBe(2);
   });
 
   it('findById devuelve el agregado con días y prescripciones', async () => {

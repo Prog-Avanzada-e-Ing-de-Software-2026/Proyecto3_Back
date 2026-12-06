@@ -46,7 +46,6 @@ export class ListPlanesUseCase {
       page,
       limit,
       alumnoId,
-      soloPropios: alumnoId === undefined,
     });
     const hoy = fechaHoyArgentina();
 

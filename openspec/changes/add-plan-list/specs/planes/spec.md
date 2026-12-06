@@ -30,16 +30,15 @@ El sistema SHALL exponer `GET /api/planes` para que un profesor consulte los pla
 - **WHEN** consulta la primera y la segunda página
 - **THEN** no se repiten filas, el total de páginas corresponde al conjunto filtrado y el orden es por `fechaDesde` descendente y, ante empate, por identificador descendente
 
-### Requirement: Limitar el listado general a los planes del profesor
+### Requirement: Incluir todos los planes de los alumnos asignados
 
-El listado general de un profesor SHALL incluir solo los planes que él autoría, para que la copia del cliente no ofrezca planes de otro profesor. El historial filtrado por `alumnoId` SHALL incluir los planes de cualquier autor. Trazabilidad: RN-13.
+El listado general de un profesor SHALL incluir los planes de todos los alumnos que tenga asignados, sin importar el autor, para que la copia pueda tomar cualquier plan visible. El `alumnoId` sigue limitando el listado al alumno indicado. Trazabilidad: HU 1.
 
 #### Scenario: Plan de otro autor para el mismo alumno
 
 - **GIVEN** un plan de un alumno asignado creado por otro profesor
 - **WHEN** el profesor consulta el listado general
-- **THEN** el plan no aparece
-- **AND** aparece al consultar el historial con `alumnoId`
+- **THEN** el plan aparece junto con los suyos
 
 #### Scenario: Alumno inexistente en el historial
 

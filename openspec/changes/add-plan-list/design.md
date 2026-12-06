@@ -33,7 +33,7 @@ Alternativa descartada: duplicar un `PlanDetalleResult` y un mapper. La estructu
 
 - `GET /api/planes` y `GET /api/planes/:planId` exigen `plan:consultar`. La sesión y el permiso los resuelve el guard global.
 - El listado de un profesor solo incluye planes de alumnos que siguen asignados a él; así el listado y el detalle autorizan con el mismo criterio.
-- El listado general también filtra por `plan.profesor_id`: el profesor ve solo los planes que él autoría, de modo que la copia del cliente no ofrezca planes de otro profesor (RN-13). El historial con `alumnoId` no filtra autor y muestra los planes de cualquier profesor para ese alumno.
+- El listado general incluye los planes de todos los alumnos asignados, sin filtrar por autor (la copia puede tomar cualquier plan visible). El historial con `alumnoId` se limita al alumno indicado.
 - El detalle no revela un plan ajeno: autoriza antes de mapear.
 - `GET /api/planes/vigente/:alumnoId` se conserva sin cambios y se declara antes de `:planId`.
 

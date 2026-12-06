@@ -88,7 +88,7 @@ type PlanVigenteResult = {
 };
 ```
 
-`EjercicioDelPlanResult` es `{ ejercicioId, nombre, orden, foto }`. El mapper firma cada foto con `ResolveFotoUrl` en paralelo. `profesorId` es el autor del plan y permite que el cliente aplique RN-13 al ofrecer el plan como origen de una copia.
+`EjercicioDelPlanResult` es `{ ejercicioId, nombre, orden, foto }`. El mapper firma cada foto con `ResolveFotoUrl` en paralelo. `profesorId` es el autor del plan y se expone como dato informativo.
 
 ### D7. Errores
 
@@ -112,7 +112,6 @@ Alternativa descartada: autorizar solo por rol y pertenencia sin permiso. El cat
 - [La fecha actual depende de la zona horaria] → el helper fija `America/Argentina/Buenos_Aires` y se prueba con un instante cercano a la medianoche.
 - [Fotos en serie] → se firman en paralelo; la cantidad de ejercicios de un plan es acotada.
 - [Dependencia con `register-plan`] → el módulo, el listado de alumnos asignados y la reconciliación nacen allí. `consult-plan` se implementa después o incorpora esos elementos si se adelanta.
-- [RN-13 no es imponible en el servidor] → la lectura expone `profesorId` y el cliente filtra el origen de la copia; una copia verificada por el servidor requeriría un endpoint de copia, fuera de alcance.
 
 ## Migration Plan
 
@@ -121,3 +120,9 @@ Sin migración. Se apoya en el esquema y en la restricción de exclusión de `re
 ## Open Questions
 
 Ninguna que cambie las specs, el enfoque o las tareas.
+
+## Deuda técnica
+
+- El listado de planes resuelve los ids paginados y luego recarga las entidades con relaciones; evaluar una lectura de un paso o una proyección.
+- Los conteos de semanas y días del listado usan SQL crudo; evaluar una proyección tipada.
+- `PlanVigenteParamsDto` repite la forma de `ListPlanesDto`; unificar cuando se toque.

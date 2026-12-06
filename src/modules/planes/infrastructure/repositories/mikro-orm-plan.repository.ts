@@ -111,9 +111,6 @@ export class MikroOrmPlanRepository implements IPlanRepository {
       qb.andWhere('plan.alumno_id = ?', [query.actor.id]);
     } else {
       qb.andWhere('alumno.profesor_asignado_id = ?', [query.actor.id]);
-      if (query.soloPropios) {
-        qb.andWhere('plan.profesor_id = ?', [query.actor.id]);
-      }
     }
     if (query.alumnoId !== undefined) {
       qb.andWhere('plan.alumno_id = ?', [query.alumnoId]);
