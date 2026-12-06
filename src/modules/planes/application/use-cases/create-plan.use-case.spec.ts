@@ -232,14 +232,17 @@ describe('CreatePlanUseCase', () => {
     });
   });
 
-  it('no persiste el plan si falla la resolución de fotos', async () => {
+  it('persiste el plan y deja las fotos en null si falla el storage', async () => {
     const { caso, repositorio } = construir({
       fotoUrl: {
         execute: vi.fn().mockRejectedValue(new Error('storage caído')),
       },
     });
 
-    await expect(caso.execute(dto(), 10)).rejects.toThrow('storage caído');
-    expect(repositorio.registrar).not.toHaveBeenCalled();
+    const resultado = await caso.execute(dto(), 10);
+
+    expect(repositorio.registrar).toHaveBeenCalledOnce();
+    expect(resultado.movilidad[0].foto).toBeNull();
+    expect(resultado.dias[0].fuerza[0].foto).toBeNull();
   });
 });
