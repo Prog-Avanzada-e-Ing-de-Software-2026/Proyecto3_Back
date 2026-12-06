@@ -1,5 +1,11 @@
 import type { Rel } from '@mikro-orm/core';
-import { Entity, ManyToOne, PrimaryKey, Property, Unique } from '@mikro-orm/decorators/legacy';
+import {
+  Entity,
+  ManyToOne,
+  PrimaryKey,
+  Property,
+  Unique,
+} from '@mikro-orm/decorators/legacy';
 import { ErrorSemantico } from '../../../../common/domain/errors/error-semantico.js';
 // oxlint-disable-next-line import/no-cycle -- el plan declara la colección inversa de sus prescripciones.
 import { Plan } from '../entities/plan.entity.js';
@@ -10,7 +16,10 @@ import { Plan } from '../entities/plan.entity.js';
  * ejercicio planificado.
  */
 @Entity({ tableName: 'prescripcion_semanal' })
-@Unique({ name: 'prescripcion_semanal_plan_semana_unique', properties: ['plan', 'nroSemana'] })
+@Unique({
+  name: 'prescripcion_semanal_plan_semana_unique',
+  properties: ['plan', 'nroSemana'],
+})
 export class PrescripcionSemanal {
   @PrimaryKey({ type: 'integer' })
   id!: number;
@@ -59,8 +68,8 @@ export class PrescripcionSemanal {
     nroSemana: number;
     series: number;
     cantidadObjetivo: number;
-    rir: number | null;
-    segundosDeDescanso: number | null;
+    rir: number;
+    segundosDeDescanso: number;
     createdAt: Date;
     createdById: number;
     updatedAt: null;
@@ -73,11 +82,10 @@ export class PrescripcionSemanal {
       datos.series < 1 ||
       !Number.isInteger(datos.cantidadObjetivo) ||
       datos.cantidadObjetivo < 1 ||
-      (datos.rir !== null &&
-        (!Number.isInteger(datos.rir) || datos.rir < 0)) ||
-      (datos.segundosDeDescanso !== null &&
-        (!Number.isInteger(datos.segundosDeDescanso) ||
-          datos.segundosDeDescanso < 0))
+      !Number.isInteger(datos.rir) ||
+      datos.rir < 0 ||
+      !Number.isInteger(datos.segundosDeDescanso) ||
+      datos.segundosDeDescanso < 0
     ) {
       throw new ErrorSemantico(
         'entrada_invalida',

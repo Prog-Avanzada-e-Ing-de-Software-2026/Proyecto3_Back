@@ -6,7 +6,10 @@ import { Ejercicio } from '../../../catalogo/ejercicios/domain/entities/ejercici
 import { ObjetivoPlan } from '../../../catalogo/objetivos-plan/domain/entities/objetivo-plan.entity.js';
 import { Profesor } from '../../../profesores/domain/entities/profesor.entity.js';
 import { PlanFactory } from '../factories/plan.factory.js';
-import type { CrearPlanInput } from '../interfaces/plan.input.js';
+import type {
+  CrearPlanInput,
+  CrearPrescripcionSemanal,
+} from '../interfaces/plan.input.js';
 
 beforeAll(() => {
   initOrmMetadata();
@@ -281,6 +284,28 @@ describe('PlanFactory.crear', () => {
       ).toBe('PRESCRIPCION_INVALIDA');
     },
   );
+
+  it('[RN-07] rechaza una prescripción con rir o descanso nulos al crear', () => {
+    const base = {
+      series: 3,
+      cantidadObjetivo: 10,
+      rir: 2,
+      segundosDeDescanso: 90,
+    };
+    for (const campo of ['rir', 'segundosDeDescanso'] as const) {
+      const invalida = {
+        ...base,
+        [campo]: null,
+      } as unknown as CrearPrescripcionSemanal;
+      expect(
+        codigo(() =>
+          PlanFactory.crear(
+            crear({ prescripcionesSemanales: [invalida, base, base, base] }),
+          ),
+        ),
+      ).toBe('PRESCRIPCION_INVALIDA');
+    }
+  });
 
   it('[RN-06] asigna la progresión al plan y numera las semanas por posición', () => {
     const plan = PlanFactory.crear(crear());
