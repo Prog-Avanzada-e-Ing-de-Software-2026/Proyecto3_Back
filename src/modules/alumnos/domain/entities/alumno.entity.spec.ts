@@ -28,7 +28,9 @@ function crearProfesor(): Profesor {
   });
 }
 
-function crearAlumno(overrides: Partial<Parameters<typeof Alumno.crear>[0]> = {}): Alumno {
+function crearAlumno(
+  overrides: Partial<Parameters<typeof Alumno.crear>[0]> = {},
+): Alumno {
   return Alumno.crear({
     nombre: 'Juan Perez',
     fechaNacimiento: '2000-03-15',
@@ -43,18 +45,28 @@ function crearAlumno(overrides: Partial<Parameters<typeof Alumno.crear>[0]> = {}
 describe('Alumno', () => {
   it('[alumno] rechaza los campos obligatorios vacios', () => {
     expect(() => crearAlumno({ nombre: '  ' })).toThrow(ErrorSemantico);
-    expect(() => crearAlumno({ numeroDocumento: '  ' })).toThrow(ErrorSemantico);
+    expect(() => crearAlumno({ numeroDocumento: '  ' })).toThrow(
+      ErrorSemantico,
+    );
     expect(() => crearAlumno({ numeroTelefono: '  ' })).toThrow(ErrorSemantico);
-    expect(() => crearAlumno({ usuario: undefined as unknown as Usuario })).toThrow(ErrorSemantico);
+    expect(() =>
+      crearAlumno({ usuario: undefined as unknown as Usuario }),
+    ).toThrow(ErrorSemantico);
   });
 
   it('[alumno] rechaza una fecha de nacimiento con formato invalido', () => {
-    expect(() => crearAlumno({ fechaNacimiento: '2000-3-5' })).toThrow(ErrorSemantico);
-    expect(() => crearAlumno({ fechaNacimiento: '2000-02-30' })).toThrow(ErrorSemantico);
+    expect(() => crearAlumno({ fechaNacimiento: '2000-3-5' })).toThrow(
+      ErrorSemantico,
+    );
+    expect(() => crearAlumno({ fechaNacimiento: '2000-02-30' })).toThrow(
+      ErrorSemantico,
+    );
   });
 
   it('[alumno][RN-33] conserva los ceros a la izquierda del numero de documento', () => {
-    expect(crearAlumno({ numeroDocumento: '00123456' }).numeroDocumento).toBe('00123456');
+    expect(crearAlumno({ numeroDocumento: '00123456' }).numeroDocumento).toBe(
+      '00123456',
+    );
   });
 
   it('[alumno] un alumno sin profesor asignado es valido', () => {
@@ -109,5 +121,25 @@ describe('Alumno', () => {
     const alumno = crearAlumno();
 
     expect(() => alumno.reactivar()).toThrow(ErrorSemantico);
+  });
+});
+
+describe('Alumno.elegibilidadParaPlan', () => {
+  const profesor = (id: number) => Object.assign(crearProfesor(), { id });
+
+  it('[RN-10] permite el plan cuando está activo y asignado al profesor', () => {
+    const alumno = crearAlumno({ profesorAsignado: profesor(10) });
+    expect(alumno.elegibilidadParaPlan(10)).toBe('ok');
+  });
+
+  it('[RN-10] rechaza cuando el alumno está dado de baja', () => {
+    const alumno = crearAlumno({ profesorAsignado: profesor(10) });
+    alumno.darDeBaja();
+    expect(alumno.elegibilidadParaPlan(10)).toBe('no_activo');
+  });
+
+  it('[RN-10] rechaza cuando el alumno está asignado a otro profesor', () => {
+    const alumno = crearAlumno({ profesorAsignado: profesor(10) });
+    expect(alumno.elegibilidadParaPlan(11)).toBe('no_asignado');
   });
 });

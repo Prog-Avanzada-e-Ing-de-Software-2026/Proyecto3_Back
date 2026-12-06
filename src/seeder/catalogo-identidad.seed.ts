@@ -1,8 +1,10 @@
 import type { INestApplicationContext } from '@nestjs/common';
 import { CreatePermisoUseCase } from '../modules/auth/application/use-cases/create-permiso.use-case.js';
 import { CreateRolUseCase } from '../modules/auth/application/use-cases/create-rol.use-case.js';
+import { FindRolByNombreUseCase } from '../modules/auth/application/use-cases/find-rol-by-nombre.use-case.js';
 import { ListPermisosUseCase } from '../modules/auth/application/use-cases/list-permisos.use-case.js';
 import { ListRolesUseCase } from '../modules/auth/application/use-cases/list-roles.use-case.js';
+import { ReplaceRolPermisosUseCase } from '../modules/auth/application/use-cases/replace-rol-permisos.use-case.js';
 import {
   NOMBRES_PERMISO,
   NOMBRES_ROL,
@@ -214,11 +216,14 @@ const ROLES_INICIALES: readonly RolInicial[] = [
       NOMBRES_PERMISO.PERMISO_EDITAR,
     ],
   },
-  // `Profesor` recibe los permisos de plan cuando exista la operación que los
-  // exige (`plan:crear`, HU 1); un permiso sin endpoint no se puede ejercer.
   {
     nombre: NOMBRES_ROL.PROFESOR,
-    permisos: [],
+    permisos: [
+      NOMBRES_PERMISO.PLAN_CREAR,
+      NOMBRES_PERMISO.ALUMNO_CONSULTAR,
+      NOMBRES_PERMISO.EJERCICIO_CONSULTAR,
+      NOMBRES_PERMISO.OBJETIVO_PLAN_CONSULTAR,
+    ],
   },
   {
     nombre: NOMBRES_ROL.ALUMNO,
@@ -238,6 +243,8 @@ export async function runCatalogoIdentidad(
 ): Promise<void> {
   const crearPermiso = app.get(CreatePermisoUseCase);
   const crearRol = app.get(CreateRolUseCase);
+  const buscarRol = app.get(FindRolByNombreUseCase);
+  const reemplazarPermisos = app.get(ReplaceRolPermisosUseCase);
   const listarPermisos = app.get(ListPermisosUseCase);
   const listarRoles = app.get(ListRolesUseCase);
 
@@ -260,5 +267,24 @@ export async function runCatalogoIdentidad(
     if (!rolesExistentes.has(rol.nombre)) {
       await crearRol.execute(rol, null);
     }
+  }
+
+  // Reconcilia los roles existentes sin quitar permisos asignados a mano: el
+  // conjunto resultante es la unión de los actuales y los esperados.
+  for (const rol of ROLES_INICIALES) {
+    const persistido = await buscarRol.execute(rol.nombre);
+    if (persistido === null) continue;
+
+    const actuales = new Set(
+      persistido.permisos.getItems().map((permiso) => permiso.nombre),
+    );
+    const faltantes = rol.permisos.filter((permiso) => !actuales.has(permiso));
+    if (faltantes.length === 0) continue;
+
+    await reemplazarPermisos.execute(
+      persistido.id,
+      { permisos: [...actuales, ...faltantes] },
+      null,
+    );
   }
 }

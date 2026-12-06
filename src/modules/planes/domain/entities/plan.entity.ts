@@ -9,6 +9,7 @@ import {
   PrimaryKey,
   Property,
 } from '@mikro-orm/decorators/legacy';
+import { ErrorSemantico } from '../../../../common/domain/errors/error-semantico.js';
 // oxlint-disable-next-line import/no-cycle -- el alumno declara la colección inversa de sus planes.
 import { Alumno } from '../../../alumnos/domain/entities/alumno.entity.js';
 // oxlint-disable-next-line import/no-cycle -- el profesor declara la colección inversa de sus planes.
@@ -47,6 +48,9 @@ export class Plan {
 
   @Property({ columnType: 'timestamptz' })
   fechaRegistro!: Date;
+
+  @Property({ type: 'text', nullable: true })
+  comentario: string | null = null;
 
   @ManyToOne(() => Alumno, {
     fieldName: 'alumno_id',
@@ -113,4 +117,26 @@ export class Plan {
 
   @Property({ columnType: 'integer', nullable: true })
   deletedById: number | null = null;
+
+  /**
+   * Indica si el período del plan se solapa con el rango dado, con extremos
+   * inclusivos (RN-09). La garantía atómica del alta sigue en el puerto
+   * `registrar`; este método expresa la misma regla en el dominio.
+   */
+  abarcaRangoDeFechas(fechaDesde: string, fechaHasta: string): boolean {
+    return this.fechaDesde <= fechaHasta && fechaDesde <= this.fechaHasta;
+  }
+
+  /** Completa el número que asigna la operación de puerto según el historial. */
+  asignarNumero(numero: number): void {
+    if (!Number.isInteger(numero) || numero < 1) {
+      throw new ErrorSemantico(
+        'entrada_invalida',
+        'NUMERO_PLAN_INVALIDO',
+        'El número de plan debe ser un entero mayor o igual a 1.',
+      );
+    }
+
+    this.numeroPlan = numero;
+  }
 }
