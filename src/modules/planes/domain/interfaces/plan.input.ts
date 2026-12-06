@@ -10,7 +10,7 @@ import type { Profesor } from '../../../profesores/domain/entities/profesor.enti
  * invariantes las aplica la raíz del agregado. La auditoría del alta la completa
  * el caso de uso a través de `actorId` y `ahora`.
  */
-export interface CrearPlan {
+export interface CrearPlanInput {
   alumno: Alumno;
   profesor: Profesor;
   objetivo: ObjetivoPlan;

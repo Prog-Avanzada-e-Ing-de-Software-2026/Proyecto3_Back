@@ -30,16 +30,18 @@ export class MikroOrmAlumnoRepository implements IAlumnoRepository {
   async listarAsignados(
     query: BuscarAlumnosAsignadosQuery,
   ): Promise<Page<Alumno>> {
-    const condicion = PartialMatchQueryHelper.buildPartialMatchCondition<Alumno>(
-      query.nombre,
-      ['nombre'],
-    );
+    // Deuda técnica: esta consulta calcula el offset a mano porque `filters: false`
+    // (para incluir alumnos dados de baja) no es compatible con el QueryBuilder
+    // del `PaginationQueryHelper`. Migrar cuando el helper soporte desactivar el
+    // filtro de baja lógica.
+    const condicion =
+      PartialMatchQueryHelper.buildPartialMatchCondition<Alumno>(query.nombre, [
+        'nombre',
+      ]);
     const where = {
       profesorAsignado: query.profesorId,
       ...condicion,
-      ...(query.incluirInactivos
-        ? {}
-        : { activo: true, deletedAt: null }),
+      ...(query.incluirInactivos ? {} : { activo: true, deletedAt: null }),
     } as FilterQuery<Alumno>;
 
     const [items, total] = await this.alumnos.findAndCount(where, {
