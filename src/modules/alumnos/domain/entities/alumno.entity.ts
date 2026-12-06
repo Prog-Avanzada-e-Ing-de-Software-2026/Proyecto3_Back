@@ -28,7 +28,10 @@ import type { CrearAlumno } from './alumno.input.js';
  * es un atributo del dominio que se mantiene coherente con la baja lógica.
  */
 @Entity({ tableName: 'alumno' })
-@Index({ name: 'alumno_profesor_asignado_index', properties: ['profesorAsignado'] })
+@Index({
+  name: 'alumno_profesor_asignado_index',
+  properties: ['profesorAsignado'],
+})
 export class Alumno {
   @PrimaryKey({ type: 'integer' })
   id!: number;
@@ -95,14 +98,27 @@ export class Alumno {
 
   static crear(datos: CrearAlumno): Alumno {
     if (datos.usuario === undefined || datos.usuario === null) {
-      throw new ErrorSemantico('entrada_invalida', 'USUARIO_REQUERIDO', 'El alumno requiere un usuario.');
+      throw new ErrorSemantico(
+        'entrada_invalida',
+        'USUARIO_REQUERIDO',
+        'El alumno requiere un usuario.',
+      );
     }
 
     const alumno = new Alumno();
     alumno.nombre = normalizarTextoObligatorio(datos.nombre, 'NOMBRE');
-    alumno.fechaNacimiento = exigirFechaCalendario(datos.fechaNacimiento, 'FECHA_NACIMIENTO');
-    alumno.numeroDocumento = normalizarTextoObligatorio(datos.numeroDocumento, 'NUMERO_DOCUMENTO');
-    alumno.numeroTelefono = normalizarTextoObligatorio(datos.numeroTelefono, 'NUMERO_TELEFONO');
+    alumno.fechaNacimiento = exigirFechaCalendario(
+      datos.fechaNacimiento,
+      'FECHA_NACIMIENTO',
+    );
+    alumno.numeroDocumento = normalizarTextoObligatorio(
+      datos.numeroDocumento,
+      'NUMERO_DOCUMENTO',
+    );
+    alumno.numeroTelefono = normalizarTextoObligatorio(
+      datos.numeroTelefono,
+      'NUMERO_TELEFONO',
+    );
     alumno.fechaIngreso = exigirMomento(datos.fechaIngreso);
     alumno.observaciones = datos.observaciones ?? null;
     alumno.activo = true;
@@ -114,6 +130,21 @@ export class Alumno {
 
   estaActivo(): boolean {
     return this.activo;
+  }
+
+  estaAsignadoA(profesorId: number): boolean {
+    return this.profesorAsignado?.id === profesorId;
+  }
+
+  /**
+   * Elegibilidad para recibir un plan de `profesorId`: activo, no dado de baja
+   * lógica y asignado a ese profesor. El caso de uso traduce el resultado al
+   * error semántico correspondiente.
+   */
+  elegibilidadParaPlan(profesorId: number): 'ok' | 'no_activo' | 'no_asignado' {
+    if (!this.estaActivo() || this.deletedAt !== null) return 'no_activo';
+    if (!this.estaAsignadoA(profesorId)) return 'no_asignado';
+    return 'ok';
   }
 
   darDeBaja(): void {
@@ -130,7 +161,11 @@ export class Alumno {
 
   reactivar(): void {
     if (this.estaActivo()) {
-      throw new ErrorSemantico('conflicto', 'ALUMNO_ACTIVO', 'El alumno no está dado de baja.');
+      throw new ErrorSemantico(
+        'conflicto',
+        'ALUMNO_ACTIVO',
+        'El alumno no está dado de baja.',
+      );
     }
 
     this.activo = true;

@@ -5,38 +5,30 @@ import type {
   PlanRegistradoResult,
 } from '../results/plan-registrado.result.js';
 
-async function toEjerciciosDelPlan(
+function toEjerciciosDelPlan(
   items: readonly EjercicioPlanificado[],
   fotos: Map<number, string | null>,
-): Promise<EjercicioDelPlanResult[]> {
-  return await Promise.all(
-    items.map(async (item) => ({
-      id: item.ejercicio.id,
-      nombre: item.ejercicio.nombre,
-      orden: item.orden,
-      foto: fotos.get(item.ejercicio.id) ?? null,
-    })),
-  );
+): EjercicioDelPlanResult[] {
+  return items.map((item) => ({
+    id: item.ejercicio.id,
+    nombre: item.ejercicio.nombre,
+    orden: item.orden,
+    foto: fotos.get(item.ejercicio.id) ?? null,
+  }));
 }
 
 /**
  * Proyecta el agregado recién registrado al contrato de respuesta. Las fotos ya
  * vienen resueltas por el caso de uso.
  */
-export async function toPlanRegistrado(
+export function toPlanRegistrado(
   plan: Plan,
   fotos: Map<number, string | null>,
-): Promise<PlanRegistradoResult> {
+): PlanRegistradoResult {
   const dias = plan.diasPlan
     .getItems()
     .slice()
     .sort((a, b) => a.orden - b.orden);
-  const diasResult = await Promise.all(
-    dias.map(async (dia) => ({
-      orden: dia.orden,
-      fuerza: await toEjerciciosDelPlan(dia.ejercicios.getItems(), fotos),
-    })),
-  );
   const prescripciones = plan.prescripcionesSemanales
     .getItems()
     .slice()
@@ -53,9 +45,12 @@ export async function toPlanRegistrado(
     alumno: { id: plan.alumno.id, nombre: plan.alumno.nombre },
     profesor: { id: plan.profesor.id, nombre: plan.profesor.nombre },
     objetivo: { id: plan.objetivo.id, nombre: plan.objetivo.nombre },
-    movilidad: await toEjerciciosDelPlan(plan.movilidad.getItems(), fotos),
-    core: await toEjerciciosDelPlan(plan.core.getItems(), fotos),
-    dias: diasResult,
+    movilidad: toEjerciciosDelPlan(plan.movilidad.getItems(), fotos),
+    core: toEjerciciosDelPlan(plan.core.getItems(), fotos),
+    dias: dias.map((dia) => ({
+      orden: dia.orden,
+      fuerza: toEjerciciosDelPlan(dia.ejercicios.getItems(), fotos),
+    })),
     prescripcionesSemanales: prescripciones.map((prescripcion) => ({
       nroSemana: prescripcion.nroSemana,
       series: prescripcion.series,

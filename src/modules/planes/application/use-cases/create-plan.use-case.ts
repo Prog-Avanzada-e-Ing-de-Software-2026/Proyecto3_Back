@@ -52,14 +52,15 @@ export class CreatePlanUseCase {
         'El alumno indicado no existe.',
       );
     }
-    if (!alumno.estaActivo() || alumno.deletedAt !== null) {
+    const elegibilidad = alumno.elegibilidadParaPlan(profesor.id);
+    if (elegibilidad === 'no_activo') {
       throw new ErrorSemantico(
         'conflicto',
         'ALUMNO_NO_ACTIVO',
         'El alumno indicado está dado de baja.',
       );
     }
-    if (alumno.profesorAsignado?.id !== profesor.id) {
+    if (elegibilidad === 'no_asignado') {
       throw new ErrorSemantico(
         'prohibido',
         'ALUMNO_NO_ASIGNADO',
@@ -121,9 +122,9 @@ export class CreatePlanUseCase {
       ahora: new Date(),
     });
 
+    const fotos = await resolverFotosDelPlan(plan, this.fotoUrl);
     const registrado = await this.planes.registrar(plan);
 
-    const fotos = await resolverFotosDelPlan(registrado, this.fotoUrl);
-    return await toPlanRegistrado(registrado, fotos);
+    return toPlanRegistrado(registrado, fotos);
   }
 }
