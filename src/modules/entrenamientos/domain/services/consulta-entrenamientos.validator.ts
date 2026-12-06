@@ -13,11 +13,7 @@ export class ConsultaEntrenamientosValidator {
         'El historial requiere un perfil de alumno activo.',
       );
     }
-    const autorizado =
-      actor.tipo === 'alumno'
-        ? actor.id === titular.id
-        : actor.id === titular.profesorAsignado?.id;
-    if (!autorizado) {
+    if (!titular.puedeSerConsultadoPor(actor)) {
       const mensaje =
         actor.tipo === 'alumno'
           ? 'Solo podés consultar tus propios entrenamientos.'

@@ -334,6 +334,18 @@ describe('PlanFactory.crear', () => {
   });
 });
 
+describe('Plan.situacion', () => {
+  it.each([
+    ['2026-01-04', 'futuro'],
+    ['2026-01-05', 'vigente'],
+    ['2026-01-20', 'vigente'],
+    ['2026-02-01', 'vigente'],
+    ['2026-02-02', 'finalizado'],
+  ])('[RN-08] con hoy %s la situación es %s', (hoy, esperada) => {
+    expect(PlanFactory.crear(crear()).situacion(hoy)).toBe(esperada);
+  });
+});
+
 describe('Plan.abarcaRangoDeFechas', () => {
   // El plan de `crear()` va del 2026-01-05 al 2026-02-01 (4 semanas).
   const plan = () => PlanFactory.crear(crear());

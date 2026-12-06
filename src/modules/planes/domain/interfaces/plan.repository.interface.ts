@@ -1,4 +1,8 @@
 import type { Plan } from '../entities/plan.entity.js';
+import type {
+  ListPlanesQuery,
+  PlanesListados,
+} from './list-planes.query.interface.js';
 
 export interface IPlanRepository {
   /**
@@ -7,4 +11,18 @@ export interface IPlanRepository {
    * concurrentes.
    */
   registrar(plan: Plan): Promise<Plan>;
+
+  /**
+   * Devuelve el plan no dado de baja del alumno cuyas fechas incluyen `hoy`
+   * (formato `YYYY-MM-DD`), con sus bloques y prescripciones cargados. La
+   * vigencia la define el dominio (`calcularLimitesDeVigencia`); el
+   * repositorio solo traduce esos límites a su consulta.
+   */
+  findVigenteByAlumno(alumnoId: number, hoy: string): Promise<Plan | null>;
+
+  /** Devuelve el plan con sus bloques, días y prescripciones, o `null` si no existe o está dado de baja. */
+  findById(planId: number): Promise<Plan | null>;
+
+  /** Devuelve la página de planes del actor y el total filtrado. */
+  listar(query: ListPlanesQuery): Promise<PlanesListados>;
 }

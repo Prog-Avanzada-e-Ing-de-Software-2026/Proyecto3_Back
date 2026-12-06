@@ -10,8 +10,8 @@ import { PlanFactory } from '../../domain/factories/plan.factory.js';
 import type { IPlanRepository } from '../../domain/interfaces/plan.repository.interface.js';
 import { PLAN_REPOSITORY } from '../../planes.repository-tokens.js';
 import { resolverFotosDelPlan } from '../mappers/plan-fotos.js';
-import { toPlanRegistrado } from '../mappers/plan-registrado.mapper.js';
-import type { PlanRegistradoResult } from '../results/plan-registrado.result.js';
+import { toPlanDetallado } from '../mappers/plan-detallado.mapper.js';
+import type { PlanDetalladoResult } from '../results/plan-detallado.result.js';
 
 /**
  * Registra un plan para un alumno activo asignado al profesor autenticado.
@@ -34,7 +34,7 @@ export class CreatePlanUseCase {
   async execute(
     dto: CreatePlanDto,
     actorId: number,
-  ): Promise<PlanRegistradoResult> {
+  ): Promise<PlanDetalladoResult> {
     const profesor = await this.profesorActivo.execute(actorId);
     if (profesor === null) {
       throw new ErrorSemantico(
@@ -110,14 +110,12 @@ export class CreatePlanUseCase {
       movilidad: dto.movilidad.map(resolver),
       core: dto.core.map(resolver),
       dias: dto.dias.map((dia) => ({ fuerza: dia.fuerza.map(resolver) })),
-      prescripcionesSemanales: dto.prescripcionesSemanales.map(
-        (prescripcion) => ({
-          series: prescripcion.series,
-          cantidadObjetivo: prescripcion.cantidadObjetivo,
-          rir: prescripcion.rir,
-          segundosDeDescanso: prescripcion.segundosDeDescanso,
-        }),
-      ),
+      prescripcionesSemanales: dto.prescripcionesSemanales.map((prescripcion) => ({
+        series: prescripcion.series,
+        cantidadObjetivo: prescripcion.cantidadObjetivo,
+        rir: prescripcion.rir,
+        segundosDeDescanso: prescripcion.segundosDeDescanso,
+      })),
       actorId,
       ahora: new Date(),
     });
@@ -129,6 +127,6 @@ export class CreatePlanUseCase {
     );
     const registrado = await this.planes.registrar(plan);
 
-    return toPlanRegistrado(registrado, fotos);
+    return toPlanDetallado(registrado, fotos);
   }
 }

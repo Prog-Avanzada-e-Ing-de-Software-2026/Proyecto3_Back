@@ -1,16 +1,16 @@
 import type { Plan } from '../../domain/entities/plan.entity.js';
 import type { EjercicioPlanificado } from '../../domain/value-objects/ejercicio-planificado.vo.js';
 import type {
-  EjercicioDelPlanResult,
-  PlanRegistradoResult,
-} from '../results/plan-registrado.result.js';
+  EjercicioDelPlanDetalladoResult,
+  PlanDetalladoResult,
+} from '../results/plan-detallado.result.js';
 
-function toEjerciciosDelPlan(
+function toEjercicios(
   items: readonly EjercicioPlanificado[],
   fotos: Map<number, string | null>,
-): EjercicioDelPlanResult[] {
+): EjercicioDelPlanDetalladoResult[] {
   return items.map((item) => ({
-    id: item.ejercicio.id,
+    ejercicioId: item.ejercicio.id,
     nombre: item.ejercicio.nombre,
     orden: item.orden,
     foto: fotos.get(item.ejercicio.id) ?? null,
@@ -18,13 +18,13 @@ function toEjerciciosDelPlan(
 }
 
 /**
- * Proyecta el agregado recién registrado al contrato de respuesta. Las fotos ya
- * vienen resueltas por el caso de uso.
+ * Proyecta el plan al contrato de lectura, ordenando días, ejercicios y semanas
+ * por su posición. Las fotos ya vienen resueltas por el caso de uso.
  */
-export function toPlanRegistrado(
+export function toPlanDetallado(
   plan: Plan,
   fotos: Map<number, string | null>,
-): PlanRegistradoResult {
+): PlanDetalladoResult {
   const dias = plan.diasPlan
     .getItems()
     .slice()
@@ -37,26 +37,25 @@ export function toPlanRegistrado(
   return {
     id: plan.id,
     numeroPlan: plan.numeroPlan,
-    fechaRegistro: plan.fechaRegistro,
     fechaDesde: plan.fechaDesde,
     fechaHasta: plan.fechaHasta,
+    fechaRegistro: plan.fechaRegistro.toISOString(),
     comentario: plan.comentario,
-    cantidadSemanas: prescripciones.length,
     alumno: { id: plan.alumno.id, nombre: plan.alumno.nombre },
-    profesor: { id: plan.profesor.id, nombre: plan.profesor.nombre },
+    profesorId: plan.profesor.id,
     objetivo: { id: plan.objetivo.id, nombre: plan.objetivo.nombre },
-    movilidad: toEjerciciosDelPlan(plan.movilidad.getItems(), fotos),
-    core: toEjerciciosDelPlan(plan.core.getItems(), fotos),
+    movilidad: toEjercicios(plan.movilidad.getItems(), fotos),
+    core: toEjercicios(plan.core.getItems(), fotos),
     dias: dias.map((dia) => ({
       orden: dia.orden,
-      fuerza: toEjerciciosDelPlan(dia.ejercicios.getItems(), fotos),
+      ejercicios: toEjercicios(dia.ejercicios.getItems(), fotos),
     })),
     prescripcionesSemanales: prescripciones.map((prescripcion) => ({
       nroSemana: prescripcion.nroSemana,
       series: prescripcion.series,
       cantidadObjetivo: prescripcion.cantidadObjetivo,
-      rir: prescripcion.rir ?? 0,
-      segundosDeDescanso: prescripcion.segundosDeDescanso ?? 0,
+      rir: prescripcion.rir,
+      segundosDeDescanso: prescripcion.segundosDeDescanso,
     })),
   };
 }
