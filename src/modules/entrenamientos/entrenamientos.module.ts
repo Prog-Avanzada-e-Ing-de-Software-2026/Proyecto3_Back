@@ -5,6 +5,7 @@ import { ObjectStorageModule } from '../../common/infrastructure/storage/object-
 import { AlumnosModule } from '../alumnos/alumnos.module.js';
 import { EjerciciosModule } from '../catalogo/ejercicios/ejercicios.module.js';
 import { ProfesoresModule } from '../profesores/profesores.module.js';
+import { ExistsEntrenamientosByPlanUseCase } from './application/use-cases/exists-entrenamientos-by-plan.use-case.js';
 import { FindUltimaCargaUseCase } from './application/use-cases/find-ultima-carga.use-case.js';
 import { FindEntrenamientoByIdUseCase } from './application/use-cases/find-entrenamiento-by-id.use-case.js';
 import { ListEntrenamientosUseCase } from './application/use-cases/list-entrenamientos.use-case.js';
@@ -29,10 +30,12 @@ import { EntrenamientosController } from './presentation/entrenamientos.controll
     ConsultaEntrenamientosValidator,
     ListEntrenamientosUseCase,
     FindEntrenamientoByIdUseCase,
+    ExistsEntrenamientosByPlanUseCase,
     {
       provide: ENTRENAMIENTO_REPOSITORY,
       useClass: MikroOrmEntrenamientoRepository,
     },
   ],
+  exports: [ExistsEntrenamientosByPlanUseCase],
 })
 export class EntrenamientosModule {}

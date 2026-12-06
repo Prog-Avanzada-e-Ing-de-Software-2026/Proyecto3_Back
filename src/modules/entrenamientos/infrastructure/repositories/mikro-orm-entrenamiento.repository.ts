@@ -93,4 +93,9 @@ export class MikroOrmEntrenamientoRepository implements IEntrenamientoRepository
       orderBy: { series: { id: 'asc' } },
     });
   }
+
+  async existsByPlan(planId: number): Promise<boolean> {
+    const total = await this.entrenamientos.count({ plan: planId });
+    return total !== 0;
+  }
 }

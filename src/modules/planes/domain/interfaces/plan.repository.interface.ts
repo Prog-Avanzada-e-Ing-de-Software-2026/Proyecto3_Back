@@ -12,6 +12,9 @@ export interface IPlanRepository {
    */
   registrar(plan: Plan): Promise<Plan>;
 
+  /** Persiste la baja lógica del plan en una transacción, sin borrar la fila. */
+  eliminar(plan: Plan): Promise<void>;
+
   /**
    * Devuelve el plan no dado de baja del alumno cuyas fechas incluyen `hoy`
    * (formato `YYYY-MM-DD`), con sus bloques y prescripciones cargados.

@@ -323,3 +323,36 @@ describe('registro persistente de planes', () => {
     expect(fila.numero_plan).toBe(1);
   });
 });
+
+describe('baja lógica de planes', () => {
+  it('persiste la baja con auditoría y excluye el plan de las lecturas', async () => {
+    const semilla = await seed();
+    const plan = await registrar(semilla, '2026-01-01');
+    const em = entorno.orm.em.fork();
+    const repositorio = new MikroOrmPlanRepository(em.getRepository(Plan));
+    const cargado = await repositorio.findById(plan.id);
+    expect(cargado).not.toBeNull();
+
+    const momento = new Date('2026-02-01T10:00:00Z');
+    cargado!.darDeBaja(semilla.actorId, momento);
+    await repositorio.eliminar(cargado!);
+
+    const lectura = entorno.orm.em.fork();
+    const repositorioLectura = new MikroOrmPlanRepository(
+      lectura.getRepository(Plan),
+    );
+    expect(await repositorioLectura.findById(plan.id)).toBeNull();
+    expect(
+      await repositorioLectura.findVigenteByAlumno(semilla.alumnoId, '2026-01-10'),
+    ).toBeNull();
+
+    const [fila] = await entorno.orm.em
+      .getConnection()
+      .execute<{ deleted_at: string | null; deleted_by_id: number | null }[]>(
+        'select deleted_at, deleted_by_id from plan where id = ?',
+        [plan.id],
+      );
+    expect(fila.deleted_at).not.toBeNull();
+    expect(fila.deleted_by_id).toBe(semilla.actorId);
+  });
+});

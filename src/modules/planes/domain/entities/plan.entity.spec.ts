@@ -366,3 +366,26 @@ describe('Plan.abarcaRangoDeFechas', () => {
     expect(sujeto.abarcaRangoDeFechas('2026-02-02', '2026-02-10')).toBe(false);
   });
 });
+
+describe('Plan.darDeBaja', () => {
+  it('registra la baja lógica con la auditoría del actor', () => {
+    const plan = PlanFactory.crear(crear());
+    const momento = new Date('2026-02-10T12:00:00Z');
+
+    plan.darDeBaja(99, momento);
+
+    expect(plan.deletedAt).toBe(momento);
+    expect(plan.deletedById).toBe(99);
+    expect(plan.updatedAt).toBe(momento);
+    expect(plan.updatedById).toBe(99);
+  });
+
+  it('rechaza una segunda baja', () => {
+    const plan = PlanFactory.crear(crear());
+    plan.darDeBaja(99, new Date('2026-02-10T12:00:00Z'));
+
+    expect(
+      codigo(() => plan.darDeBaja(99, new Date('2026-02-11T12:00:00Z'))),
+    ).toBe('PLAN_YA_DADO_DE_BAJA');
+  });
+});

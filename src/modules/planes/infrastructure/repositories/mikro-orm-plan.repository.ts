@@ -99,6 +99,13 @@ export class MikroOrmPlanRepository implements IPlanRepository {
     return plan;
   }
 
+  @Transactional({
+    context: (self: MikroOrmPlanRepository) => self.repositorio,
+  })
+  async eliminar(plan: Plan): Promise<void> {
+    this.repositorio.getEntityManager().persist(plan);
+  }
+
   async listar(query: ListPlanesQuery): Promise<PlanesListados> {
     const qb = this.repositorio
       .createQueryBuilder('plan')
