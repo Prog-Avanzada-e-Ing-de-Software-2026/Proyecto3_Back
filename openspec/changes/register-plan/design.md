@@ -100,7 +100,7 @@ En `CreatePlanUseCase`, en este orden:
 
 La copia es un flujo del cliente sobre la lectura de plan de HU 3: el profesor consulta un plan visible, el front precarga el formulario, el profesor ajusta y envía `POST /api/planes`. Este cambio no expone endpoint ni lógica de copia en el servidor.
 
-Consecuencia: RN-13 exige que el origen sea un plan que el mismo profesor creó. En una copia asistida por el cliente el servidor no puede verificarlo, porque solo recibe el alta nueva. Por eso se deja asentado que **RN-13 no queda garantizada por el backend en la copia**: la garantía vive en el cliente, cuyo origen de copia es el listado general filtrado por autor (RN-13). El servidor acepta altas manuales con cualquier contenido válido. Copiar un plan que no sea el vigente requiere la lectura de historial de HU 4 o HU 5.
+RN-13 ya no aplica: el profesor puede copiar un plan de cualquier alumno que tenga asignado, sin importar el autor. La copia sigue siendo un flujo del cliente sobre la lectura visible y el servidor acepta el alta nueva con cualquier contenido válido. Copiar un plan que no sea el vigente requiere la lectura de historial de HU 4 o HU 5.
 
 ### D8. Fotos de ejercicios
 
