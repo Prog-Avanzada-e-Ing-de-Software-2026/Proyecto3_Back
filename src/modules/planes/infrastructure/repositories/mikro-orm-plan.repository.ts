@@ -6,6 +6,7 @@ import { Injectable } from '@nestjs/common';
 import { ErrorSemantico } from '../../../../common/domain/errors/error-semantico.js';
 import { PaginationQueryHelper } from '../../../../common/infrastructure/queries/pagination-query-helper.js';
 import { Plan } from '../../domain/entities/plan.entity.js';
+import type { HijosDelPlanRemovidos } from '../../domain/entities/plan.entity.js';
 import type {
   ListPlanesQuery,
   PlanesListados,
@@ -104,6 +105,61 @@ export class MikroOrmPlanRepository implements IPlanRepository {
   })
   async eliminar(plan: Plan): Promise<void> {
     this.repositorio.getEntityManager().persist(plan);
+  }
+
+  @Transactional({
+    context: (self: MikroOrmPlanRepository) => self.repositorio,
+  })
+  async actualizar(
+    plan: Plan,
+    removidos: HijosDelPlanRemovidos,
+  ): Promise<Plan> {
+    const em =
+      TransactionContext.getEntityManager() ??
+      this.repositorio.getEntityManager();
+    const ctx = em.getTransactionContext();
+    const connection = em.getConnection() as unknown as RawConnection;
+    const alumnoId = plan.alumno.id;
+
+    await connection.execute(
+      'select pg_advisory_xact_lock(?, ?)',
+      [NAMESPACE_LOCK_PLANES, alumnoId],
+      'all',
+      ctx,
+    );
+
+    const [filaSolape] = await connection.execute<{ total: string }[]>(
+      `select count(*)::text as total from plan
+       where alumno_id = ? and deleted_at is null and id <> ?
+         and fecha_desde <= ? and fecha_hasta >= ?`,
+      [alumnoId, plan.id, plan.fechaHasta, plan.fechaDesde],
+      'all',
+      ctx,
+    );
+    if (Number(filaSolape.total) > 0) {
+      throw new ErrorSemantico(
+        'conflicto',
+        'PLAN_SOLAPADO',
+        'El período del plan se solapa con otro plan vigente del alumno.',
+      );
+    }
+
+    const diasRemovidos = removidos.dias;
+    const ejerciciosRemovidos = [
+      ...removidos.ejercicios,
+      ...diasRemovidos.flatMap((dia) => dia.ejercicios.getItems()),
+    ];
+
+    if (diasRemovidos.length > 0) em.remove(diasRemovidos);
+    if (removidos.prescripcionesSemanales.length > 0) {
+      em.remove(removidos.prescripcionesSemanales);
+    }
+    if (ejerciciosRemovidos.length > 0) em.remove(ejerciciosRemovidos);
+
+    em.persist(plan);
+    await em.flush();
+
+    return plan;
   }
 
   async listar(query: ListPlanesQuery): Promise<PlanesListados> {

@@ -13,6 +13,7 @@ function plan(overrides: Record<string, unknown> = {}): Plan {
     numeroPlan: 2,
     fechaDesde: '2026-01-05',
     fechaHasta: '2026-02-01',
+    situacion: () => 'vigente',
     fechaRegistro: new Date('2026-01-05T10:00:00Z'),
     comentario: null,
     alumno: {
@@ -47,6 +48,7 @@ function construir(actor: ActorConPerfil, detalle: Plan | null) {
     registrar: vi.fn(),
     listar: vi.fn(),
     eliminar: vi.fn(),
+    actualizar: vi.fn(),
   } as IPlanRepository;
   const fotoUrl = {
     execute: vi.fn().mockResolvedValue(null),

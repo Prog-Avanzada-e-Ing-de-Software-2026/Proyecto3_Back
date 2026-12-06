@@ -10,6 +10,13 @@ import { ErrorSemantico } from '../../../../common/domain/errors/error-semantico
 // oxlint-disable-next-line import/no-cycle -- el plan declara la colección inversa de sus prescripciones.
 import { Plan } from '../entities/plan.entity.js';
 
+interface DatosPrescripcion {
+  series: number;
+  cantidadObjetivo: number;
+  rir: number;
+  segundosDeDescanso: number;
+}
+
 /**
  * Cantidad a realizar de cada ejercicio en una semana del plan. Todos los
  * ejercicios comparten la progresión, por eso cuelga del plan y no de un
@@ -77,15 +84,39 @@ export class PrescripcionSemanal {
     deletedAt: null;
     deletedById: null;
   }): PrescripcionSemanal {
+    const prescripcion = Object.assign(new PrescripcionSemanal(), datos);
+    prescripcion.validarDatos();
+    return prescripcion;
+  }
+
+  actualizar(datos: DatosPrescripcion & {
+    updatedAt: Date;
+    updatedById: number;
+  }): void {
+    this.series = datos.series;
+    this.cantidadObjetivo = datos.cantidadObjetivo;
+    this.rir = datos.rir;
+    this.segundosDeDescanso = datos.segundosDeDescanso;
+    this.validarDatos();
+    this.updatedAt = datos.updatedAt;
+    this.updatedById = datos.updatedById;
+  }
+
+  private validarDatos(): void {
+    const { series, cantidadObjetivo, rir, segundosDeDescanso } = this;
     if (
-      !Number.isInteger(datos.series) ||
-      datos.series < 1 ||
-      !Number.isInteger(datos.cantidadObjetivo) ||
-      datos.cantidadObjetivo < 1 ||
-      !Number.isInteger(datos.rir) ||
-      datos.rir < 0 ||
-      !Number.isInteger(datos.segundosDeDescanso) ||
-      datos.segundosDeDescanso < 0
+      typeof series !== 'number' ||
+      !Number.isInteger(series) ||
+      series < 1 ||
+      typeof cantidadObjetivo !== 'number' ||
+      !Number.isInteger(cantidadObjetivo) ||
+      cantidadObjetivo < 1 ||
+      typeof rir !== 'number' ||
+      !Number.isInteger(rir) ||
+      rir < 0 ||
+      typeof segundosDeDescanso !== 'number' ||
+      !Number.isInteger(segundosDeDescanso) ||
+      segundosDeDescanso < 0
     ) {
       throw new ErrorSemantico(
         'entrada_invalida',
@@ -93,7 +124,5 @@ export class PrescripcionSemanal {
         'Cada prescripción requiere series y cantidad objetivo mayores que cero, y rir y descanso no negativos.',
       );
     }
-
-    return Object.assign(new PrescripcionSemanal(), datos);
   }
 }

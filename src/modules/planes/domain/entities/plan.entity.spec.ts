@@ -389,3 +389,123 @@ describe('Plan.darDeBaja', () => {
     ).toBe('PLAN_YA_DADO_DE_BAJA');
   });
 });
+
+describe('Plan.actualizar', () => {
+  function planConDosDias() {
+    const plan = PlanFactory.crear(
+      crear({
+        cantidadSemanas: 6,
+        movilidad: [ejercicio(1), ejercicio(2)],
+        core: [ejercicio(3), ejercicio(4)],
+        dias: [{ fuerza: [ejercicio(5)] }, { fuerza: [ejercicio(6)] }],
+        prescripcionesSemanales: [1, 2, 3, 4, 5, 6].map(() => ({
+          series: 3,
+          cantidadObjetivo: 10,
+          rir: 2,
+          segundosDeDescanso: 90,
+        })),
+      }),
+    );
+    plan.id = 5;
+    plan.asignarNumero(3);
+    return plan;
+  }
+
+  it('recalcula la fecha de fin y conserva identidad, alumno y número', () => {
+    const plan = planConDosDias();
+    const registro = plan.fechaRegistro;
+    const alumno = plan.alumno;
+
+    plan.actualizar({
+      objetivo: Object.assign(new ObjetivoPlan(), { id: 31, nombre: 'Hipertrofia' }),
+      fechaDesde: '2026-02-01',
+      cantidadSemanas: 6,
+      comentario: '  ajuste  ',
+      movilidad: [ejercicio(11)],
+      core: [ejercicio(12)],
+      dias: [{ fuerza: [ejercicio(13)] }],
+      prescripcionesSemanales: [1, 2, 3, 4, 5, 6].map(() => ({
+        series: 4,
+        cantidadObjetivo: 8,
+        rir: 1,
+        segundosDeDescanso: 60,
+      })),
+      actorId: 99,
+      ahora: new Date('2026-01-15T10:00:00Z'),
+    });
+
+    expect(plan.id).toBe(5);
+    expect(plan.numeroPlan).toBe(3);
+    expect(plan.alumno).toBe(alumno);
+    expect(plan.fechaRegistro).toBe(registro);
+    expect(plan.fechaDesde).toBe('2026-02-01');
+    expect(plan.fechaHasta).toBe('2026-03-14');
+    expect(plan.comentario).toBe('ajuste');
+    expect(plan.updatedById).toBe(99);
+  });
+
+  it('reemplaza los hijos y devuelve los que quedaron fuera', () => {
+    const plan = planConDosDias();
+
+    const removidos = plan.actualizar({
+      objetivo: Object.assign(new ObjetivoPlan(), { id: 30, nombre: 'Fuerza' }),
+      fechaDesde: '2026-02-01',
+      cantidadSemanas: 4,
+      comentario: null,
+      movilidad: [ejercicio(11)],
+      core: [ejercicio(12)],
+      dias: [{ fuerza: [ejercicio(13)] }],
+      prescripcionesSemanales: [1, 2, 3, 4].map(() => ({
+        series: 3,
+        cantidadObjetivo: 10,
+        rir: 2,
+        segundosDeDescanso: 90,
+      })),
+      actorId: 99,
+      ahora: new Date('2026-01-15T10:00:00Z'),
+    });
+
+    expect(plan.movilidad.getItems()).toHaveLength(1);
+    expect(plan.core.getItems()).toHaveLength(1);
+    expect(plan.diasPlan.getItems()).toHaveLength(1);
+    expect(plan.prescripcionesSemanales.getItems()).toHaveLength(4);
+    expect(removidos.dias).toHaveLength(1);
+    expect(removidos.prescripcionesSemanales).toHaveLength(2);
+    expect(removidos.ejercicios).toHaveLength(2);
+  });
+
+  it.each([
+    { caso: 'duración', overrides: { cantidadSemanas: 3 }, codigo: 'DURACION_FUERA_DE_RANGO' },
+    { caso: 'bloque vacío', overrides: { core: [] }, codigo: 'PLAN_BLOQUE_VACIO' },
+    {
+      caso: 'ejercicio repetido',
+      overrides: { movilidad: [ejercicio(1)], core: [ejercicio(1)] },
+      codigo: 'EJERCICIO_REPETIDO_EN_DIA',
+    },
+  ])('rechaza $caso', ({ overrides, codigo: esperado }) => {
+    const plan = planConDosDias();
+
+    expect(
+      codigo(() =>
+        plan.actualizar({
+          objetivo: Object.assign(new ObjetivoPlan(), { id: 30, nombre: 'Fuerza' }),
+          fechaDesde: '2026-02-01',
+          cantidadSemanas: 4,
+          comentario: null,
+          movilidad: [ejercicio(11)],
+          core: [ejercicio(12)],
+          dias: [{ fuerza: [ejercicio(13)] }],
+          prescripcionesSemanales: [1, 2, 3, 4].map(() => ({
+            series: 3,
+            cantidadObjetivo: 10,
+            rir: 2,
+            segundosDeDescanso: 90,
+          })),
+          actorId: 99,
+          ahora: new Date('2026-01-15T10:00:00Z'),
+          ...overrides,
+        }),
+      ),
+    ).toBe(esperado);
+  });
+});

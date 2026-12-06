@@ -1,0 +1,37 @@
+# Tasks
+
+## 1. Dominio
+
+- [x] 1.1 Escribir primero las pruebas de `Plan.actualizar`: aplica las invariantes del alta, recalcula `fechaHasta`, conserva `id`/`numeroPlan`/`alumno`/`fechaRegistro` y no toca `entrenamientos`; verificado con `plan.entity.spec.ts` (5 casos).
+- [x] 1.2 Implementar `Plan.actualizar` reutilizando `PlanValidator` y verificar que las pruebas del punto 1.1 pasan.
+
+## 2. Persistencia
+
+- [x] 2.1 Escribir primero la prueba de integración de `IPlanRepository.actualizar`: solapamiento excluyendo el propio plan, auditoría de edición y entrenamientos conservados; verificado en `test/integration/plan-registrar.spec.ts` contra PostgreSQL real (2 casos).
+- [x] 2.2 Implementar `actualizar` en `IPlanRepository` y en `MikroOrmPlanRepository` con `@Transactional` y el lock por alumno; verificado con las pruebas del punto 2.1.
+
+## 3. Aplicación y autorización
+
+- [x] 3.1 Escribir primero las pruebas unitarias de `UpdatePlanUseCase`: éxito, `409` finalizado, `409` solapado, `403` no asignado, `404` inexistente y objetivos/ejercicios no disponibles; verificado con `update-plan.use-case.spec.ts` (7 casos).
+- [x] 3.2 Implementar `UpdatePlanUseCase` reutilizando `FindProfesorActivoByUsuarioIdUseCase`, `FindAlumnoByIdIncluyendoBajaUseCase`, `FindObjetivoPlanByIdUseCase` y `FindEjerciciosByIdsUseCase`; verificado con las pruebas del punto 3.1.
+
+## 4. Contrato y endpoint
+
+- [x] 4.1 Escribir primero las pruebas de `UpdatePlanDto` y del detalle con `situacion`; verificado con la suite y el e2e.
+- [x] 4.2 Implementar `UpdatePlanDto`, agregar `situacion` a `PlanDetalladoResult` y al mapper; verificado con las pruebas del punto 4.1.
+- [x] 4.3 Escribir primero las pruebas HTTP de `PUT /api/planes/:planId`: `200`, `400`, `401`, `403`, `404` y `409`; verificado en `test/planes.e2e-spec.ts` (9 escenarios).
+- [x] 4.4 Implementar la ruta en `PlanesController` con `plan:editar`, Swagger y el registro de `UpdatePlanUseCase` en `PlanesModule`; verificado con las pruebas del punto 4.3.
+
+## 5. Verificación de integración
+
+- [x] 5.1 Ejecutar `yarn typecheck`, `yarn lint`, las suites con Node 24, `yarn test:e2e` y `openspec validate modify-plan --strict`; verificado con Node 24, que es el runtime que exige Testcontainers.
+
+## Evidencia
+
+- `yarn typecheck`: pasa.
+- `yarn lint`: 0 errores; 8 warnings preexistentes, ninguno introducido por este cambio.
+- Suite completa (unitaria + integración): `npx node@24 node_modules/vitest/vitest.mjs run` → **91 archivos, 722 tests** en verde.
+- Suite e2e: `npx node@24 node_modules/vitest/vitest.mjs run --config ./vitest.config.e2e.ts` → **6 archivos, 112 tests** en verde.
+- `openspec validate modify-plan --strict`: válido.
+- Runtime: el entorno tiene Node 22.14; Testcontainers/undici falla con esa versión, así que la verificación se ejecutó con `npx node@24` (Node 24.23.0), que es el `engines.node` del proyecto.
+- Tests nuevos: dominio 5; `UpdatePlanUseCase` 7; integración 2; e2e 9 escenarios.
