@@ -7,7 +7,12 @@ import type { IAlumnoRepository } from '../../domain/interfaces/alumno.repositor
 import { ListAlumnosAsignadosUseCase } from './list-alumnos-asignados.use-case.js';
 
 function alumno(id: number, nombre: string): Alumno {
-  return { id, nombre, estaActivo: () => true } as Alumno;
+  return {
+    id,
+    nombre,
+    observaciones: null,
+    estaActivo: () => true,
+  } as Alumno;
 }
 
 function construir(
@@ -41,7 +46,9 @@ describe('ListAlumnosAsignadosUseCase', () => {
       limit: 10,
     });
     expect(resultado).toEqual({
-      items: [{ id: 2, nombre: 'Sofía Pérez', activo: true }],
+      items: [
+        { id: 2, nombre: 'Sofía Pérez', observaciones: null, activo: true },
+      ],
       page: 1,
       limit: 10,
       totalPages: 1,
