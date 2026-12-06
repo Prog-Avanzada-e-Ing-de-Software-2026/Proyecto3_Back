@@ -2,7 +2,7 @@
 
 ## Why
 
-HU 1 es la primera operación del agregado `Plan`: un profesor registra la planificación de un alumno con sus bloques, días y progresión semanal. El modelo persistido y el esquema ya existen, pero no hay caso de uso, puerto, endpoint ni validación de las reglas RN-01 a RN-07 y RN-09 a RN-13. Sin esta operación el resto del flujo de planes y entrenamientos no tiene origen.
+HU 1 es la primera operación del agregado `Plan`: un profesor registra la planificación de un alumno con sus bloques, días y progresión semanal. El modelo persistido y el esquema ya existen, pero no hay caso de uso, puerto, endpoint ni validación de las reglas RN-01 a RN-07 y RN-09 a RN-12. Sin esta operación el resto del flujo de planes y entrenamientos no tiene origen.
 
 La historia exige además dos lecturas de apoyo que hoy no existen: buscar alumnos activos asignados al profesor y listar los objetivos de plan vigentes. La primera permite elegir el destinatario; la segunda, elegir el objetivo exigido por RN-01. Ambas se entregan con el mismo cambio porque sin ellas el alta no puede completarse desde el cliente.
 
