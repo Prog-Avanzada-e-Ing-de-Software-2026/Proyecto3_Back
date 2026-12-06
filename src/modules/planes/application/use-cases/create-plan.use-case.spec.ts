@@ -200,6 +200,17 @@ describe('CreatePlanUseCase', () => {
     });
   });
 
+  it('responde 409 cuando el alumno tiene baja lógica aunque esté activo', async () => {
+    const { caso } = construir({
+      alumno: alumno({ activo: true, deletedAt: new Date() }),
+    });
+
+    await expect(caso.execute(dto(), 10)).rejects.toMatchObject({
+      codigo: 'ALUMNO_NO_ACTIVO',
+      categoria: 'conflicto',
+    });
+  });
+
   it('responde 403 cuando el alumno pertenece a otro profesor', async () => {
     const { caso } = construir({
       alumno: alumno({ profesorAsignado: { id: 77 } as Profesor }),

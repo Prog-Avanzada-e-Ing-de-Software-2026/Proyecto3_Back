@@ -138,12 +138,6 @@ describe('Alumno.elegibilidadParaPlan', () => {
     expect(alumno.elegibilidadParaPlan(10)).toBe('no_activo');
   });
 
-  it('[RN-10] rechaza cuando el alumno tiene baja lógica', () => {
-    const alumno = crearAlumno({ profesorAsignado: profesor(10) });
-    alumno.deletedAt = new Date();
-    expect(alumno.elegibilidadParaPlan(10)).toBe('no_activo');
-  });
-
   it('[RN-10] rechaza cuando el alumno está asignado a otro profesor', () => {
     const alumno = crearAlumno({ profesorAsignado: profesor(10) });
     expect(alumno.elegibilidadParaPlan(11)).toBe('no_asignado');
