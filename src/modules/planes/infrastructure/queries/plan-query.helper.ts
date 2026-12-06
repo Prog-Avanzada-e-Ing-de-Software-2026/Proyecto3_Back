@@ -18,9 +18,7 @@ export class PlanQueryHelper {
     'prescripcionesSemanales',
   ] {
     return [
-      'alumno',
-      'profesor',
-      'objetivo',
+      ...PlanQueryHelper.populateBasico(),
       'alumno.profesorAsignado',
       'movilidad.ejercicio',
       'core.ejercicio',

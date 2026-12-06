@@ -243,6 +243,6 @@ describe('CreatePlanUseCase', () => {
 
     expect(repositorio.registrar).toHaveBeenCalledOnce();
     expect(resultado.movilidad[0].foto).toBeNull();
-    expect(resultado.dias[0].fuerza[0].foto).toBeNull();
+    expect(resultado.dias[0].ejercicios[0].foto).toBeNull();
   });
 });

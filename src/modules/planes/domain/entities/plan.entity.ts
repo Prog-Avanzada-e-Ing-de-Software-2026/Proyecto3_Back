@@ -124,16 +124,15 @@ export class Plan {
    * Situación del plan para una fecha dada, con rango inclusivo: finalizado
    * si terminó antes de hoy, futuro si empieza después y vigente en el resto.
    */
-  estaActivo(hoy: string): boolean {
+  situacion(hoy: string): SituacionPlan {
     const { fechaDesdeMaxima, fechaHastaMinima } =
       calcularLimitesDeVigencia(hoy);
-    return (
-      this.fechaDesde <= fechaDesdeMaxima && fechaHastaMinima <= this.fechaHasta
-    );
-  }
-
-  situacion(hoy: string): SituacionPlan {
-    if (this.estaActivo(hoy)) return 'vigente';
+    if (
+      this.fechaDesde <= fechaDesdeMaxima &&
+      fechaHastaMinima <= this.fechaHasta
+    ) {
+      return 'vigente';
+    }
     if (hoy < this.fechaDesde) return 'futuro';
     return 'finalizado';
   }
