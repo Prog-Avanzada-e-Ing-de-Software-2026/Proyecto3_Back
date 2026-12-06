@@ -156,3 +156,4 @@ Ninguna que cambie las specs, el enfoque o las tareas. El límite de 1000 caract
 - El orden de los días del plan se deriva de la posición enviada, no de una elección explícita del usuario (`DiaDelPlan`); revisar el modelo.
 - Las validaciones de `fechaHasta` y de la prescripción semanal viven en `PlanValidator`; evaluar si corresponden al agregado o al VO.
 - Traducción de las violaciones de exclusión/único de PostgreSQL (`23P01`/`23505`) a `409`: mejora de robustez pendiente en `MikroOrmPlanRepository`.
+- `Plan.abarcaRangoDeFechas` expresa el solapamiento inclusivo con pruebas de extremos, pero el alta no lo invoca: `registrar` sigue garantizando la no superposición con el lock por alumno y la exclusión de PostgreSQL, por atomicidad. Tradeoff: la regla queda en el dominio como contrato testeado, pero no se usa en la ruta de escritura para no reemplazar la garantía atómica por una lectura previa no atómica.
