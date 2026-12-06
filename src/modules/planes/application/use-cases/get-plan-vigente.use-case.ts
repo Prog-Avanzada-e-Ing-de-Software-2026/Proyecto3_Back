@@ -57,6 +57,6 @@ export class GetPlanVigenteUseCase {
     }
 
     const fotos = await resolverFotosDelPlan(plan, this.fotoUrl);
-    return await toPlanDetallado(plan, fotos);
+    return toPlanDetallado(plan, fotos);
   }
 }

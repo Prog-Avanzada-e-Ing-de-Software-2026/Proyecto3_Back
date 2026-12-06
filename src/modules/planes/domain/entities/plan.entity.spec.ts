@@ -6,7 +6,7 @@ import { Ejercicio } from '../../../catalogo/ejercicios/domain/entities/ejercici
 import { ObjetivoPlan } from '../../../catalogo/objetivos-plan/domain/entities/objetivo-plan.entity.js';
 import { Profesor } from '../../../profesores/domain/entities/profesor.entity.js';
 import { PlanFactory } from '../factories/plan.factory.js';
-import type { CrearPlan } from '../interfaces/plan.input.js';
+import type { CrearPlanInput } from '../interfaces/plan.input.js';
 
 beforeAll(() => {
   initOrmMetadata();
@@ -18,7 +18,7 @@ function ejercicio(id: number): Ejercicio {
   return Object.assign(new Ejercicio(), { id, nombre: `Ejercicio ${id}` });
 }
 
-function crear(overrides: Partial<CrearPlan> = {}): CrearPlan {
+function crear(overrides: Partial<CrearPlanInput> = {}): CrearPlanInput {
   return {
     alumno: Object.assign(new Alumno(), { id: 20 }),
     profesor: Object.assign(new Profesor(), { id: 10 }),

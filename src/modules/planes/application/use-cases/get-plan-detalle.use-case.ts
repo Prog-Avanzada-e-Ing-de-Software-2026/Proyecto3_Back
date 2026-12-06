@@ -41,6 +41,6 @@ export class GetPlanDetalleUseCase {
     this.validator.asegurarPuedeConsultar(actor, plan.alumno);
 
     const fotos = await resolverFotosDelPlan(plan, this.fotoUrl);
-    return await toPlanDetallado(plan, fotos);
+    return toPlanDetallado(plan, fotos);
   }
 }

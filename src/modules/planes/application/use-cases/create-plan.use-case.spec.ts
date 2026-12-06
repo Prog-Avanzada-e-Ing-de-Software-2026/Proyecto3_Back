@@ -60,37 +60,47 @@ function ejercicio(id: number, foto: string | null = null): Ejercicio {
   });
 }
 
-function construir(overrides: {
-  profesor?: unknown;
-  alumno?: unknown;
-  objetivo?: unknown;
-  ejercicios?: unknown;
-  repositorio?: IPlanRepository;
-  fotoUrl?: Partial<ResolveFotoUrl>;
-} = {}) {
+function construir(
+  overrides: {
+    profesor?: unknown;
+    alumno?: unknown;
+    objetivo?: unknown;
+    ejercicios?: unknown;
+    repositorio?: IPlanRepository;
+    fotoUrl?: Partial<ResolveFotoUrl>;
+  } = {},
+) {
   const profesorUC = {
-    execute: vi.fn().mockResolvedValue(
-      overrides.profesor === undefined ? profesor : overrides.profesor,
-    ),
+    execute: vi
+      .fn()
+      .mockResolvedValue(
+        overrides.profesor === undefined ? profesor : overrides.profesor,
+      ),
   } as unknown as FindProfesorActivoByUsuarioIdUseCase;
   const alumnoUC = {
-    execute: vi.fn().mockResolvedValue(
-      overrides.alumno === undefined ? alumno() : overrides.alumno,
-    ),
+    execute: vi
+      .fn()
+      .mockResolvedValue(
+        overrides.alumno === undefined ? alumno() : overrides.alumno,
+      ),
   } as unknown as FindAlumnoByIdIncluyendoBajaUseCase;
   const objetivoUC = {
-    execute: vi.fn().mockResolvedValue(
-      overrides.objetivo === undefined
-        ? ({ id: 30, nombre: 'Fuerza' } as ObjetivoPlan)
-        : overrides.objetivo,
-    ),
+    execute: vi
+      .fn()
+      .mockResolvedValue(
+        overrides.objetivo === undefined
+          ? ({ id: 30, nombre: 'Fuerza' } as ObjetivoPlan)
+          : overrides.objetivo,
+      ),
   } as unknown as FindObjetivoPlanByIdUseCase;
   const ejerciciosUC = {
-    execute: vi.fn().mockResolvedValue(
-      overrides.ejercicios === undefined
-        ? [ejercicio(1), ejercicio(2), ejercicio(3)]
-        : overrides.ejercicios,
-    ),
+    execute: vi
+      .fn()
+      .mockResolvedValue(
+        overrides.ejercicios === undefined
+          ? [ejercicio(1), ejercicio(2), ejercicio(3)]
+          : overrides.ejercicios,
+      ),
   } as unknown as FindEjerciciosByIdsUseCase;
   const repositorio =
     overrides.repositorio ??
@@ -220,5 +230,16 @@ describe('CreatePlanUseCase', () => {
       codigo: 'EJERCICIO_NO_DISPONIBLE',
       categoria: 'entrada_invalida',
     });
+  });
+
+  it('no persiste el plan si falla la resolución de fotos', async () => {
+    const { caso, repositorio } = construir({
+      fotoUrl: {
+        execute: vi.fn().mockRejectedValue(new Error('storage caído')),
+      },
+    });
+
+    await expect(caso.execute(dto(), 10)).rejects.toThrow('storage caído');
+    expect(repositorio.registrar).not.toHaveBeenCalled();
   });
 });

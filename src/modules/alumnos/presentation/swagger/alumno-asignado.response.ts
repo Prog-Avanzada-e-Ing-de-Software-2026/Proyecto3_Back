@@ -9,6 +9,9 @@ class AlumnoAsignadoResponse implements AlumnoAsignadoResult {
   @ApiProperty()
   nombre!: string;
 
+  @ApiProperty({ type: String, nullable: true })
+  observaciones!: string | null;
+
   @ApiProperty()
   activo!: boolean;
 }
