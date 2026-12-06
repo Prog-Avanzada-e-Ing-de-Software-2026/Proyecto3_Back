@@ -169,7 +169,7 @@ describe('CreatePlanUseCase', () => {
     ]);
   });
 
-  it('rechaza un actor sin perfil de profesor activo', async () => {
+  it('[RN-11] rechaza un actor sin perfil de profesor activo', async () => {
     const { caso, repositorio } = construir({ profesor: null });
 
     await expect(caso.execute(dto(), 10)).rejects.toMatchObject({
@@ -189,7 +189,7 @@ describe('CreatePlanUseCase', () => {
     });
   });
 
-  it('responde 409 cuando el alumno está dado de baja', async () => {
+  it('[RN-10] responde 409 cuando el alumno está dado de baja', async () => {
     const { caso } = construir({
       alumno: alumno({ activo: false, deletedAt: new Date() }),
     });
@@ -200,7 +200,7 @@ describe('CreatePlanUseCase', () => {
     });
   });
 
-  it('responde 409 cuando el alumno tiene baja lógica aunque esté activo', async () => {
+  it('[RN-10] responde 409 cuando el alumno tiene baja lógica aunque esté activo', async () => {
     const { caso } = construir({
       alumno: alumno({ activo: true, deletedAt: new Date() }),
     });
@@ -211,7 +211,7 @@ describe('CreatePlanUseCase', () => {
     });
   });
 
-  it('responde 403 cuando el alumno pertenece a otro profesor', async () => {
+  it('[RN-10] responde 403 cuando el alumno pertenece a otro profesor', async () => {
     const { caso } = construir({
       alumno: alumno({ profesorAsignado: { id: 77 } as Profesor }),
     });
