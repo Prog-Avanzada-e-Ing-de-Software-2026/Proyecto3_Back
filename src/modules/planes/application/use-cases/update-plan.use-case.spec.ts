@@ -168,7 +168,7 @@ describe('UpdatePlanUseCase', () => {
     expect(actualizar).not.toHaveBeenCalled();
   });
 
-  it('rechaza a un profesor no asignado', async () => {
+  it('[RN-12] rechaza a un profesor no asignado', async () => {
     const { useCase, actualizar } = construir({
       alumno: alumnoAsignado({ id: 11 }),
     });
