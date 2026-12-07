@@ -70,7 +70,7 @@ Este cambio implementa la **HU 5 — Consultar alumnos sin plan o plan por termi
 | Excluir alumnos dados de baja | Criterio 4 | RN-26 (solo alumnos activos), RN-34 (acceso de profesores activos) |
 | Indicar estado y fecha de fin | Criterio 5 | RN-08 |
 | Informar cuando no hay alumnos | Criterio 6 | — |
-| Profesor solo ve alumnos asignados | — | RN-12 (autoridad sobre planes), RN-35 |
+| Profesor solo ve alumnos asignados | — | RN-35 |
 | Solo profesores activos acceden | — | RN-34 |
 
 ## Riesgos

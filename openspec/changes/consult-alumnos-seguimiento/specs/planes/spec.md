@@ -74,7 +74,7 @@ El sistema SHALL incluir únicamente alumnos activos asignados al profesor auten
 
 ### Requirement: Autorizar la consulta de seguimiento
 
-La operación SHALL exigir sesión válida, permiso `plan:consultar` y profesor activo. MUST responder `401` sin sesión válida y `403` sin el permiso o sin profesor activo (HU 5, RN-12, RN-34 y RN-35).
+La operación SHALL exigir sesión válida, permiso `plan:consultar` y profesor activo. MUST responder `401` sin sesión válida y `403` sin el permiso o sin profesor activo (HU 5, RN-34 y RN-35).
 
 #### Scenario: Sin sesión
 

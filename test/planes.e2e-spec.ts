@@ -52,6 +52,7 @@ let passwordHash: string;
 interface Semilla {
   profesorEmail: string;
   profesor2Email: string;
+  profesorInactivoEmail: string;
   profesorId: number;
   alumnoEmail: string;
   alumnoId: number;
@@ -150,6 +151,7 @@ async function seed(): Promise<Semilla> {
   };
   const usuarioProfesor = crearUsuario('profesor@gym.test', rolProfesor);
   const usuarioProfesor2 = crearUsuario('profesor2@gym.test', rolProfesor);
+  const usuarioProfesorInactivo = crearUsuario('profesorinactivo@gym.test', rolProfesor);
   const usuarioAlumno = crearUsuario('alumno@gym.test', rolAlumno);
   const usuarioAlumno2 = crearUsuario('alumno2@gym.test', rolAlumno);
   const usuarioBaja = crearUsuario('baja@gym.test', rolAlumno);
@@ -163,6 +165,7 @@ async function seed(): Promise<Semilla> {
     rolSinPermiso,
     usuarioProfesor,
     usuarioProfesor2,
+    usuarioProfesorInactivo,
     usuarioAlumno,
     usuarioAlumno2,
     usuarioBaja,
@@ -183,6 +186,10 @@ async function seed(): Promise<Semilla> {
     });
   const profesor1 = crearProfesor('100', usuarioProfesor);
   const profesor2 = crearProfesor('101', usuarioProfesor2);
+  const profesorInactivo = crearProfesor('102', usuarioProfesorInactivo);
+  profesorInactivo.activo = false;
+  profesorInactivo.deletedAt = alta;
+  profesorInactivo.deletedById = usuarioProfesor.id;
 
   const crearAlumno = (
     nombre: string,
@@ -245,6 +252,7 @@ async function seed(): Promise<Semilla> {
   em.persist([
     profesor1,
     profesor2,
+    profesorInactivo,
     alumno,
     alumnoAjeno,
     alumnoBaja,
@@ -261,6 +269,7 @@ async function seed(): Promise<Semilla> {
   return {
     profesorEmail: usuarioProfesor.email,
     profesor2Email: usuarioProfesor2.email,
+    profesorInactivoEmail: usuarioProfesorInactivo.email,
     profesorId: profesor1.id,
     alumnoEmail: usuarioAlumno.email,
     alumnoId: alumno.id,
@@ -833,3 +842,138 @@ describe('GET /api/planes/:planId', () => {
     await profesor.get('/api/planes/abc').expect(400);
   });
 });
+
+describe('GET /api/planes/seguimiento', () => {
+  it('responde 200 con items (sin_plan y por_terminar)', async () => {
+    const semilla = await seed();
+    const profesor = await sesionDe(semilla.profesorEmail);
+    const hoy = fechaHoyArgentina();
+    // Plan vigente que termina en 5 días (dentro de los 7 por defecto)
+    await insertarPlanRaw(semilla, semilla.alumnoId, sumarDias(hoy, -2), 1);
+
+    const respuesta = await profesor
+      .get('/api/planes/seguimiento')
+      .expect(200);
+
+    expect(respuesta.body).toHaveProperty('items');
+    expect(Array.isArray(respuesta.body.items)).toBe(true);
+    const porTerminar = respuesta.body.items.find(
+      (i: { estado: string }) => i.estado === 'por_terminar',
+    );
+    expect(porTerminar).toBeDefined();
+    expect(porTerminar.alumno.id).toBe(semilla.alumnoId);
+    expect(porTerminar.fechaFin).toBe(sumarDias(hoy, 4));
+  });
+
+  it('[RN-08] responde 200 con un item sin_plan cuando el alumno no tiene plan vigente', async () => {
+    const semilla = await seed();
+    const profesor = await sesionDe(semilla.profesorEmail);
+    // No insertar ningún plan para el alumno → sin_plan con fechaFin: null
+
+    const respuesta = await profesor
+      .get('/api/planes/seguimiento')
+      .expect(200);
+
+    expect(respuesta.body).toHaveProperty('items');
+    const sinPlan = respuesta.body.items.find(
+      (i: { estado: string }) => i.estado === 'sin_plan',
+    );
+    expect(sinPlan).toBeDefined();
+    expect(sinPlan.alumno.id).toBe(semilla.alumnoId);
+    expect(sinPlan.fechaFin).toBeNull();
+  });
+
+  it('[RN-34] responde 403 cuando el profesor está dado de baja', async () => {
+    const semilla = await seed();
+    const sesion = await sesionDe(semilla.profesorInactivoEmail);
+
+    const respuesta = await sesion
+      .get('/api/planes/seguimiento')
+      .expect(403);
+
+    expect(respuesta.body.code).toBe('PROFESOR_NO_ACTIVO');
+  });
+
+  it('responde 200 con items vacíos cuando no hay alumnos en esas condiciones', async () => {
+    const semilla = await seed();
+    const profesor = await sesionDe(semilla.profesorEmail);
+    const hoy = fechaHoyArgentina();
+    // Plan vigente que termina en 30 días (fuera de los 7 por defecto)
+    await insertarPlanRaw(semilla, semilla.alumnoId, sumarDias(hoy, -2), 5);
+
+    const respuesta = await profesor
+      .get('/api/planes/seguimiento')
+      .expect(200);
+
+    expect(respuesta.body).toEqual({ items: [] });
+  });
+
+  it('responde 400 con dias=0', async () => {
+    const semilla = await seed();
+    const profesor = await sesionDe(semilla.profesorEmail);
+
+    await profesor.get('/api/planes/seguimiento?dias=0').expect(400);
+  });
+
+  it('responde 400 con dias=-1', async () => {
+    const semilla = await seed();
+    const profesor = await sesionDe(semilla.profesorEmail);
+
+    await profesor.get('/api/planes/seguimiento?dias=-1').expect(400);
+  });
+
+  it('responde 401 sin sesión', async () => {
+    await seed();
+
+    await request(app!.getHttpServer())
+      .get('/api/planes/seguimiento')
+      .expect(401);
+  });
+
+  it('responde 403 sin plan:consultar', async () => {
+    const semilla = await seed();
+    const sesion = await sesionDe(semilla.sinPermisoEmail);
+
+    const respuesta = await sesion
+      .get('/api/planes/seguimiento')
+      .expect(403);
+
+    expect(respuesta.body.code).toBe('SIN_PERMISO');
+  });
+
+  it('seguimiento no es capturado por :planId', async () => {
+    const semilla = await seed();
+    const profesor = await sesionDe(semilla.profesorEmail);
+
+    const respuesta = await profesor
+      .get('/api/planes/seguimiento')
+      .expect(200);
+
+    expect(respuesta.body).toHaveProperty('items');
+  });
+});
+
+async function insertarPlanRaw(
+  semilla: Semilla,
+  alumnoId: number,
+  fechaDesde: string,
+  cantidadSemanas = 4,
+) {
+  const fechaHasta = sumarDias(fechaDesde, cantidadSemanas * 7 - 1);
+  await baseDeDatos().em
+    .getConnection()
+    .execute(
+      `insert into plan (fecha_desde, fecha_hasta, numero_plan, fecha_registro,
+         alumno_id, profesor_id, objetivo_id, created_at)
+       values (?, ?, 1, ?, ?, ?, ?, ?)`,
+      [
+        fechaDesde,
+        fechaHasta,
+        alta,
+        alumnoId,
+        semilla.profesorId,
+        semilla.objetivoId,
+        alta,
+      ],
+    );
+}

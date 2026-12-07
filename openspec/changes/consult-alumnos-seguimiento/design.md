@@ -13,7 +13,7 @@ Implementa el backend de la HU 5: `GET /api/planes/seguimiento?dias=N`, lectura 
 | Ubicación de RN-40 | Función pura `inicioSemanaProxima` en `domain/services/` | Aritmética de fecha en SQL | La semana lunes–domingo es regla de dominio (RN-40), no de SQL (§5.8.2). |
 | Contrato del puerto | `IAlumnosSeguimientoReader.buscar(profesorId, hoy)` | `execute(profesorId, fechaLimite)` (borrador del proposal) | El reader solo necesita `hoy` para hallar el plan vigente y el próximo futuro; la ventana `fechaLimite` y la semana próxima se resuelven en dominio tras la proyección. |
 | Implementación MikroORM | `MikroOrmAlumnosSeguimientoReader` en `infrastructure/queries/`, QueryBuilder sobre `EntityRepository<Plan>` | `MikroOrmModule.forFeature([Alumno])` en `PlanesModule` | Cada módulo registra solo sus entidades (`forFeature([Plan])`); el reader usa el `EntityManager` compartido para construir QueryBuilder de `Alumno` y `Plan` con metadata global. |
-| Resolución del actor | `FindProfesorActivoByUsuarioIdUseCase` (solo profesor); `PROFESOR_NO_ACTIVO` → 403 | `ResolveActorPerfilHelper` | La operación es exclusiva de profesor (RN-11/12/35); un alumno no tiene alumnos asignados. |
+| Resolución del actor | `FindProfesorActivoByUsuarioIdUseCase` (solo profesor); `PROFESOR_NO_ACTIVO` → 403 | `ResolveActorPerfilHelper` | La operación es exclusiva de profesor (RN-35); un alumno no tiene alumnos asignados. |
 | Forma del resultado | `{ items: [{ alumno: { id, nombre }, estado, fechaFin }] }` sin paginación | `Page<T>` | La HU 5 no exige paginación y el volumen por profesor es acotado. |
 
 ## RN-40: semana próxima (lunes–domingo)
@@ -42,6 +42,8 @@ Dos consultas acotadas, ambas filtradas por `profesorId`:
 2. **Próximo plan futuro** (GROUP BY): `SELECT alumno_id, MIN(fecha_desde) FROM plan WHERE deleted_at IS NULL AND fecha_desde > :hoy AND alumno_id IN (:ids) GROUP BY alumno_id` → `{ alumnoId, fechaInicioSiguientePlan }`.
 
 Manejo de NULL: sin plan vigente → `fechaFinVigente = null` (LEFT JOIN) → `sin_plan`. Sin plan futuro → sin fila en (2) → `fechaInicioSiguientePlan = null` → sin exclusión RN-40. `MIN(fecha_desde) > hoy` equivale al plan inmediatamente posterior (no hay solapamientos, RN-09).
+
+**Nota sobre la implementación QueryBuilder**: La primera consulta resuelve el plan vigente con un subquery escalar en la cláusula SELECT, en lugar de un LEFT JOIN con varias condiciones en el ON. El subquery usa nombres de columna literales que coinciden con la metadata de la entidad; MikroORM no los traduce en esa expresión, por eso la prueba de integración (`test/integration/alumnos-seguimiento.spec.ts`) actúa como guardia contra schema drift. El `order by fecha_hasta desc limit 1` garantiza orden determinista (S2).
 
 ## Archivos
 

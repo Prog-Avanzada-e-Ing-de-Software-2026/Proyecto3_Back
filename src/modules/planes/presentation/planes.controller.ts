@@ -15,18 +15,22 @@ import { ActorActual } from '../../../common/presentation/auth/actor-actual.deco
 import { RequierePermiso } from '../../../common/presentation/auth/requiere-permiso.decorator.js';
 import { ApiSolicitudInvalida } from '../../../common/presentation/swagger/solicitud-invalida.decorator.js';
 import { NOMBRES_PERMISO } from '../../auth/domain/catalogos.js';
+import type { AlumnosSeguimientoResult } from '../application/results/alumnos-seguimiento.result.js';
 import type { PlanListadoResult } from '../application/results/plan-listado.result.js';
 import type { PlanDetalladoResult } from '../application/results/plan-detallado.result.js';
 import { CreatePlanUseCase } from '../application/use-cases/create-plan.use-case.js';
 import { GetPlanDetalleUseCase } from '../application/use-cases/get-plan-detalle.use-case.js';
 import { GetPlanVigenteUseCase } from '../application/use-cases/get-plan-vigente.use-case.js';
+import { ListAlumnosSeguimientoUseCase } from '../application/use-cases/list-alumnos-seguimiento.use-case.js';
 import { ListPlanesUseCase } from '../application/use-cases/list-planes.use-case.js';
 import { CreatePlanDto } from './dto/create-plan.dto.js';
 import { ListPlanesDto } from './dto/list-planes.dto.js';
 import { PlanParamsDto } from './dto/plan-params.dto.js';
 import { PlanVigenteParamsDto } from './dto/plan-vigente-params.dto.js';
+import { SeguimientoQueryDto } from './dto/seguimiento-query.dto.js';
 import { PagePlanesListadosResponse } from './swagger/plan-listado.response.js';
 import { PlanDetalladoResponse } from './swagger/plan-detallado.response.js';
+import { AlumnosSeguimientoResponse } from './swagger/alumnos-seguimiento.response.js';
 
 @ApiTags('planes')
 @ApiCookieAuth('access')
@@ -37,6 +41,7 @@ export class PlanesController {
     private readonly listPlanes: ListPlanesUseCase,
     private readonly getPlanVigente: GetPlanVigenteUseCase,
     private readonly getPlanDetalle: GetPlanDetalleUseCase,
+    private readonly listAlumnosSeguimiento: ListAlumnosSeguimientoUseCase,
   ) {}
 
   @Post()
@@ -104,6 +109,26 @@ export class PlanesController {
     @ActorActual() actorId: number,
   ): Promise<PlanDetalladoResult> {
     return await this.getPlanVigente.execute(alumnoId, actorId);
+  }
+
+  @Get('seguimiento')
+  @RequierePermiso(NOMBRES_PERMISO.PLAN_CONSULTAR)
+  @ApiOperation({
+    summary:
+      'Lista los alumnos activos asignados sin plan vigente o con plan por terminar',
+  })
+  @ApiOkResponse({ type: AlumnosSeguimientoResponse })
+  @ApiSolicitudInvalida()
+  @ApiUnauthorizedResponse({ description: 'La sesión no es válida.' })
+  @ApiForbiddenResponse({
+    description:
+      'Falta el permiso o el perfil de profesor activo.',
+  })
+  async seguimiento(
+    @Query() dto: SeguimientoQueryDto,
+    @ActorActual() actorId: number,
+  ): Promise<AlumnosSeguimientoResult> {
+    return await this.listAlumnosSeguimiento.execute(dto, actorId);
   }
 
   @Get(':planId')
