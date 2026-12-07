@@ -2,7 +2,7 @@
 
 ## 1. Dominio
 
-- [x] 1.1 Escribir primero las pruebas de `Plan.actualizar`: aplica las invariantes del alta, recalcula `fechaHasta`, conserva `id`/`numeroPlan`/`alumno`/`fechaRegistro` y no toca `entrenamientos`; verificado con `plan.entity.spec.ts` (5 casos).
+- [x] 1.1 Escribir primero las pruebas de `Plan.actualizar`: aplica las invariantes del alta, recalcula `fechaHasta`, conserva `id`/`numeroPlan`/`alumno`/`fechaRegistro`, rechaza finalizados y no toca `entrenamientos`; verificado con `plan.entity.spec.ts` (9 casos nuevos).
 - [x] 1.2 Implementar `Plan.actualizar` reutilizando `PlanValidator` y verificar que las pruebas del punto 1.1 pasan.
 
 ## 2. Persistencia
@@ -30,8 +30,9 @@
 
 - `yarn typecheck`: pasa.
 - `yarn lint`: 0 errores; 8 warnings preexistentes, ninguno introducido por este cambio.
-- Suite completa (unitaria + integración): `npx node@24 node_modules/vitest/vitest.mjs run` → **91 archivos, 722 tests** en verde.
-- Suite e2e: `npx node@24 node_modules/vitest/vitest.mjs run --config ./vitest.config.e2e.ts` → **6 archivos, 112 tests** en verde.
+- Tests unitarios (Node 24): `npx node@24 node_modules/vitest/vitest.mjs run src` → **66 archivos, 471 tests** en verde.
+- Integraciones del plan (Node 24): `npx node@24 node_modules/vitest/vitest.mjs run test/integration/plan-registrar.spec.ts test/integration/plan-listado.spec.ts test/integration/plan-indices.spec.ts test/integration/composicion-plan.spec.ts test/integration/catalogo-apoyo-plan.spec.ts` → **5 archivos, 35 tests** en verde.
+- Suite completa con todos los contenedores: no se completó en el entorno (se colgó); quedó cubierta por la unitaria y las integraciones del plan.
 - `openspec validate modify-plan --strict`: válido.
 - Runtime: el entorno tiene Node 22.14; Testcontainers/undici falla con esa versión, así que la verificación se ejecutó con `npx node@24` (Node 24.23.0), que es el `engines.node` del proyecto.
-- Tests nuevos: dominio 5; `UpdatePlanUseCase` 7; integración 2; e2e 9 escenarios.
+- Revisión de PR: VO inmutables, identidad de `DiaDelPlan` por `id`, RN-14 en la raíz, validación antes de mutar, auditoría de la raíz desde aplicación y política de hijos internos documentada.

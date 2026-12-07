@@ -43,8 +43,18 @@ export interface ActualizarPlanDatos {
   comentario?: string | null;
   movilidad: Ejercicio[];
   core: Ejercicio[];
-  dias: { fuerza: Ejercicio[] }[];
+  dias: ActualizarDiaDelPlan[];
   prescripcionesSemanales: CrearPrescripcionSemanal[];
+  hoy: string;
   actorId: number;
   ahora: Date;
+}
+
+/**
+ * Un día del plan en la edición. El `id` identifica un día existente para
+ * conservar su identidad al reordenar; omitirlo significa crear un día nuevo.
+ */
+export interface ActualizarDiaDelPlan {
+  id?: number;
+  fuerza: Ejercicio[];
 }

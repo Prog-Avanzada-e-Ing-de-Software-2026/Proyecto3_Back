@@ -45,7 +45,7 @@ Ver `proposal.md`. El módulo `planes` ya tiene el agregado `Plan`, el alta, la 
 ## Risks / Trade-offs
 
 - **Lecturas que no excluyan la baja** → Mitigación: apoyarse en el filtro global `bajaLogica` y probar el detalle y el listado después de la baja.
-- **Carrera entre la verificación de entrenamientos y la baja** → Mitigación: la verificación y la baja viven en el mismo caso de uso; una garantía estricta de concurrencia queda fuera del alcance del MVP.
+- **Carrera entre la verificación de entrenamientos y la baja (deuda vinculada a HU 8)** → La existencia se comprueba fuera de la transacción de baja; un entrenamiento podría registrarse entre ambas operaciones. Se difiere por alcance del MVP y MUST resolverse al implementar HU 8 con una sincronización compartida por ambas escrituras y una prueba concurrente.
 - **Alumno inactivo** → Se permite la baja con las reglas existentes; la UI oculta la acción. Queda documentado como decisión de MVP.
 
 ## Migration Plan

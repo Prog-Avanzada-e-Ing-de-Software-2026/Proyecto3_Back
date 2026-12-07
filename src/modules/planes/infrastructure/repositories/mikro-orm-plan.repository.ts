@@ -7,6 +7,7 @@ import { ErrorSemantico } from '../../../../common/domain/errors/error-semantico
 import { PaginationQueryHelper } from '../../../../common/infrastructure/queries/pagination-query-helper.js';
 import { Plan } from '../../domain/entities/plan.entity.js';
 import type { HijosDelPlanRemovidos } from '../../domain/entities/plan.entity.js';
+import { PrescripcionSemanal } from '../../domain/value-objects/prescripcion-semanal.vo.js';
 import type {
   ListPlanesQuery,
   PlanesListados,
@@ -145,15 +146,10 @@ export class MikroOrmPlanRepository implements IPlanRepository {
     }
 
     const diasRemovidos = removidos.dias;
-    const ejerciciosRemovidos = [
-      ...removidos.ejercicios,
-      ...diasRemovidos.flatMap((dia) => dia.ejercicios.getItems()),
-    ];
+    const ejerciciosRemovidos = removidos.ejercicios;
 
+    await em.nativeDelete(PrescripcionSemanal, { plan: plan.id });
     if (diasRemovidos.length > 0) em.remove(diasRemovidos);
-    if (removidos.prescripcionesSemanales.length > 0) {
-      em.remove(removidos.prescripcionesSemanales);
-    }
     if (ejerciciosRemovidos.length > 0) em.remove(ejerciciosRemovidos);
 
     em.persist(plan);

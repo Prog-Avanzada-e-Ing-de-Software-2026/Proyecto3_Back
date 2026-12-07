@@ -10,13 +10,6 @@ import { ErrorSemantico } from '../../../../common/domain/errors/error-semantico
 // oxlint-disable-next-line import/no-cycle -- el plan declara la colección inversa de sus prescripciones.
 import { Plan } from '../entities/plan.entity.js';
 
-interface DatosPrescripcion {
-  series: number;
-  cantidadObjetivo: number;
-  rir: number;
-  segundosDeDescanso: number;
-}
-
 /**
  * Cantidad a realizar de cada ejercicio en una semana del plan. Todos los
  * ejercicios comparten la progresión, por eso cuelga del plan y no de un
@@ -87,19 +80,6 @@ export class PrescripcionSemanal {
     const prescripcion = Object.assign(new PrescripcionSemanal(), datos);
     prescripcion.validarDatos();
     return prescripcion;
-  }
-
-  actualizar(datos: DatosPrescripcion & {
-    updatedAt: Date;
-    updatedById: number;
-  }): void {
-    this.series = datos.series;
-    this.cantidadObjetivo = datos.cantidadObjetivo;
-    this.rir = datos.rir;
-    this.segundosDeDescanso = datos.segundosDeDescanso;
-    this.validarDatos();
-    this.updatedAt = datos.updatedAt;
-    this.updatedById = datos.updatedById;
   }
 
   private validarDatos(): void {

@@ -46,6 +46,10 @@ Ver `proposal.md`. El módulo `planes` ya tiene el agregado, el alta, la consult
 - **Persistencia:** PostgreSQL real para solapamiento excluyendo el propio plan, auditoría de edición y conservación de entrenamientos.
 - **HTTP:** `200`, `400`, `401`, `403`, `404` y `409`.
 
+### D6. Política de hijos internos
+
+Los hijos internos del agregado (`EjercicioPlanificado`, `PrescripcionSemanal` y `DiaDelPlan`) se reemplazan físicamente en la transacción de edición. No tienen historia independiente y ningún agregado externo los referencia: `Entrenamiento` referencia al `Plan`, no al día ni a la semana. La baja lógica se reserva para el `Plan`, que conserva su auditoría; el historial de entrenamientos no depende de esos hijos. Los VO se reemplazan (nunca se mutan) y, para `DiaDelPlan`, se conserva la identidad de los días existentes reconciliando por `id`; solo se eliminan los días que ya no forman parte del plan.
+
 ## Risks / Trade-offs
 
 - **Reemplazo de colecciones en MikroORM** → Mitigación: reemplazar los hijos dentro de la misma transacción y cubrir con integración que no queden huérfanos ni duplicados.

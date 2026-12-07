@@ -140,7 +140,7 @@ export class PlanesController {
       'Falta el permiso, el perfil activo o la pertenencia del alumno al profesor.',
   })
   @ApiNotFoundResponse({
-    description: 'El alumno indicado no existe o está inactivo.',
+    description: 'El alumno indicado no existe.',
   })
   async list(
     @Query() dto: ListPlanesDto,
@@ -162,8 +162,7 @@ export class PlanesController {
       'Falta el permiso, el perfil activo o la pertenencia al alumno.',
   })
   @ApiNotFoundResponse({
-    description:
-      'El alumno no existe, está inactivo o no tiene un plan vigente.',
+    description: 'El alumno no existe o no tiene un plan vigente.',
   })
   async vigente(
     @Param() { alumnoId }: PlanVigenteParamsDto,
@@ -184,7 +183,7 @@ export class PlanesController {
     description: 'Falta el permiso, el perfil activo o la pertenencia del plan.',
   })
   @ApiNotFoundResponse({
-    description: 'El plan no existe, está dado de baja o su alumno no está activo.',
+    description: 'El plan no existe o está dado de baja.',
   })
   async detalle(
     @Param() { planId }: PlanParamsDto,

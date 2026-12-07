@@ -22,20 +22,18 @@ export class PlanFactory {
     const momento = exigirMomento(datos.ahora);
     const fechaDesde = exigirFechaCalendario(datos.fechaDesde, 'FECHA_DESDE');
 
-    validator.validarDuracion(datos.cantidadSemanas);
     const dias = datos.dias ?? [];
-    validator.validarDias(dias);
     const movilidad = datos.movilidad ?? [];
     const core = datos.core ?? [];
-    validator.validarBloques(movilidad, core, dias);
-    validator.validarEjerciciosRepetidos(movilidad, core, dias);
-
     const prescripciones = datos.prescripcionesSemanales ?? [];
-    validator.validarCantidadPrescripciones(
+
+    validator.validarComposicion(
+      movilidad,
+      core,
+      dias,
       prescripciones,
       datos.cantidadSemanas,
     );
-
     const plan = new Plan();
     plan.alumno = datos.alumno;
     plan.profesor = datos.profesor;
