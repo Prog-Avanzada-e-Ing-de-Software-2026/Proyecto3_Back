@@ -100,7 +100,7 @@ En `CreatePlanUseCase`, en este orden:
 
 La copia es un flujo del cliente sobre la lectura de plan de HU 3: el profesor consulta un plan visible, el front precarga el formulario, el profesor ajusta y envía `POST /api/planes`. Este cambio no expone endpoint ni lógica de copia en el servidor.
 
-RN-13 ya no aplica: el profesor puede copiar un plan de cualquier alumno que tenga asignado, sin importar el autor. La copia sigue siendo un flujo del cliente sobre la lectura visible y el servidor acepta el alta nueva con cualquier contenido válido. Copiar un plan que no sea el vigente requiere la lectura de historial de HU 4 o HU 5.
+La copia no restringe el origen por autor: el profesor puede copiar un plan de cualquier alumno que tenga asignado. La copia sigue siendo un flujo del cliente sobre la lectura visible y el servidor acepta el alta nueva con cualquier contenido válido. Copiar un plan que no sea el vigente requiere la lectura de historial de HU 4 o HU 5.
 
 ### D8. Fotos de ejercicios
 
