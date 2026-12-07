@@ -29,7 +29,6 @@ import { DiaDelPlan } from './dia-del-plan.entity.js';
 import { PrescripcionSemanal } from '../value-objects/prescripcion-semanal.vo.js';
 // oxlint-disable-next-line import/no-cycle -- el catálogo vuelve al plan a través de los entrenamientos.
 import { EjercicioPlanificado } from '../value-objects/ejercicio-planificado.vo.js';
-import type { Ejercicio } from '../../../catalogo/ejercicios/domain/entities/ejercicio.entity.js';
 import type { ActualizarPlanDatos } from '../interfaces/plan.input.js';
 import { PlanValidator } from '../services/plan.validator.js';
 export type SituacionPlan = 'finalizado' | 'vigente' | 'futuro';
@@ -210,164 +209,152 @@ export class Plan {
     const dias = datos.dias ?? [];
     const prescripciones = datos.prescripcionesSemanales ?? [];
 
-    validator.validarDuracion(datos.cantidadSemanas);
-    validator.validarDias(dias);
-    validator.validarBloques(movilidad, core, dias);
-    validator.validarEjerciciosRepetidos(movilidad, core, dias);
-    validator.validarCantidadPrescripciones(
+    if (this.situacion(datos.hoy) === 'finalizado') {
+      throw new ErrorSemantico(
+        'conflicto',
+        'PLAN_FINALIZADO',
+        'Un plan finalizado no se puede modificar.',
+      );
+    }
+
+    validator.validarComposicion(
+      movilidad,
+      core,
+      dias,
       prescripciones,
       datos.cantidadSemanas,
     );
 
-    this.objetivo = datos.objetivo;
-    this.fechaDesde = fechaDesde;
-    this.fechaHasta = validator.calcularFechaHasta(
+    const fechaHasta = validator.calcularFechaHasta(
       fechaDesde,
       datos.cantidadSemanas,
     );
-    this.comentario = validator.normalizarComentario(datos.comentario);
-    this.updatedAt = momento;
-    this.updatedById = actor;
+    const comentario = validator.normalizarComentario(datos.comentario);
+    const auditoria = {
+      createdAt: momento,
+      createdById: actor,
+      updatedAt: null,
+      updatedById: null,
+      deletedAt: null,
+      deletedById: null,
+    } as const;
 
-    const removidos: HijosDelPlanRemovidos = {
-      ejercicios: [],
-      dias: [],
-      prescripcionesSemanales: [],
-    };
-
-    this.reconciliarEjercicios(
-      this.movilidad,
-      movilidad,
-      actor,
-      momento,
-      removidos.ejercicios,
+    // Se construyen y validan todos los hijos nuevos antes de tocar el agregado.
+    const nuevasMovilidad = movilidad.map((ejercicio, indice) =>
+      EjercicioPlanificado.crear({
+        ejercicio,
+        orden: indice + 1,
+        ...auditoria,
+      }),
     );
-    this.reconciliarEjercicios(
-      this.core,
-      core,
-      actor,
-      momento,
-      removidos.ejercicios,
+    const nuevoCore = core.map((ejercicio, indice) =>
+      EjercicioPlanificado.crear({
+        ejercicio,
+        orden: indice + 1,
+        ...auditoria,
+      }),
     );
 
     const diasActuales = this.diasPlan
       .getItems()
       .slice()
       .sort((a, b) => a.orden - b.orden);
-    dias.forEach((dia, indice) => {
-      const actual = diasActuales[indice];
-      if (actual) {
-        actual.orden = indice + 1;
-        actual.updatedAt = momento;
-        actual.updatedById = actor;
-        this.reconciliarEjercicios(
-          actual.ejercicios,
-          dia.fuerza,
-          actor,
-          momento,
-          removidos.ejercicios,
-        );
-        return;
-      }
-      this.diasPlan.add(
-        DiaDelPlan.crear({
-          plan: this,
-          orden: indice + 1,
-          fuerza: dia.fuerza,
-          createdAt: momento,
-          createdById: actor,
-          updatedAt: null,
-          updatedById: null,
-          deletedAt: null,
-          deletedById: null,
-        }),
-      );
-    });
-    for (let indice = dias.length; indice < diasActuales.length; indice += 1) {
-      const extra = diasActuales[indice];
-      this.diasPlan.remove(extra);
-      removidos.dias.push(extra);
-    }
-
-    const prescripcionesActuales = this.prescripcionesSemanales
-      .getItems()
-      .slice()
-      .sort((a, b) => a.nroSemana - b.nroSemana);
-    const porSemana = new Map(
-      prescripcionesActuales.map((prescripcion) => [
-        prescripcion.nroSemana,
-        prescripcion,
-      ]),
+    const diasPorId = new Map(
+      diasActuales
+        .filter((dia) => dia.id !== undefined)
+        .map((dia) => [dia.id, dia]),
     );
-    prescripciones.forEach((prescripcion, indice) => {
-      const nroSemana = indice + 1;
-      const actual = porSemana.get(nroSemana);
-      if (actual) {
-        actual.actualizar({
-          ...prescripcion,
-          updatedAt: momento,
-          updatedById: actor,
+    const idsUsados = new Set<number>();
+    const diasConservados: {
+      dia: DiaDelPlan;
+      orden: number;
+      ejercicios: EjercicioPlanificado[];
+    }[] = [];
+    const diasNuevos: DiaDelPlan[] = [];
+
+    dias.forEach((dia, indice) => {
+      const orden = indice + 1;
+      if (dia.id !== undefined) {
+        const existente = diasPorId.get(dia.id);
+        if (existente === undefined) {
+          throw new ErrorSemantico(
+            'entrada_invalida',
+            'DIA_NO_PERTENECE_AL_PLAN',
+            'El día indicado no pertenece al plan.',
+          );
+        }
+        if (idsUsados.has(dia.id)) {
+          throw new ErrorSemantico(
+            'entrada_invalida',
+            'DIA_REPETIDO',
+            'Un día no puede repetirse en el plan.',
+          );
+        }
+        idsUsados.add(dia.id);
+        diasConservados.push({
+          dia: existente,
+          orden,
+          ejercicios: dia.fuerza.map((ejercicio, posicion) =>
+            EjercicioPlanificado.crear({
+              ejercicio,
+              orden: posicion + 1,
+              ...auditoria,
+            }),
+          ),
         });
         return;
       }
-      this.prescripcionesSemanales.add(
+
+      diasNuevos.push(
+        DiaDelPlan.crear({
+          plan: this,
+          orden,
+          fuerza: dia.fuerza,
+          ...auditoria,
+        }),
+      );
+    });
+
+    const nuevasPrescripciones = prescripciones.map(
+      (prescripcion, indice) =>
         PrescripcionSemanal.crear({
           plan: this,
-          nroSemana,
+          nroSemana: indice + 1,
           ...prescripcion,
-          createdAt: momento,
-          createdById: actor,
-          updatedAt: null,
-          updatedById: null,
-          deletedAt: null,
-          deletedById: null,
+          ...auditoria,
         }),
-      );
-    });
-    for (const actual of prescripcionesActuales) {
-      if (actual.nroSemana > prescripciones.length) {
-        this.prescripcionesSemanales.remove(actual);
-        removidos.prescripcionesSemanales.push(actual);
-      }
+    );
+
+    const removidos: HijosDelPlanRemovidos = {
+      ejercicios: [
+        ...this.movilidad.getItems(),
+        ...this.core.getItems(),
+        ...diasConservados.flatMap(({ dia }) => dia.ejercicios.getItems()),
+      ],
+      dias: diasActuales.filter((dia) => !idsUsados.has(dia.id)),
+      prescripcionesSemanales: [...this.prescripcionesSemanales.getItems()],
+    };
+    for (const dia of removidos.dias) {
+      removidos.ejercicios.push(...dia.ejercicios.getItems());
     }
+
+    // Recién ahora se aplica, con todos los valores ya validados.
+    this.objetivo = datos.objetivo;
+    this.fechaDesde = fechaDesde;
+    this.fechaHasta = fechaHasta;
+    this.comentario = comentario;
+    this.movilidad.set(nuevasMovilidad);
+    this.core.set(nuevoCore);
+    this.diasPlan.set([
+      ...diasConservados.map(({ dia, orden, ejercicios }) => {
+        dia.orden = orden;
+        dia.ejercicios.set(ejercicios);
+        return dia;
+      }),
+      ...diasNuevos,
+    ]);
+    this.prescripcionesSemanales.set(nuevasPrescripciones);
 
     return removidos;
-  }
-
-  private reconciliarEjercicios(
-    coleccion: Collection<EjercicioPlanificado>,
-    ejercicios: readonly Ejercicio[],
-    actor: number,
-    momento: Date,
-    removidos: EjercicioPlanificado[],
-  ): void {
-    const actuales = coleccion.getItems();
-    ejercicios.forEach((ejercicio, indice) => {
-      const actual = actuales[indice];
-      if (actual) {
-        actual.ejercicio = ejercicio;
-        actual.orden = indice + 1;
-        actual.updatedAt = momento;
-        actual.updatedById = actor;
-        return;
-      }
-      coleccion.add(
-        EjercicioPlanificado.crear({
-          ejercicio,
-          orden: indice + 1,
-          createdAt: momento,
-          createdById: actor,
-          updatedAt: null,
-          updatedById: null,
-          deletedAt: null,
-          deletedById: null,
-        }),
-      );
-    });
-    for (let indice = ejercicios.length; indice < actuales.length; indice += 1) {
-      const extra = actuales[indice];
-      coleccion.remove(extra);
-      removidos.push(extra);
-    }
   }
 }

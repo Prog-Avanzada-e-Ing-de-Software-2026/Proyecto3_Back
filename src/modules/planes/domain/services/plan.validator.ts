@@ -99,6 +99,21 @@ export class PlanValidator {
     }
   }
 
+  /** Coordina las invariantes de composición que comparten alta y edición. */
+  validarComposicion(
+    movilidad: readonly Ejercicio[],
+    core: readonly Ejercicio[],
+    dias: readonly { fuerza: readonly Ejercicio[] }[],
+    prescripciones: readonly unknown[],
+    cantidadSemanas: number,
+  ): void {
+    this.validarDuracion(cantidadSemanas);
+    this.validarDias(dias);
+    this.validarBloques(movilidad, core, dias);
+    this.validarEjerciciosRepetidos(movilidad, core, dias);
+    this.validarCantidadPrescripciones(prescripciones, cantidadSemanas);
+  }
+
   calcularFechaHasta(fechaDesde: string, cantidadSemanas: number): string {
     const coincidencia = /^(\d{4})-(\d{2})-(\d{2})$/.exec(fechaDesde);
 
