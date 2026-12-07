@@ -10,6 +10,7 @@ export interface EjercicioDelPlanDetalladoResult {
 }
 
 export interface DiaDelPlanDetalladoResult {
+  id: number;
   orden: number;
   ejercicios: EjercicioDelPlanDetalladoResult[];
 }

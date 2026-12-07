@@ -50,6 +50,7 @@ export function toPlanDetallado(
     movilidad: toEjercicios(plan.movilidad.getItems(), fotos),
     core: toEjercicios(plan.core.getItems(), fotos),
     dias: dias.map((dia) => ({
+      id: dia.id,
       orden: dia.orden,
       ejercicios: toEjercicios(dia.ejercicios.getItems(), fotos),
     })),

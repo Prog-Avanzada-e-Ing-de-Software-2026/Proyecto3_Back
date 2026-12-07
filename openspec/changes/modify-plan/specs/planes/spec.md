@@ -71,3 +71,14 @@ El detalle de un plan SHALL incluir su `situacion` (`finalizado` | `vigente` | `
 - **Given** un plan cuyas fechas incluyen la fecha actual
 - **When** se consulta su detalle
 - **Then** la respuesta incluye `situacion: "vigente"`
+
+### Requirement: Identidad de los días en el detalle del plan
+
+El detalle de un plan SHALL incluir el `id` de cada `DiaDelPlan` para que el cliente pueda reordenarlos conservando su identidad al modificar el plan (HU 6).
+
+#### Scenario: Reordenar días conservando su identidad
+- **Given** un plan con al menos dos días y el `id` de cada uno en el detalle
+- **When** el profesor reordena los días enviando los mismos `id` en otro orden con `PUT /api/planes/:planId`
+- **Then** la API responde `200`
+- **And** los `id` de los días se conservan: solo cambia su orden
+

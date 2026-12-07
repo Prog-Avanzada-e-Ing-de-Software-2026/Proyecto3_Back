@@ -933,6 +933,56 @@ describe('DELETE /api/planes/:planId', () => {
 });
 
 describe('PUT /api/planes/:planId', () => {
+  it('conserva los identificadores de los días al reordenarlos', async () => {
+    const semilla = await seed();
+    const profesor = await sesionDe(semilla.profesorEmail);
+    const plan = await crearPlanVigente(profesor, semilla, {
+      dias: [{ fuerza: semilla.fuerza }, { fuerza: semilla.fuerza }],
+    });
+
+    const detalle = await profesor.get(`/api/planes/${plan.id}`).expect(200);
+    const dias = detalle.body.dias as {
+      id: number;
+      orden: number;
+      ejercicios: { ejercicioId: number }[];
+    }[];
+    expect(dias).toHaveLength(2);
+    const [primero, segundo] = dias;
+    expect(primero.id).toEqual(expect.any(Number));
+    expect(segundo.id).toEqual(expect.any(Number));
+    expect(primero.id).not.toBe(segundo.id);
+
+    const respuesta = await profesor
+      .put(`/api/planes/${plan.id}`)
+      .send(
+        cuerpoSinAlumno(semilla, {
+          fechaDesde: fechaVigente(),
+          dias: [
+            {
+              id: segundo.id,
+              fuerza: segundo.ejercicios.map((ejercicio) => ejercicio.ejercicioId),
+            },
+            {
+              id: primero.id,
+              fuerza: primero.ejercicios.map((ejercicio) => ejercicio.ejercicioId),
+            },
+          ],
+        }),
+      )
+      .expect(200);
+
+    expect(
+      respuesta.body.dias.map((dia: { id: number }) => dia.id),
+    ).toEqual([segundo.id, primero.id]);
+
+    const persistido = await profesor
+      .get(`/api/planes/${plan.id}`)
+      .expect(200);
+    expect(
+      persistido.body.dias.map((dia: { id: number }) => dia.id),
+    ).toEqual([segundo.id, primero.id]);
+  });
+
   it('modifica el plan y responde 200 con la fecha y la situación', async () => {
     const semilla = await seed();
     const profesor = await sesionDe(semilla.profesorEmail);

@@ -26,6 +26,9 @@ class EjercicioDelPlanDetalladoResponse implements EjercicioDelPlanDetalladoResu
 
 class DiaDelPlanDetalladoResponse implements DiaDelPlanDetalladoResult {
   @ApiProperty()
+  id!: number;
+
+  @ApiProperty()
   orden!: number;
 
   @ApiProperty({ type: [EjercicioDelPlanDetalladoResponse] })

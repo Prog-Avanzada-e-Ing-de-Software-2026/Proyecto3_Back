@@ -50,6 +50,10 @@ Ver `proposal.md`. El módulo `planes` ya tiene el agregado, el alta, la consult
 
 Los hijos internos del agregado (`EjercicioPlanificado`, `PrescripcionSemanal` y `DiaDelPlan`) se reemplazan físicamente en la transacción de edición. No tienen historia independiente y ningún agregado externo los referencia: `Entrenamiento` referencia al `Plan`, no al día ni a la semana. La baja lógica se reserva para el `Plan`, que conserva su auditoría; el historial de entrenamientos no depende de esos hijos. Los VO se reemplazan (nunca se mutan) y, para `DiaDelPlan`, se conserva la identidad de los días existentes reconciliando por `id`; solo se eliminan los días que ya no forman parte del plan.
 
+### D7. Identidad de los días en el detalle
+
+`DiaDelPlanDetalladoResult` y `DiaDelPlanDetalladoResponse` agregan `id`, y `toPlanDetallado` lo proyecta. El cliente reordena días enviando esos `id` en `UpdatePlanDto.dias`; la raíz reconcilia por `id` (D6), de modo que el reordenamiento conserva la identidad del día. Alternativa descartada: reordenar por `orden` sin `id`; obligaría a borrar y recrear los días y perdería su identidad.
+
 ## Deuda de auditoría
 
 La revisión del cambio señaló una inconsistencia entre la implementación de este
@@ -91,10 +95,12 @@ modificación) y merece su propio cambio transversal con pruebas propias.
    `Plan.actualizar` dejan de recibir y escribir auditoría. Los hijos conservan
    solo su contrato de construcción de negocio.
 2. Se mantiene la regla de que `createdAt`/`createdById` son inmutables.
-3. Deuda 4.3.2: en la edición, **solo los días que cambian** reciben
-   `updatedAt`/`updatedById`; los días conservados sin cambios no se reescriben.
-   El refactor debe cubrir que un reordenamiento no marque como editados a días
-   cuyo contenido no cambió.
+3. Deuda 4.3.2: hoy `UpdatePlanUseCase` asigna `updatedAt`/`updatedById` a
+   **todos** los días existentes (`dia.id !== undefined`), aunque solo se haya
+   reordenado el plan o cambiado el contenido de algunos. El refactor debe
+   actualizar solo los días que realmente cambian y no marcar como editados a
+   los días conservados sin cambios; un reordenamiento no debe reescribir la
+   auditoría de edición de los días.
 4. La corrección aplica a los dos flujos de forma consistente y se demuestra con
    pruebas de dominio, aplicación e integración de auditoría.
 
