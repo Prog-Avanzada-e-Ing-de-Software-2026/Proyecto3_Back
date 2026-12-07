@@ -133,6 +133,10 @@ export class Alumno {
     return this.activo;
   }
 
+  puedeRegistrarEntrenamiento(): boolean {
+    return this.estaActivo();
+  }
+
   estaAsignadoA(profesorId: number): boolean {
     return this.profesorAsignado?.id === profesorId;
   }

@@ -50,6 +50,57 @@ Ver `proposal.md`. El módulo `planes` ya tiene el agregado, el alta, la consult
 
 Los hijos internos del agregado (`EjercicioPlanificado`, `PrescripcionSemanal` y `DiaDelPlan`) se reemplazan físicamente en la transacción de edición. No tienen historia independiente y ningún agregado externo los referencia: `Entrenamiento` referencia al `Plan`, no al día ni a la semana. La baja lógica se reserva para el `Plan`, que conserva su auditoría; el historial de entrenamientos no depende de esos hijos. Los VO se reemplazan (nunca se mutan) y, para `DiaDelPlan`, se conserva la identidad de los días existentes reconciliando por `id`; solo se eliminan los días que ya no forman parte del plan.
 
+## Deuda de auditoría
+
+La revisión del cambio señaló una inconsistencia entre la implementación de este
+cambio y `AGENTS.md` §6.2, regla 1: la entidad declara las seis columnas de
+auditoría y **el flujo de aplicación que la crea o la modifica las completa**;
+la entidad nunca las escribe. Hoy no se cumple del todo en el dominio del plan.
+
+### Métodos afectados
+
+- `PlanFactory.crear` (`src/modules/planes/domain/factories/plan.factory.ts`).
+- `Plan.actualizar` (`src/modules/planes/domain/entities/plan.entity.ts`).
+
+### Por qué es inconsistente
+
+- Ambos métodos construyen los hijos nuevos del agregado
+  (`EjercicioPlanificado`, `DiaDelPlan`, `PrescripcionSemanal`) y les asignan la
+  auditoría de **alta** (`createdAt`, `createdById`, con `updatedAt`/`updatedById`
+  y `deletedAt`/`deletedById` en `null`) dentro de una regla de dominio. El actor
+  y el instante son decisiones de aplicación (§6.2, regla 2), no del agregado.
+- El dominio recibe `actorId` y `ahora` en `CrearPlanInput`/`ActualizarPlanDatos`
+  y los propaga a los hijos, de modo que una entidad que debería limitarse a sus
+  invariantes termina completando auditoría. La asimetría alta/edición refuerza
+  el problema: al alta los campos de edición quedan en `null` y en la modificación
+  el flujo de aplicación es quien debería completarlos.
+- En la edición, `Plan.actualizar` trata por igual a los días conservados y a los
+  nuevos al reconstruir sus ejercicios: no distingue la auditoría de creación de
+  la de actualización por día.
+
+La revisión aceptó **documentar** esta inconsistencia como deuda pendiente en vez
+de forzar un refactor riesgoso dentro de este cambio, porque toca la firma del
+dominio, la factory y el contrato de `Plan`/hijos en los dos flujos (alta y
+modificación) y merece su propio cambio transversal con pruebas propias.
+
+### Refactor planificado (cambio transversal posterior)
+
+1. El flujo de **aplicación** asigna la auditoría de creación de los hijos nuevos
+   en ambos flujos: `CreatePlanUseCase` y `UpdatePlanUseCase` completan
+   `createdAt`/`createdById` de los hijos nuevos, y `PlanFactory.crear` /
+   `Plan.actualizar` dejan de recibir y escribir auditoría. Los hijos conservan
+   solo su contrato de construcción de negocio.
+2. Se mantiene la regla de que `createdAt`/`createdById` son inmutables.
+3. Deuda 4.3.2: en la edición, **solo los días que cambian** reciben
+   `updatedAt`/`updatedById`; los días conservados sin cambios no se reescriben.
+   El refactor debe cubrir que un reordenamiento no marque como editados a días
+   cuyo contenido no cambió.
+4. La corrección aplica a los dos flujos de forma consistente y se demuestra con
+   pruebas de dominio, aplicación e integración de auditoría.
+
+Mientras tanto, la implementación actual conserva el comportamiento aprobado por
+la revisión y esta deuda queda explícita para el refactor transversal.
+
 ## Risks / Trade-offs
 
 - **Reemplazo de colecciones en MikroORM** → Mitigación: reemplazar los hijos dentro de la misma transacción y cubrir con integración que no queden huérfanos ni duplicados.

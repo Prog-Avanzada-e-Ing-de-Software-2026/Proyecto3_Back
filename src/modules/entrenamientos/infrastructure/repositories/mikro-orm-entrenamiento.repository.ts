@@ -1,6 +1,9 @@
+import { TransactionContext } from '@mikro-orm/core';
+import { Transactional } from '@mikro-orm/decorators/legacy';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { type EntityRepository } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
+import { ErrorSemantico } from '../../../../common/domain/errors/error-semantico.js';
 import { PaginationQueryHelper } from '../../../../common/infrastructure/queries/pagination-query-helper.js';
 import type { IEntrenamientoRepository } from '../../domain/interfaces/entrenamiento.repository.interface.js';
 import type { ListEntrenamientosQuery } from '../../domain/interfaces/list-entrenamientos-query.interface.js';
@@ -13,6 +16,44 @@ export class MikroOrmEntrenamientoRepository implements IEntrenamientoRepository
     @InjectRepository(Entrenamiento)
     private readonly entrenamientos: EntityRepository<Entrenamiento>,
   ) {}
+
+  @Transactional({
+    context: (self: MikroOrmEntrenamientoRepository) => self.entrenamientos,
+  })
+  async saveEntrenamiento(entrenamiento: Entrenamiento): Promise<void> {
+    this.validateSeriesForStorage(entrenamiento);
+
+    const em =
+      TransactionContext.getEntityManager() ??
+      this.entrenamientos.getEntityManager();
+    em.persist(entrenamiento);
+    await em.flush();
+  }
+
+  private validateSeriesForStorage(entrenamiento: Entrenamiento): void {
+    // Las columnas integer y numeric(6,2) pueden desbordar o redondear.
+    for (const realizado of entrenamiento.ejerciciosRealizados) {
+      for (const { cantidad, peso } of realizado.series) {
+        if (cantidad > 2_147_483_647) {
+          throw new ErrorSemantico(
+            'entrada_invalida',
+            'CANTIDAD_SERIE_INVALIDA',
+            'La cantidad supera el máximo admitido de 2147483647.',
+          );
+        }
+        if (
+          peso !== null &&
+          (peso > 9999.99 || Number(peso.toFixed(2)) !== peso)
+        ) {
+          throw new ErrorSemantico(
+            'entrada_invalida',
+            'PESO_SERIE_INVALIDO',
+            'El peso debe ser menor o igual a 9999,99 y tener hasta dos decimales.',
+          );
+        }
+      }
+    }
+  }
 
   async findHistorial(
     alumnoId: number,
