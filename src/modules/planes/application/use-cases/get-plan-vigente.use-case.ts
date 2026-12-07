@@ -4,7 +4,6 @@ import { fechaHoyArgentina } from '../../../../common/application/tiempo/fecha-h
 import { ResolveFotoUrl } from '../../../../common/application/storage/resolve-foto-url.js';
 import { ErrorSemantico } from '../../../../common/domain/errors/error-semantico.js';
 import { FindAlumnoByIdIncluyendoBajaUseCase } from '../../../alumnos/application/use-cases/find-alumno-by-id-incluyendo-baja.use-case.js';
-import type { Plan } from '../../domain/entities/plan.entity.js';
 import type { IPlanRepository } from '../../domain/interfaces/plan.repository.interface.js';
 import { ConsultaPlanesValidator } from '../../domain/services/consulta-planes.validator.js';
 import { PLAN_REPOSITORY } from '../../planes.repository-tokens.js';
@@ -13,10 +12,8 @@ import { toPlanDetallado } from '../mappers/plan-detallado.mapper.js';
 import type { PlanDetalladoResult } from '../results/plan-detallado.result.js';
 
 /**
- * Consulta el plan que abarca la fecha actual para el alumno titular o su
- * profesor asignado.
- *
- * Autoriza antes de leer: la existencia de un plan ajeno no se revela.
+ * Atiende la consulta HTTP del detalle del plan vigente. Autoriza al alumno
+ * titular o a su profesor asignado antes de buscar el plan y resolver las fotos.
  */
 @Injectable()
 export class GetPlanVigenteUseCase {
@@ -59,10 +56,5 @@ export class GetPlanVigenteUseCase {
 
     const fotos = await resolverFotosDelPlan(plan, this.fotoUrl);
     return toPlanDetallado(plan, fotos);
-  }
-
-  /** Búsqueda interna para operaciones que ya resolvieron el titular. */
-  findVigente(alumnoId: number, fecha: string): Promise<Plan | null> {
-    return this.planes.findVigenteByAlumno(alumnoId, fecha);
   }
 }

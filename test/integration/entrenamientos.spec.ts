@@ -38,7 +38,7 @@ import { EjercicioRealizado } from '../../src/modules/entrenamientos/domain/enti
 import { Entrenamiento } from '../../src/modules/entrenamientos/domain/entities/entrenamiento.entity.js';
 import { Serie } from '../../src/modules/entrenamientos/domain/value-objects/serie.vo.js';
 import { EntrenamientosModule } from '../../src/modules/entrenamientos/entrenamientos.module.js';
-import { GetPlanVigenteUseCase } from '../../src/modules/planes/application/use-cases/get-plan-vigente.use-case.js';
+import { FindPlanVigenteByAlumnoIdUseCase } from '../../src/modules/planes/application/use-cases/find-plan-vigente-by-alumno-id.use-case.js';
 import { DiaDelPlan } from '../../src/modules/planes/domain/entities/dia-del-plan.entity.js';
 import { Plan } from '../../src/modules/planes/domain/entities/plan.entity.js';
 import { EjercicioPlanificado } from '../../src/modules/planes/domain/value-objects/ejercicio-planificado.vo.js';
@@ -997,20 +997,20 @@ describe('Registrar entrenamiento (HU 8)', () => {
 
   it('[RN-16] [RN-17] resuelve la vigencia con ambos extremos incluidos y excluye un plan futuro', async () => {
     const { alumno, plan } = await prepararDatos();
-    const getPlanVigente = app.get(GetPlanVigenteUseCase);
+    const findPlanVigente = app.get(FindPlanVigenteByAlumnoIdUseCase);
 
     await RequestContext.create(app.get(MikroORM).em, async () => {
       await expect(
-        getPlanVigente.findVigente(alumno.id, '2025-12-31'),
+        findPlanVigente.execute(alumno.id, '2025-12-31'),
       ).resolves.toBeNull();
       await expect(
-        getPlanVigente.findVigente(alumno.id, '2026-01-01'),
+        findPlanVigente.execute(alumno.id, '2026-01-01'),
       ).resolves.toMatchObject({ id: plan.id });
       await expect(
-        getPlanVigente.findVigente(alumno.id, '2026-12-31'),
+        findPlanVigente.execute(alumno.id, '2026-12-31'),
       ).resolves.toMatchObject({ id: plan.id });
       await expect(
-        getPlanVigente.findVigente(alumno.id, '2027-01-01'),
+        findPlanVigente.execute(alumno.id, '2027-01-01'),
       ).resolves.toBeNull();
     });
   });

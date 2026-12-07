@@ -5,7 +5,7 @@ import { FindAlumnoActivoByUsuarioIdUseCase } from '../../../alumnos/application
 import { Alumno } from '../../../alumnos/domain/entities/alumno.entity.js';
 import { FindEjerciciosByIdsUseCase } from '../../../catalogo/ejercicios/application/use-cases/find-ejercicios-by-ids.use-case.js';
 import { Ejercicio } from '../../../catalogo/ejercicios/domain/entities/ejercicio.entity.js';
-import { GetPlanVigenteUseCase } from '../../../planes/application/use-cases/get-plan-vigente.use-case.js';
+import { FindPlanVigenteByAlumnoIdUseCase } from '../../../planes/application/use-cases/find-plan-vigente-by-alumno-id.use-case.js';
 import { Plan } from '../../../planes/domain/entities/plan.entity.js';
 import {
   ENTRENAMIENTO_REPOSITORY,
@@ -43,7 +43,10 @@ async function preparar(catalogo: Ejercicio[]) {
         provide: FindAlumnoActivoByUsuarioIdUseCase,
         useValue: { execute: findAlumno },
       },
-      { provide: GetPlanVigenteUseCase, useValue: { findVigente: findPlan } },
+      {
+        provide: FindPlanVigenteByAlumnoIdUseCase,
+        useValue: { execute: findPlan },
+      },
       {
         provide: FindEjerciciosByIdsUseCase,
         useValue: { execute: findEjercicios },

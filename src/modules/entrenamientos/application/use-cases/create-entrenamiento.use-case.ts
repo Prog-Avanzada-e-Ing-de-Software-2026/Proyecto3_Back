@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { ErrorSemantico } from '../../../../common/domain/errors/error-semantico.js';
 import { FindAlumnoActivoByUsuarioIdUseCase } from '../../../alumnos/application/use-cases/find-alumno-activo-by-usuario-id.use-case.js';
 import { FindEjerciciosByIdsUseCase } from '../../../catalogo/ejercicios/application/use-cases/find-ejercicios-by-ids.use-case.js';
-import { GetPlanVigenteUseCase } from '../../../planes/application/use-cases/get-plan-vigente.use-case.js';
+import { FindPlanVigenteByAlumnoIdUseCase } from '../../../planes/application/use-cases/find-plan-vigente-by-alumno-id.use-case.js';
 import { EntrenamientoFactory } from '../../domain/factories/entrenamiento.factory.js';
 import {
   ENTRENAMIENTO_REPOSITORY,
@@ -16,7 +16,7 @@ import type { EntrenamientoResumenResult } from '../results/entrenamiento-resume
 export class CreateEntrenamientoUseCase {
   constructor(
     private readonly findAlumno: FindAlumnoActivoByUsuarioIdUseCase,
-    private readonly getPlanVigente: GetPlanVigenteUseCase,
+    private readonly findPlanVigente: FindPlanVigenteByAlumnoIdUseCase,
     private readonly findEjercicios: FindEjerciciosByIdsUseCase,
     @Inject(ENTRENAMIENTO_REPOSITORY)
     private readonly entrenamientos: IEntrenamientoRepository,
@@ -36,7 +36,7 @@ export class CreateEntrenamientoUseCase {
       );
     }
 
-    const plan = await this.getPlanVigente.findVigente(
+    const plan = await this.findPlanVigente.execute(
       alumno.id,
       factory.fechaArgentina,
     );
