@@ -24,7 +24,7 @@ El endpoint no declara ni consume un cuerpo de solicitud. Si recibe un cuerpo JS
 
 El caso de uso distingue la ausencia del Alumno de una baja previa reutilizando la lectura explícita `findByIdIncluyendoBaja`. Para la cuenta vinculada utiliza la operación de lectura del módulo dueño (`FindUsuarioByIdUseCase`, expuesto como proveedor si hace falta), nunca su repositorio. Invoca `Alumno.darDeBaja()` y prepara los cuatro campos de edición y baja de ambos registros con un único actor y un único instante; no modifica los datos de alta.
 
-El caso de uso no vuelve a comprobar el estado de la cuenta: un Alumno activo tiene siempre su Usuario activo, porque la única baja de `Usuario` es la conjunta y `DeactivateUsuarioUseCase` no está registrado. La verificación definitiva del estado y del vínculo ocurre bajo bloqueo en el adaptador transaccional, que rechaza la operación sin escribir si la cuenta no está activa. Repetirla en aplicación duplicaba la regla sin agregar protección, porque la lectura previa no está serializada.
+El caso de uso no vuelve a comprobar el estado de la cuenta: un Alumno activo tiene siempre su Usuario activo, porque no existe una baja de cuenta independiente: la única baja de `Usuario` es la conjunta. La verificación definitiva del estado y del vínculo ocurre bajo bloqueo en el adaptador transaccional, que rechaza la operación sin escribir si la cuenta no está activa. Repetirla en aplicación duplicaba la regla sin agregar protección, porque la lectura previa no está serializada.
 
 **Alternativa descartada:** un `PATCH` genérico sobre `activo` permitiría confundir la baja con una edición y diluiría el requisito de auditarla y bloquear el acceso.
 
@@ -37,7 +37,7 @@ Las lecturas iniciales no garantizan exclusión mutua. En el mismo contexto tran
 | Alternativa descartada | Motivo |
 | --- | --- |
 | Agregar el guardado de Usuario a `IAlumnoRepository` | Mezcla la persistencia del agregado Alumno con una escritura de identidad; el puerto específico mantiene separados los contratos. |
-| Invocar `DeactivateUsuarioUseCase.execute()` y luego guardar el Alumno | Ese caso elige su propio instante y llama a `save()`. Encadenarlos no garantiza una transacción común ni la misma auditoría. El caso existente queda intacto. |
+| Invocar una baja de cuenta independiente y luego guardar el Alumno | Esa operación elegiría su propio instante y llamaría a `save()`. Encadenarlas no garantiza una transacción común ni la misma auditoría. La baja de la cuenta pertenece al puerto de esta operación. |
 | Agregar una unidad de trabajo genérica o cambiar el guard para consultar perfiles | Amplía el alcance sin necesidad: el comando tiene un límite conocido y el guard ya rechaza una cuenta dada de baja. |
 
 ### 3. Mantener las asignaciones y las consultas vigentes

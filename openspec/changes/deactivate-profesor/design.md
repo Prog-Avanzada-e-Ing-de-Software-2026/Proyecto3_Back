@@ -19,13 +19,13 @@ La HU 20 aporta el precedente de un puerto transaccional dedicado. En la HU 21, 
 
 Distinguir un Profesor inexistente de uno ya dado de baja con una lectura explícita que incluya inactivos. Usar el error existente `PROFESOR_YA_DADO_DE_BAJA` para el conflicto.
 
-El caso de uso no vuelve a comprobar el estado de la cuenta: un Profesor activo tiene siempre su Usuario activo, porque la única baja de `Usuario` es la conjunta y `DeactivateUsuarioUseCase` no está registrado. Esa comprobación pertenece al adaptador, que la ejecuta bajo bloqueo; repetirla en aplicación duplicaba la regla sin serialización y no agregaba protección.
+El caso de uso no vuelve a comprobar el estado de la cuenta: un Profesor activo tiene siempre su Usuario activo, porque no existe una baja de cuenta independiente: la única baja de `Usuario` es la conjunta. Esa comprobación pertenece al adaptador, que la ejecuta bajo bloqueo; repetirla en aplicación duplicaba la regla sin serialización y no agregaba protección.
 
 Se descarta un `PATCH` genérico porque la baja tiene consecuencias propias sobre la cuenta y las asignaciones. No se agrega un `GET` de impacto hasta definir el conteo del diálogo.
 
 ### 2. Un puerto para la operación completa
 
-`DeactivateProfesorUseCase` define la unidad de trabajo y el actor e instante compartidos. Un puerto específico, `IDeactivateProfesorTransaction`, ejecuta la operación con `@Transactional()` y el EntityManager contextual. No cambia las responsabilidades de los repositorios individuales ni encadena `DeactivateUsuarioUseCase` con guardados independientes. La resolución de la cuenta reutiliza la operación del módulo dueño; no se inyecta su repositorio en aplicación.
+`DeactivateProfesorUseCase` define la unidad de trabajo y el actor e instante compartidos. Un puerto específico, `IDeactivateProfesorTransaction`, ejecuta la operación con `@Transactional()` y el EntityManager contextual. No cambia las responsabilidades de los repositorios individuales ni encadena una baja de cuenta independiente con guardados separados. La resolución de la cuenta reutiliza la operación del módulo dueño; no se inyecta su repositorio en aplicación.
 
 El adaptador vuelve a verificar bajo bloqueo el estado persistido del Profesor y el vínculo y estado del Usuario. La verificación no se basa en un objeto ya mutado en memoria. La baja aplica `Profesor.darDeBaja()`, registra los campos de baja y edición en el Profesor y el Usuario, y quita `profesorAsignado` a todos los alumnos vinculados, incluidos los inactivos. En Alumno solo se modifica esa relación y la auditoría de edición, con el mismo actor e instante. No se escriben planes ni entrenamientos.
 
