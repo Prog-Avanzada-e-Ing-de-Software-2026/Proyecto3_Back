@@ -454,28 +454,58 @@ describe('Consultas de entrenamientos', () => {
     },
   );
 
-  it('[ENTR-HIST-04] [RN-29] [RN-34] [RN-35] conserva los entrenamientos de un alumno dado de baja y deniega su consulta', async () => {
-    const { em, baja, profesor, planBaja, sesion } = await prepararDatos();
-    const historica = sesion('2026-04-01T10:00:00Z', planBaja);
+  it('[RN-29] [RN-34] [RN-35] permite al profesor asignado consultar los entrenamientos conservados durante la baja', async () => {
+    const {
+      em,
+      baja,
+      profesor,
+      planBaja,
+      sinFoto,
+      sesion,
+      registrar,
+      crearProfesor,
+    } = await prepararDatos();
+    const ajeno = crearProfesor('OtroProfesor', '101');
+    const historica = sesion(
+      '2026-04-01T10:00:00Z',
+      planBaja,
+      'Entrenamiento histórico',
+    );
+    const series = [{ cantidad: 8, peso: 22.5 }];
+    registrar(historica, sinFoto, series);
     await em.flush();
 
     const cliente = request(app.getHttpServer());
     const acceso = await cookie(profesor.usuario);
+    const lista = await cliente
+      .get(historial(baja))
+      .set('Cookie', acceso)
+      .expect(200);
+    expect(lista.body.items).toEqual([resumen(historica)]);
+    const detalle = await cliente
+      .get(detalleRuta(historica.id))
+      .set('Cookie', acceso)
+      .expect(200);
+    expect(detalle.body).toMatchObject({
+      ...resumen(historica),
+      comentario: historica.comentario,
+      ejercicios: [{ nombre: sinFoto.nombre, series }],
+    });
+
+    const accesoAjeno = await cookie(ajeno.usuario);
+    const accesoAlumnoBaja = await cookie(baja.usuario);
     for (const ruta of [historial(baja), detalleRuta(historica.id)]) {
-      const respuesta = await cliente
+      const respuestaAjena = await cliente
         .get(ruta)
-        .set('Cookie', acceso)
+        .set('Cookie', accesoAjeno)
         .expect(403);
-      expect(respuesta.body).toEqual({
-        statusCode: 403,
-        code: 'ALUMNO_ACTIVO_REQUERIDO',
-        message: expect.any(String),
-        requestId: expect.any(String),
-      });
+      expect(respuestaAjena.body.code).toBe('ENTRENAMIENTO_AJENO');
+      const respuestaAlumno = await cliente
+        .get(ruta)
+        .set('Cookie', accesoAlumnoBaja)
+        .expect(403);
+      expect(respuestaAlumno.body.code).toBe('ALUMNO_ACTIVO_REQUERIDO');
     }
-    expect(
-      await em.fork().findOne(Entrenamiento, historica.id, { filters: false }),
-    ).toMatchObject({ id: historica.id, deletedAt: null });
   });
 
   it('exige una sesión con el permiso de consulta', async () => {

@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { ResolveActorPerfilHelper } from '../../../../common/application/perfiles/resolve-actor-perfil.helper.js';
 import type { Page } from '../../../../common/application/pagination/page.interface.js';
 import { toPage } from '../../../../common/application/pagination/pagination.mapper.js';
-import { FindAlumnoByIdUseCase } from '../../../alumnos/application/use-cases/find-alumno-by-id.use-case.js';
+import { FindAlumnoByIdIncluyendoBajaUseCase } from '../../../alumnos/application/use-cases/find-alumno-by-id-incluyendo-baja.use-case.js';
 import {
   ENTRENAMIENTO_REPOSITORY,
   type IEntrenamientoRepository,
@@ -16,7 +16,7 @@ import type { EntrenamientoResumenResult } from '../results/entrenamiento-resume
 export class ListEntrenamientosUseCase {
   constructor(
     private readonly resolveActor: ResolveActorPerfilHelper,
-    private readonly findAlumno: FindAlumnoByIdUseCase,
+    private readonly findAlumno: FindAlumnoByIdIncluyendoBajaUseCase,
     private readonly validator: ConsultaEntrenamientosValidator,
     @Inject(ENTRENAMIENTO_REPOSITORY)
     private readonly entrenamientos: IEntrenamientoRepository,
