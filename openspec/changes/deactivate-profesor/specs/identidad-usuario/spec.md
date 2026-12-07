@@ -32,7 +32,7 @@ El sistema SHALL permitir dar de baja a un Profesor activo mediante `DELETE /api
 
 ### Requirement: Baja conjunta de Profesor, cuenta y asignaciones
 
-La baja SHALL desactivar al Profesor y dar de baja a su Usuario vinculado con el mismo actor autenticado e instante. El sistema SHALL quitar todas las asignaciones a ese Profesor sin cambiar el estado ni los datos de baja de los alumnos. Si la operación no puede completarse, MUST NOT persistir cambios parciales. (HU 21; RN-27, RN-34)
+La baja SHALL desactivar al Profesor y dar de baja a su Usuario vinculado con el mismo actor autenticado e instante. El sistema SHALL quitar todas las asignaciones a ese Profesor sin cambiar el estado ni los datos de baja de los alumnos. Si la operación no puede completarse, MUST NOT persistir cambios parciales. La consistencia es una precondición: un Profesor activo SHALL tener su Usuario activo, porque la baja de la cuenta es conjunta. (HU 21; RN-27, RN-34)
 
 #### Scenario: Baja con alumnos activos e inactivos asignados
 

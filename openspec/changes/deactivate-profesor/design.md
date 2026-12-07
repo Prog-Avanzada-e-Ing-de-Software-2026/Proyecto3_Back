@@ -17,7 +17,9 @@ La HU 20 aporta el precedente de un puerto transaccional dedicado. En la HU 21, 
 
 `ProfesoresController` obtiene el identificador de la ruta y el actor autenticado y delega en `DeactivateProfesorUseCase`. Aplica `PROFESOR_ELIMINAR` como permiso efectivo y documenta el `204` sin cuerpo y los errores con Swagger. No declara un DTO de cuerpo ni agrega un pipe para rechazar cuerpos no consumidos. El actor sale exclusivamente del contexto autenticado, como en la HU 20.
 
-Distinguir un Profesor inexistente de uno ya dado de baja con una lectura explícita que incluya inactivos. Usar el error existente `PROFESOR_YA_DADO_DE_BAJA` para el conflicto. Si el Usuario vinculado no puede resolverse como activo, no proceder con una baja parcial ni reparar datos de forma implícita.
+Distinguir un Profesor inexistente de uno ya dado de baja con una lectura explícita que incluya inactivos. Usar el error existente `PROFESOR_YA_DADO_DE_BAJA` para el conflicto.
+
+El caso de uso no vuelve a comprobar el estado de la cuenta: un Profesor activo tiene siempre su Usuario activo, porque la única baja de `Usuario` es la conjunta y `DeactivateUsuarioUseCase` no está registrado. Esa comprobación pertenece al adaptador, que la ejecuta bajo bloqueo; repetirla en aplicación duplicaba la regla sin serialización y no agregaba protección.
 
 Se descarta un `PATCH` genérico porque la baja tiene consecuencias propias sobre la cuenta y las asignaciones. No se agrega un `GET` de impacto hasta definir el conteo del diálogo.
 
@@ -40,6 +42,7 @@ Se descarta reutilizar `deletedAt` como criterio de actividad del perfil. Se con
 - **Baja parcial o doble:** comprobar rollback y solicitudes concurrentes con PostgreSQL real. El segundo intento no sobrescribe al primer actor.
 - **Historial oculto o acceso ampliado:** verificar que la baja no oculte planes de un autor inactivo ni vuelva visible un Profesor inactivo en lecturas habituales.
 - **Permiso sin asignar:** el endpoint exige el permiso efectivo. Publicarlo no lo concede a ningún rol.
+- **Cuenta inactiva con perfil activo:** la aplicación asume que no existe, porque hoy la única baja de `Usuario` es la conjunta. Si otro cambio habilita una baja de cuenta independiente, la lectura del caso de uso devolverá `null` y la operación fallará al entregar la cuenta al puerto; ese cambio MUST revisar esta decisión y el rechazo del adaptador transaccional.
 
 ## Migration Plan
 

@@ -40,32 +40,4 @@ describe('DeactivateProfesorUseCase', () => {
     expect(profesor.estaActivo()).toBe(true);
     expect(usuario.estaActivo()).toBe(true);
   });
-
-  it('[RN-34] no baja el perfil si no encuentra su cuenta activa', async () => {
-    const { caso, profesor, usuarios, transaccion } = escenario();
-    usuarios.execute.mockResolvedValue(null);
-    await expect(caso.execute(profesor.id, 19)).rejects.toMatchObject({
-      codigo: 'USUARIO_NO_ENCONTRADO',
-    });
-    expect(profesor.estaActivo()).toBe(true);
-    expect(transaccion.commit).not.toHaveBeenCalled();
-  });
-
-  it('[HU-21] reconoce una baja concurrente que confirma durante la lectura de la cuenta', async () => {
-    const { caso, profesor, profesores, usuarios, transaccion } = escenario();
-    profesores.findByIdIncluyendoBaja
-      .mockResolvedValueOnce(profesor)
-      .mockResolvedValueOnce(
-        Object.assign(new Profesor(), profesor, { activo: false }),
-      );
-    usuarios.execute.mockResolvedValue(null);
-    await expect(caso.execute(profesor.id, 19)).rejects.toMatchObject({
-      codigo: 'PROFESOR_YA_DADO_DE_BAJA',
-    });
-    expect(profesores.findByIdIncluyendoBaja).toHaveBeenLastCalledWith(
-      profesor.id,
-      true,
-    );
-    expect(transaccion.commit).not.toHaveBeenCalled();
-  });
 });

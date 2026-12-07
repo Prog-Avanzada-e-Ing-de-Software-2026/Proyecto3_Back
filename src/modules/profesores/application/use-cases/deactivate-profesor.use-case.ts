@@ -35,17 +35,7 @@ export class DeactivateProfesorUseCase {
     }
 
     profesor.asegurarPuedeDarseDeBaja();
-    const usuario = await this.usuarios.execute(profesor.usuarioId);
-    if (usuario === null || !usuario.estaActivo()) {
-      // Otra baja puede haber confirmado después de la primera lectura.
-      const vigente = await this.profesores.findByIdIncluyendoBaja(id, true);
-      vigente?.asegurarPuedeDarseDeBaja();
-      throw new ErrorSemantico(
-        'no_encontrado',
-        'USUARIO_NO_ENCONTRADO',
-        'El usuario vinculado no existe o está dado de baja.',
-      );
-    }
+    const usuario = (await this.usuarios.execute(profesor.usuarioId))!;
 
     await this.transaccion.commit(profesor, usuario, actor, new Date());
   }
