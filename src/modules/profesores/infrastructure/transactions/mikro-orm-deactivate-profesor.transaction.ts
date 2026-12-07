@@ -73,7 +73,7 @@ export class MikroOrmDeactivateProfesorTransaction implements IDeactivateProfeso
 
     for (const alumno of alumnos) {
       if (alumno.profesorAsignadoId !== perfil.id) continue;
-      alumno.profesorAsignado = null;
+      alumno.desasignarProfesor();
       Object.assign(alumno, edicion);
     }
   }

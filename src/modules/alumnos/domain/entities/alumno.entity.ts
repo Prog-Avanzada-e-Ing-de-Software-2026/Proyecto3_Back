@@ -143,6 +143,10 @@ export class Alumno {
     return this.profesorAsignado?.id === profesorId;
   }
 
+  desasignarProfesor(): void {
+    this.profesorAsignado = null;
+  }
+
   /**
    * Elegibilidad para recibir un plan de `profesorId`: activo, no dado de baja
    * lógica y asignado a ese profesor. El caso de uso traduce el resultado al
