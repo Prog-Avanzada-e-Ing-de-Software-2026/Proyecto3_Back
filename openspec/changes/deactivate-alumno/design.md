@@ -22,7 +22,9 @@ La HU 20 necesita una baja indivisible de Alumno y Usuario sin mezclar sus repos
 
 El endpoint no declara ni consume un cuerpo de solicitud. Si recibe un cuerpo JSON válido, no lo usa ni valida sus campos; el actor de auditoría sale exclusivamente de la sesión. Es una excepción específica al rechazo de campos de auditoría de `AGENTS.md` §6.2; no altera la validación de los endpoints que sí consumen un DTO de cuerpo.
 
-El caso de uso distingue la ausencia del Alumno de una baja previa reutilizando la lectura explícita `findByIdIncluyendoBaja`. Para la cuenta vinculada utiliza la operación de lectura del módulo dueño (`FindUsuarioByIdUseCase`, expuesto como proveedor si hace falta), nunca su repositorio. Invoca `Alumno.darDeBaja()` y prepara los cuatro campos de edición y baja de ambos registros con un único actor y un único instante; no modifica los datos de alta. Una cuenta vinculada que no pueda resolverse como activa no habilita una baja parcial ni una reparación implícita de datos.
+El caso de uso distingue la ausencia del Alumno de una baja previa reutilizando la lectura explícita `findByIdIncluyendoBaja`. Para la cuenta vinculada utiliza la operación de lectura del módulo dueño (`FindUsuarioByIdUseCase`, expuesto como proveedor si hace falta), nunca su repositorio. Invoca `Alumno.darDeBaja()` y prepara los cuatro campos de edición y baja de ambos registros con un único actor y un único instante; no modifica los datos de alta.
+
+El caso de uso no vuelve a comprobar el estado de la cuenta: un Alumno activo tiene siempre su Usuario activo, porque la única baja de `Usuario` es la conjunta y `DeactivateUsuarioUseCase` no está registrado. La verificación definitiva del estado y del vínculo ocurre bajo bloqueo en el adaptador transaccional, que rechaza la operación sin escribir si la cuenta no está activa. Repetirla en aplicación duplicaba la regla sin agregar protección, porque la lectura previa no está serializada.
 
 **Alternativa descartada:** un `PATCH` genérico sobre `activo` permitiría confundir la baja con una edición y diluiría el requisito de auditarla y bloquear el acceso.
 
@@ -55,6 +57,7 @@ La relación obligatoria `Alumno.usuario` tampoco debe ocultar al alumno por un 
 - **El permiso puede no estar asignado:** publicar el endpoint no habilita por sí solo a ningún rol; la operación requiere que el actor tenga el permiso efectivo.
 - **Lectura de alumnos inactivos expuesta por accidente:** comprobar los caminos habituales y los que incluyen bajas, y verificar que el filtro global siga aplicando a `Profesor`, `Usuario` y los demás modelos.
 - **Puerto adicional:** se limita al comando de baja. `IAlumnoRepository` e `IUsuarioRepository` no se convierten en puertos de escritura cruzada.
+- **Cuenta inactiva con perfil activo:** la aplicación asume que no existe, porque hoy la única baja de `Usuario` es la conjunta. Si otro cambio habilita una baja de cuenta independiente, la lectura del caso de uso devolverá `null` y la operación fallará al preparar la auditoría; ese cambio MUST revisar esta decisión y el rechazo del adaptador transaccional.
 
 ## Migration Plan
 

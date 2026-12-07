@@ -76,33 +76,4 @@ describe('DeactivateAlumnoUseCase', () => {
       expect(usuario.estaActivo()).toBe(true);
     },
   );
-
-  it('detecta la baja concurrente si la cuenta dejó de estar activa entre lecturas', async () => {
-    const { caso, alumno, alumnos, usuarios, transaccion } = escenario();
-    const bajaConcurrente = Object.assign(new Alumno(), alumno, {
-      activo: false,
-    });
-    alumnos.findByIdIncluyendoBaja
-      .mockResolvedValueOnce(alumno)
-      .mockResolvedValueOnce(bajaConcurrente);
-    usuarios.execute.mockResolvedValue(null);
-
-    await expect(caso.execute(alumno.id, 19)).rejects.toMatchObject({
-      codigo: 'ALUMNO_YA_DADO_DE_BAJA',
-    });
-
-    expect(transaccion.commit).not.toHaveBeenCalled();
-  });
-
-  it('no da de baja el perfil si no encuentra su cuenta activa', async () => {
-    const { caso, alumno, usuarios, transaccion } = escenario();
-    usuarios.execute.mockResolvedValue(null);
-
-    await expect(caso.execute(alumno.id, 19)).rejects.toMatchObject({
-      codigo: 'USUARIO_NO_ENCONTRADO',
-    });
-
-    expect(alumno.estaActivo()).toBe(true);
-    expect(transaccion.commit).not.toHaveBeenCalled();
-  });
 });

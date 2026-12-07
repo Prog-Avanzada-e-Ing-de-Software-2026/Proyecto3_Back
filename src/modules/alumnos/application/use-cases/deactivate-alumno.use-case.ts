@@ -33,18 +33,7 @@ export class DeactivateAlumnoUseCase {
     }
 
     alumno.asegurarPuedeDarseDeBaja();
-    const usuario = await this.usuarios.execute(alumno.usuarioId);
-
-    if (usuario === null || !usuario.estaActivo()) {
-      // Otra baja puede haber confirmado después de la primera lectura del perfil.
-      const vigente = await this.alumnos.findByIdIncluyendoBaja(id, true);
-      vigente?.asegurarPuedeDarseDeBaja();
-      throw new ErrorSemantico(
-        'no_encontrado',
-        'USUARIO_NO_ENCONTRADO',
-        'El usuario vinculado no existe o está dado de baja.',
-      );
-    }
+    const usuario = (await this.usuarios.execute(alumno.usuarioId))!;
 
     const ahora = new Date();
     const auditoria = {
