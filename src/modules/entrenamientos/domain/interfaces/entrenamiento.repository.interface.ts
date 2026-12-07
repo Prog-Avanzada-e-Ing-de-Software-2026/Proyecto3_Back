@@ -5,6 +5,7 @@ import type { ListEntrenamientosQuery } from './list-entrenamientos-query.interf
 export const ENTRENAMIENTO_REPOSITORY = Symbol('IEntrenamientoRepository');
 
 export interface IEntrenamientoRepository {
+  saveEntrenamiento(entrenamiento: Entrenamiento): Promise<void>;
   findHistorial(
     alumnoId: number,
     query: ListEntrenamientosQuery,

@@ -44,6 +44,28 @@ function crearAlumno(
 }
 
 describe('Alumno', () => {
+  it('[ENTR-REG-01] [RN-28] permite entrenar al alumno activo sin profesor asignado', () => {
+    const alumno = crearAlumno();
+
+    expect(alumno.profesorAsignado).toBeNull();
+    expect(alumno.puedeRegistrarEntrenamiento()).toBe(true);
+  });
+
+  it('[ENTR-REG-02] [RN-34] impide entrenar tras la baja del perfil', () => {
+    const alumno = crearAlumno();
+
+    alumno.darDeBaja();
+
+    expect(alumno.puedeRegistrarEntrenamiento()).toBe(false);
+  });
+
+  it('determina la elegibilidad de dominio por el estado activo del alumno', () => {
+    const alumno = crearAlumno();
+    alumno.deletedAt = alta;
+
+    expect(alumno.puedeRegistrarEntrenamiento()).toBe(true);
+  });
+
   it('[alumno] rechaza los campos obligatorios vacios', () => {
     expect(() => crearAlumno({ nombre: '  ' })).toThrow(ErrorSemantico);
     expect(() => crearAlumno({ numeroDocumento: '  ' })).toThrow(
