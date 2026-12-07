@@ -3,7 +3,6 @@ import 'dotenv/config';
 import { defineConfig } from '@mikro-orm/postgresql';
 import { ReflectMetadataProvider } from '@mikro-orm/decorators/legacy';
 import { Migrator } from '@mikro-orm/migrations';
-import { Alumno } from './modules/alumnos/domain/entities/alumno.entity.js';
 import { Permiso } from './modules/auth/domain/entities/permiso.entity.js';
 import { Rol } from './modules/auth/domain/entities/rol.entity.js';
 import { Usuario } from './modules/auth/domain/entities/usuario.entity.js';
@@ -21,11 +20,10 @@ import { EjercicioPlanificado } from './modules/planes/domain/value-objects/ejer
 import { PrescripcionSemanal } from './modules/planes/domain/value-objects/prescripcion-semanal.vo.js';
 import { Profesor } from './modules/profesores/domain/entities/profesor.entity.js';
 
-const ENTIDADES_AUDITADAS = [
+const ENTIDADES_CON_BAJA_LOGICA = [
   Usuario,
   Rol,
   Permiso,
-  Alumno,
   Profesor,
   ObjetivoPlan,
   Material,
@@ -61,7 +59,7 @@ export default defineConfig({
     bajaLogica: {
       cond: { deletedAt: null },
       default: true,
-      entity: ENTIDADES_AUDITADAS,
+      entity: ENTIDADES_CON_BAJA_LOGICA,
     },
   },
 

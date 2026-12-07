@@ -21,13 +21,19 @@ import {
 import { GlobalExceptionFilter } from '../../src/common/presentation/global-exception.filter.js';
 import { crearValidationPipe } from '../../src/common/presentation/validation/validation-pipe.js';
 import { AlumnosModule } from '../../src/modules/alumnos/alumnos.module.js';
+import {
+  DEACTIVATE_ALUMNO_TRANSACTION,
+  type IDeactivateAlumnoTransaction,
+} from '../../src/modules/alumnos/application/use-cases/deactivate-alumno.transaction.interface.js';
 import { Alumno } from '../../src/modules/alumnos/domain/entities/alumno.entity.js';
+import { MikroOrmAlumnoRepository } from '../../src/modules/alumnos/infrastructure/repositories/mikro-orm-alumno.repository.js';
 import { AuthModule } from '../../src/modules/auth/auth.module.js';
 import { NOMBRES_PERMISO } from '../../src/modules/auth/domain/catalogos.js';
 import { Permiso } from '../../src/modules/auth/domain/entities/permiso.entity.js';
 import { Rol } from '../../src/modules/auth/domain/entities/rol.entity.js';
 import { Usuario } from '../../src/modules/auth/domain/entities/usuario.entity.js';
 import { leerConfiguracionSesion } from '../../src/modules/auth/infrastructure/config/jwt-config.js';
+import { Argon2PasswordHasher } from '../../src/modules/auth/infrastructure/services/argon2-password-hasher.js';
 import { CategoriaEjercicio } from '../../src/modules/catalogo/categorias-ejercicio/domain/entities/categoria-ejercicio.entity.js';
 import { Ejercicio } from '../../src/modules/catalogo/ejercicios/domain/entities/ejercicio.entity.js';
 import { ObjetivoPlan } from '../../src/modules/catalogo/objetivos-plan/domain/entities/objetivo-plan.entity.js';
@@ -37,7 +43,9 @@ import { Entrenamiento } from '../../src/modules/entrenamientos/domain/entities/
 import { Serie } from '../../src/modules/entrenamientos/domain/value-objects/serie.vo.js';
 import { EntrenamientosModule } from '../../src/modules/entrenamientos/entrenamientos.module.js';
 import { Plan } from '../../src/modules/planes/domain/entities/plan.entity.js';
+import { PlanesModule } from '../../src/modules/planes/planes.module.js';
 import { Profesor } from '../../src/modules/profesores/domain/entities/profesor.entity.js';
+import { deferred } from '../support/deferred.js';
 import {
   cerrarPostgres,
   configuracionOrm,
@@ -263,6 +271,7 @@ beforeAll(async () => {
       AuthModule,
       AlumnosModule,
       EntrenamientosModule,
+      PlanesModule,
     ],
   }).compile();
   app = modulo.createNestApplication();
@@ -283,6 +292,284 @@ afterAll(async () => {
   if (s3mock) await cerrarS3Mock(s3mock);
   if (entorno) await cerrarPostgres(entorno);
   vi.unstubAllEnvs();
+});
+
+describe('Baja administrativa de alumnos', () => {
+  const ruta = (id: number | string) => `/api/alumnos/${id}`;
+
+  async function prepararBaja() {
+    const datos = await prepararDatos();
+    const { em } = datos;
+    const permiso = em.create(Permiso, {
+      nombre: NOMBRES_PERMISO.ALUMNO_ELIMINAR,
+      createdAt: alta,
+    });
+    const rol = em.create(Rol, {
+      nombre: 'Administrador',
+      permisos: [permiso],
+      createdAt: alta,
+    });
+    const admin = Usuario.crear({
+      email: 'admin-baja@gym.test',
+      passwordHash: 'hash',
+      rol,
+    });
+    const otroAdmin = Usuario.crear({
+      email: 'otro-admin-baja@gym.test',
+      passwordHash: 'hash',
+      rol,
+    });
+    admin.createdAt = alta;
+    otroAdmin.createdAt = alta;
+    em.persist([admin, otroAdmin]);
+    await em.flush();
+    return {
+      ...datos,
+      admin,
+      otroAdmin,
+      acceso: await cookie(admin),
+      cliente: request(app.getHttpServer()),
+    };
+  }
+
+  it('[HU-20] aplica los contratos de error sin modificar al alumno', async () => {
+    const { cliente, acceso, alumno, sinPermiso, em } = await prepararBaja();
+    await cliente.delete(ruta(alumno.id)).expect(401);
+    const sinAcceso = await cliente
+      .delete(ruta(alumno.id))
+      .set('Cookie', await cookie(sinPermiso.usuario))
+      .expect(403);
+    expect(sinAcceso.body.code).toBe('SIN_PERMISO');
+    await cliente.delete(ruta(0)).set('Cookie', acceso).expect(400);
+    await cliente.delete(ruta(2_147_483_648)).set('Cookie', acceso).expect(400);
+    const ausente = await cliente
+      .delete(ruta(2_147_483_647))
+      .set('Cookie', acceso)
+      .expect(404);
+    expect(ausente.body.code).toBe('ALUMNO_NO_ENCONTRADO');
+    const lector = em.fork();
+    expect(await lector.findOneOrFail(Alumno, alumno.id)).toMatchObject({
+      activo: true,
+      updatedAt: null,
+      deletedAt: null,
+    });
+    expect(await lector.findOneOrFail(Usuario, alumno.usuarioId)).toMatchObject(
+      { updatedAt: null, deletedAt: null },
+    );
+  });
+
+  it('[HU-20] [RN-29] [RN-34] audita ambas bajas, bloquea el acceso y conserva historial y asignación', async () => {
+    const {
+      cliente,
+      acceso,
+      admin,
+      otroAdmin,
+      alumno,
+      profesor,
+      em,
+      plan,
+      sesion,
+    } = await prepararBaja();
+    const historica = sesion('2026-04-01T10:00:00Z');
+    const password = 'test-clave-hu20';
+    const cuenta = alumno.usuario;
+    cuenta.passwordHash = await new Argon2PasswordHasher().hash(password);
+    profesor.usuario.rol.asignarPermiso(
+      em.create(Permiso, {
+        nombre: NOMBRES_PERMISO.PLAN_CONSULTAR,
+        createdAt: alta,
+      }),
+    );
+    await em.flush();
+
+    const login = () =>
+      cliente.post('/api/auth/login').send({ email: cuenta.email, password });
+    const sesionPrevia = await login().expect(200);
+    const cookies = (sesionPrevia.get('Set-Cookie') ?? []).map(
+      (cookie) => cookie.split(';')[0],
+    );
+    const baja = await cliente
+      .delete(ruta(alumno.id))
+      .set('Cookie', acceso)
+      .expect(204);
+    expect(baja.text).toBe('');
+
+    const repetida = await cliente
+      .delete(ruta(alumno.id))
+      .set('Cookie', await cookie(otroAdmin))
+      .expect(409);
+    expect(repetida.body.code).toBe('ALUMNO_YA_DADO_DE_BAJA');
+
+    const lector = em.fork();
+    const perfil = await lector.findOneOrFail(Alumno, alumno.id);
+    const alumnos = new MikroOrmAlumnoRepository(lector.getRepository(Alumno));
+    expect(await alumnos.findById(alumno.id)).toBeNull();
+    expect(await alumnos.findByIdIncluyendoBaja(alumno.id)).toMatchObject({
+      activo: false,
+    });
+    const usuario = await lector.findOneOrFail(Usuario, cuenta.id, {
+      filters: false,
+    });
+    const auditoria = {
+      createdAt: alta,
+      deletedAt: perfil.deletedAt,
+      updatedAt: perfil.deletedAt,
+      deletedById: admin.id,
+      updatedById: admin.id,
+    };
+    expect(perfil.deletedAt).toBeInstanceOf(Date);
+    expect(perfil).toMatchObject({
+      ...auditoria,
+      activo: false,
+      createdById: alumno.createdById,
+    });
+    expect(usuario).toMatchObject({
+      ...auditoria,
+      createdById: cuenta.createdById,
+    });
+    expect(perfil.profesorAsignadoId).toBe(profesor.id);
+    expect(await lector.count(Plan, { id: plan.id, alumno: alumno.id })).toBe(
+      1,
+    );
+    expect(
+      await lector.count(Entrenamiento, {
+        id: historica.id,
+        alumno: alumno.id,
+      }),
+    ).toBe(1);
+    expect(await em.fork().findOne(Usuario, cuenta.id)).toBeNull();
+
+    const nuevoLogin = await login().expect(401);
+    expect(nuevoLogin.get('Set-Cookie')).toBeUndefined();
+    const refresh = await cliente
+      .post('/api/auth/refresh')
+      .set('Cookie', cookies)
+      .expect(401);
+    expect(refresh.get('Set-Cookie')).toBeUndefined();
+    await cliente.get('/api/auth/me').set('Cookie', cookies).expect(401);
+
+    const planConservado = await cliente
+      .get(`/api/planes/${plan.id}`)
+      .set('Cookie', await cookie(profesor.usuario))
+      .expect(200);
+    expect(planConservado.body).toMatchObject({ id: plan.id });
+  });
+
+  it('[HU-20] ignora el cuerpo y audita la baja con el actor de la sesión', async () => {
+    const { cliente, acceso, admin, otroAdmin, alumno, em } =
+      await prepararBaja();
+    const fechaDelCliente = new Date('2000-01-01T00:00:00Z');
+    const body = {
+      createdAt: fechaDelCliente,
+      createdById: otroAdmin.id,
+      updatedAt: fechaDelCliente,
+      updatedById: otroAdmin.id,
+      deletedAt: fechaDelCliente,
+      deletedById: otroAdmin.id,
+    };
+    await cliente
+      .delete(ruta(alumno.id))
+      .set('Cookie', acceso)
+      .send(body)
+      .expect(204);
+
+    const lector = em.fork();
+    const perfil = await lector.findOneOrFail(Alumno, alumno.id);
+    expect(perfil.updatedAt).toBeInstanceOf(Date);
+    expect(perfil.updatedAt).not.toEqual(fechaDelCliente);
+    const auditoria = {
+      updatedById: admin.id,
+      deletedById: admin.id,
+      createdById: null,
+      createdAt: alta,
+      updatedAt: perfil.updatedAt,
+      deletedAt: perfil.updatedAt,
+    };
+    expect(perfil).toMatchObject({
+      activo: false,
+      ...auditoria,
+    });
+    expect(
+      await lector.findOneOrFail(Usuario, alumno.usuarioId, { filters: false }),
+    ).toMatchObject(auditoria);
+  });
+
+  it('[HU-20] conserva la auditoría del ganador de dos solicitudes de baja simultáneas', async () => {
+    const { cliente, acceso, admin, otroAdmin, alumno, em } =
+      await prepararBaja();
+    const otroAcceso = await cookie(otroAdmin);
+    const transaccion = app.get<IDeactivateAlumnoTransaction>(
+      DEACTIVATE_ALUMNO_TRANSACTION,
+    );
+    const commit = transaccion.commit.bind(transaccion);
+    const ambasListas = deferred();
+    let preparadas = 0;
+    vi.spyOn(transaccion, 'commit').mockImplementation(
+      async (perfil, usuario) => {
+        if (++preparadas === 2) ambasListas.resolve();
+        await ambasListas.promise;
+        return commit(perfil, usuario);
+      },
+    );
+    const respuestas = await Promise.all(
+      [acceso, otroAcceso].map((token) =>
+        cliente.delete(ruta(alumno.id)).set('Cookie', token),
+      ),
+    );
+
+    expect(
+      respuestas.map(({ status }) => status).sort((a, b) => a - b),
+    ).toEqual([204, 409]);
+    expect(preparadas).toBe(2);
+    expect(respuestas.find(({ status }) => status === 409)?.body.code).toBe(
+      'ALUMNO_YA_DADO_DE_BAJA',
+    );
+    const ganador = respuestas[0].status === 204 ? admin : otroAdmin;
+    const lector = em.fork();
+    expect(await lector.findOneOrFail(Alumno, alumno.id)).toMatchObject({
+      deletedById: ganador.id,
+      updatedById: ganador.id,
+    });
+    expect(
+      await lector.findOneOrFail(Usuario, alumno.usuarioId, { filters: false }),
+    ).toMatchObject({ deletedById: ganador.id, updatedById: ganador.id });
+  });
+
+  it('[HU-20] revierte las dos bajas si falla la escritura de Usuario', async () => {
+    const { cliente, acceso, alumno, em } = await prepararBaja();
+    const conn = em.getConnection();
+    await conn.execute(
+      'alter table usuario add constraint prueba_rechaza_baja_usuario check (deleted_at is null)',
+    );
+    try {
+      await cliente.delete(ruta(alumno.id)).set('Cookie', acceso).expect(500);
+
+      const lector = em.fork();
+      expect(
+        await lector.findOneOrFail(Alumno, alumno.id, { filters: false }),
+      ).toMatchObject({
+        activo: true,
+        deletedAt: null,
+        deletedById: null,
+        updatedAt: null,
+        updatedById: null,
+      });
+      expect(
+        await lector.findOneOrFail(Usuario, alumno.usuarioId, {
+          filters: false,
+        }),
+      ).toMatchObject({
+        deletedAt: null,
+        deletedById: null,
+        updatedAt: null,
+        updatedById: null,
+      });
+    } finally {
+      await conn.execute(
+        'alter table usuario drop constraint prueba_rechaza_baja_usuario',
+      );
+    }
+  });
 });
 
 describe('Consultas de entrenamientos', () => {

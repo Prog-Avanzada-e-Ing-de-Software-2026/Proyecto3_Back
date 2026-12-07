@@ -6,7 +6,7 @@ export interface IAlumnoRepository {
   findById(alumnoId: number): Promise<Alumno | null>;
   listarAsignados(query: BuscarAlumnosAsignadosQuery): Promise<Page<Alumno>>;
   /** Incluye los alumnos dados de baja; el nombre lo declara explícito. */
-  findByIdIncluyendoBaja(alumnoId: number): Promise<Alumno | null>;
+  findByIdIncluyendoBaja(alumnoId: number, refrescar?: boolean): Promise<Alumno | null>;
   /** Carga el profesor asignado, si existe. Las colecciones de planes y entrenamientos quedan sin cargar. */
   findActivoByUsuarioId(usuarioId: number): Promise<Alumno | null>;
 }

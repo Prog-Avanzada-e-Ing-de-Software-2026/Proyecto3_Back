@@ -70,6 +70,8 @@ export class Alumno {
     fieldName: 'usuario_id',
     owner: true,
     deleteRule: 'restrict',
+    // La baja de la cuenta no debe ocultar el perfil al consultar al Alumno.
+    filters: { bajaLogica: false },
   })
   usuario!: Usuario;
 
@@ -154,6 +156,11 @@ export class Alumno {
     return this.estaAsignadoA(actor.id);
   }
   darDeBaja(): void {
+    this.asegurarPuedeDarseDeBaja();
+    this.activo = false;
+  }
+
+  asegurarPuedeDarseDeBaja(): void {
     if (!this.estaActivo()) {
       throw new ErrorSemantico(
         'conflicto',
@@ -161,8 +168,6 @@ export class Alumno {
         'El alumno ya está dado de baja.',
       );
     }
-
-    this.activo = false;
   }
 
   reactivar(): void {

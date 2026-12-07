@@ -17,13 +17,14 @@ export class MikroOrmAlumnoRepository implements IAlumnoRepository {
   ) {}
 
   findById(id: number): Promise<Alumno | null> {
-    return this.alumnos.findOne(id, { populate: ['profesorAsignado'] });
+    return this.alumnos.findOne({ id, activo: true }, { populate: ['profesorAsignado'] });
   }
 
-  findByIdIncluyendoBaja(id: number): Promise<Alumno | null> {
+  findByIdIncluyendoBaja(id: number, refrescar = false): Promise<Alumno | null> {
     return this.alumnos.findOne(id, {
       populate: ['profesorAsignado'],
       filters: false,
+      refresh: refrescar,
     });
   }
 
@@ -39,10 +40,8 @@ export class MikroOrmAlumnoRepository implements IAlumnoRepository {
       .where({ profesorAsignado: query.profesorId, ...condicion })
       .orderBy({ 'alumno.nombre': 'asc', 'alumno.id': 'asc' });
 
-    // El QueryBuilder no aplica los filtros globales: la baja lógica se incluye
-    // solo cuando el alcance pide inactivos.
     if (!query.incluirInactivos) {
-      qb.andWhere({ activo: true, deletedAt: null });
+      qb.andWhere({ activo: true });
     }
 
     PaginationQueryHelper.applyPagination(qb, query);
