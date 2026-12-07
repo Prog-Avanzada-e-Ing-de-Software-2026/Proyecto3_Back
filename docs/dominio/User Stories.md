@@ -179,6 +179,7 @@ Como alumno o profesor, quiero consultar el historial de entrenamientos de un al
 - El sistema debe permitir seleccionar un rango de fechas para acotar el listado.
 - El sistema debe usar paginación, trayendo inicialmente de a 10 entrenamientos.
 - Si no hay entrenamientos, el sistema debe informarlo.
+- El historial de un alumno dado de baja debe conservarse. Su profesor asignado puede consultar el historial y el detalle de los entrenamientos mientras tenga acceso a la aplicación.
 - Donde se muestre un ejercicio, el sistema debe permitir ver su foto cuando la tenga.
 
 ### HU 10 - Consultar última carga usada en un ejercicio
