@@ -44,7 +44,12 @@ import { Serie } from '../../src/modules/entrenamientos/domain/value-objects/ser
 import { EntrenamientosModule } from '../../src/modules/entrenamientos/entrenamientos.module.js';
 import { Plan } from '../../src/modules/planes/domain/entities/plan.entity.js';
 import { PlanesModule } from '../../src/modules/planes/planes.module.js';
+import {
+  DEACTIVATE_PROFESOR_TRANSACTION,
+  type IDeactivateProfesorTransaction,
+} from '../../src/modules/profesores/application/use-cases/deactivate-profesor.transaction.interface.js';
 import { Profesor } from '../../src/modules/profesores/domain/entities/profesor.entity.js';
+import { MikroOrmProfesorRepository } from '../../src/modules/profesores/infrastructure/repositories/mikro-orm-profesor.repository.js';
 import { deferred } from '../support/deferred.js';
 import {
   cerrarPostgres,
@@ -569,6 +574,295 @@ describe('Baja administrativa de alumnos', () => {
         'alter table usuario drop constraint prueba_rechaza_baja_usuario',
       );
     }
+  });
+});
+
+describe('Baja administrativa de profesores', () => {
+  const ruta = (id: number) => `/api/profesores/${id}`;
+
+  async function prepararBaja() {
+    const datos = await prepararDatos();
+    const { em, alumno } = datos;
+    const permiso = em.create(Permiso, {
+      nombre: NOMBRES_PERMISO.PROFESOR_ELIMINAR,
+      createdAt: alta,
+    });
+    alumno.usuario.rol.asignarPermiso(
+      em.create(Permiso, {
+        nombre: NOMBRES_PERMISO.PLAN_CONSULTAR,
+        createdAt: alta,
+      }),
+    );
+    const rol = em.create(Rol, {
+      nombre: 'Administrador',
+      permisos: [permiso],
+      createdAt: alta,
+    });
+    const crearAdmin = (email: string) => {
+      const admin = Usuario.crear({ email, passwordHash: 'hash', rol });
+      admin.createdAt = alta;
+      em.persist(admin);
+      return admin;
+    };
+    const admin = crearAdmin('admin-profesor@gym.test');
+    const otroAdmin = crearAdmin('otro-admin-profesor@gym.test');
+    await em.flush();
+    return {
+      ...datos,
+      admin,
+      otroAdmin,
+      acceso: await cookie(admin),
+      cliente: request(app.getHttpServer()),
+    };
+  }
+
+  it('[HU-21] exige permiso y valida el identificador; baja un profesor sin alumnos', async () => {
+    const { em, crearProfesor, cliente, acceso, sinPermiso, admin } =
+      await prepararBaja();
+    const perfil = crearProfesor('Sin alumnos', '101');
+    await em.flush();
+
+    await cliente.delete(ruta(perfil.id)).expect(401);
+    await cliente
+      .delete(ruta(perfil.id))
+      .set('Cookie', await cookie(sinPermiso.usuario))
+      .expect(403);
+    await cliente.delete(ruta(0)).set('Cookie', acceso).expect(400);
+    const ausente = await cliente
+      .delete(ruta(2_147_483_647))
+      .set('Cookie', acceso)
+      .expect(404);
+    expect(ausente.body.code).toBe('PROFESOR_NO_ENCONTRADO');
+    expect(await em.fork().findOneOrFail(Profesor, perfil.id)).toMatchObject({
+      activo: true,
+      deletedAt: null,
+    });
+
+    const baja = await cliente
+      .delete(ruta(perfil.id))
+      .set('Cookie', acceso)
+      .send({ deletedById: sinPermiso.usuarioId })
+      .expect(204);
+    expect(baja.text).toBe('');
+    expect(await em.fork().findOneOrFail(Profesor, perfil.id)).toMatchObject({
+      activo: false,
+      deletedById: admin.id,
+    });
+    const repetida = await cliente
+      .delete(ruta(perfil.id))
+      .set('Cookie', acceso)
+      .expect(409);
+    expect(repetida.body.code).toBe('PROFESOR_YA_DADO_DE_BAJA');
+  });
+
+  it('[HU-21] [RN-27] [RN-28] [RN-34] [RN-35] desasigna, revoca el acceso y conserva los planes e historial', async () => {
+    const {
+      em,
+      profesor,
+      alumno,
+      baja,
+      sinProfesor,
+      plan,
+      sesion,
+      admin,
+      acceso,
+      cliente,
+    } = await prepararBaja();
+    const historica = sesion('2026-04-01T10:00:00Z');
+    const password = 'test-clave-hu21';
+    profesor.usuario.passwordHash = await new Argon2PasswordHasher().hash(
+      password,
+    );
+    await em.flush();
+
+    const login = () =>
+      cliente
+        .post('/api/auth/login')
+        .send({ email: profesor.usuario.email, password });
+    const sesionPrevia = await login().expect(200);
+    const cookies = (sesionPrevia.get('Set-Cookie') ?? []).map(
+      (valor) => valor.split(';')[0],
+    );
+    await cliente.delete(ruta(profesor.id)).set('Cookie', acceso).expect(204);
+
+    const lector = em.fork();
+    const profesores = new MikroOrmProfesorRepository(
+      lector.getRepository(Profesor),
+    );
+    expect(
+      await profesores.findActivoByUsuarioId(profesor.usuarioId),
+    ).toBeNull();
+    const perfil = await profesores.findByIdIncluyendoBaja(profesor.id);
+    expect(perfil).not.toBeNull();
+    if (perfil === null)
+      throw new Error('Falta el perfil histórico del profesor.');
+    expect(perfil.deletedAt).toBeInstanceOf(Date);
+    const edicion = { updatedAt: perfil.deletedAt, updatedById: admin.id };
+    const auditoria = {
+      ...edicion,
+      deletedAt: perfil.deletedAt,
+      deletedById: admin.id,
+      createdAt: alta,
+    };
+    expect(perfil).toMatchObject({
+      ...auditoria,
+      activo: false,
+      createdById: profesor.createdById,
+    });
+    expect(
+      await lector.findOneOrFail(Usuario, profesor.usuarioId, {
+        filters: false,
+      }),
+    ).toMatchObject({
+      ...auditoria,
+      createdById: profesor.usuario.createdById,
+    });
+    expect(await em.fork().findOne(Usuario, profesor.usuarioId)).toBeNull();
+    expect(await lector.findOneOrFail(Alumno, alumno.id)).toMatchObject({
+      ...edicion,
+      profesorAsignado: null,
+      activo: true,
+      deletedAt: null,
+      deletedById: null,
+      createdAt: alta,
+    });
+    expect(await lector.findOneOrFail(Alumno, baja.id)).toMatchObject({
+      ...edicion,
+      profesorAsignado: null,
+      activo: false,
+      deletedAt: alta,
+      deletedById: profesor.usuarioId,
+      createdAt: alta,
+    });
+    expect(await lector.findOneOrFail(Alumno, sinProfesor.id)).toMatchObject({
+      updatedAt: null,
+      updatedById: null,
+    });
+    expect(
+      await lector.count(Plan, {
+        id: plan.id,
+        alumno: alumno.id,
+        profesor: profesor.id,
+      }),
+    ).toBe(1);
+    expect(
+      await lector.count(Entrenamiento, {
+        id: historica.id,
+        alumno: alumno.id,
+      }),
+    ).toBe(1);
+
+    const nuevaSesion = lector.create(Entrenamiento, {
+      alumno: lector.getReference(Alumno, alumno.id),
+      plan: lector.getReference(Plan, plan.id),
+      fecha: new Date('2026-05-01T10:00:00Z'),
+      createdAt: alta,
+      createdById: alumno.usuarioId,
+    });
+    await lector.flush();
+
+    const alumnoCookie = await cookie(alumno.usuario);
+    await cliente
+      .get(`/api/planes/${plan.id}`)
+      .set('Cookie', alumnoCookie)
+      .expect(200);
+    await cliente
+      .get(historial(alumno))
+      .set('Cookie', alumnoCookie)
+      .expect(200);
+    await cliente
+      .get(detalleRuta(nuevaSesion.id))
+      .set('Cookie', alumnoCookie)
+      .expect(200);
+    await login().expect(401);
+    await cliente.post('/api/auth/refresh').set('Cookie', cookies).expect(401);
+    await cliente.get('/api/auth/me').set('Cookie', cookies).expect(401);
+  });
+
+  it('[HU-21] revierte el perfil y las asignaciones si no puede desactivar la cuenta', async () => {
+    const { em, profesor, alumno, baja, cliente, acceso } =
+      await prepararBaja();
+    const conn = em.getConnection();
+    await conn.execute(
+      'alter table usuario add constraint prueba_rechaza_baja_profesor check (deleted_at is null)',
+    );
+    try {
+      await cliente.delete(ruta(profesor.id)).set('Cookie', acceso).expect(500);
+      const lector = em.fork();
+      const sinCambios = {
+        deletedAt: null,
+        deletedById: null,
+        updatedAt: null,
+        updatedById: null,
+      };
+      expect(await lector.findOneOrFail(Profesor, profesor.id)).toMatchObject({
+        ...sinCambios,
+        activo: true,
+      });
+      expect(
+        await lector.findOneOrFail(Usuario, profesor.usuarioId),
+      ).toMatchObject(sinCambios);
+      expect(await lector.findOneOrFail(Alumno, alumno.id)).toMatchObject({
+        ...sinCambios,
+        activo: true,
+        profesorAsignadoId: profesor.id,
+      });
+      expect(await lector.findOneOrFail(Alumno, baja.id)).toMatchObject({
+        activo: false,
+        profesorAsignadoId: profesor.id,
+        updatedAt: null,
+        deletedAt: alta,
+      });
+    } finally {
+      await conn.execute(
+        'alter table usuario drop constraint prueba_rechaza_baja_profesor',
+      );
+    }
+  });
+
+  it('[HU-21] permite una sola baja concurrente y conserva al actor ganador', async () => {
+    const { em, profesor, alumno, cliente, acceso, admin, otroAdmin } =
+      await prepararBaja();
+    const transaccion = app.get<IDeactivateProfesorTransaction>(
+      DEACTIVATE_PROFESOR_TRANSACTION,
+    );
+    const commit = transaccion.commit.bind(transaccion);
+    const ambasListas = deferred();
+    let preparadas = 0;
+    vi.spyOn(transaccion, 'commit').mockImplementation(async (...datos) => {
+      if (++preparadas === 2) ambasListas.resolve();
+      await ambasListas.promise;
+      return commit(...datos);
+    });
+    const respuestas = await Promise.all(
+      [acceso, await cookie(otroAdmin)].map((token) =>
+        cliente.delete(ruta(profesor.id)).set('Cookie', token),
+      ),
+    );
+    expect(
+      respuestas.map(({ status }) => status).sort((a, b) => a - b),
+    ).toEqual([204, 409]);
+    expect(respuestas.find(({ status }) => status === 409)?.body.code).toBe(
+      'PROFESOR_YA_DADO_DE_BAJA',
+    );
+    const ganador = respuestas[0].status === 204 ? admin.id : otroAdmin.id;
+    const lector = em.fork();
+    expect(await lector.findOneOrFail(Profesor, profesor.id)).toMatchObject({
+      deletedById: ganador,
+      updatedById: ganador,
+    });
+    expect(
+      await lector.findOneOrFail(Usuario, profesor.usuarioId, {
+        filters: false,
+      }),
+    ).toMatchObject({
+      deletedById: ganador,
+      updatedById: ganador,
+    });
+    expect(await lector.findOneOrFail(Alumno, alumno.id)).toMatchObject({
+      profesorAsignado: null,
+      updatedById: ganador,
+    });
   });
 });
 

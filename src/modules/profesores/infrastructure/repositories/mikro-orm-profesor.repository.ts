@@ -11,6 +11,13 @@ export class MikroOrmProfesorRepository implements IProfesorRepository {
     private readonly profesores: EntityRepository<Profesor>,
   ) {}
 
+  findByIdIncluyendoBaja(
+    id: number,
+    refrescar = false,
+  ): Promise<Profesor | null> {
+    return this.profesores.findOne(id, { refresh: refrescar });
+  }
+
   findActivoByUsuarioId(usuarioId: number): Promise<Profesor | null> {
     return this.profesores.findOne({ usuario: usuarioId, activo: true });
   }

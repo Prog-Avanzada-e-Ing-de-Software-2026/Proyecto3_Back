@@ -76,7 +76,9 @@ export function configuracionOrm(
       bajaLogica: {
         cond: { deletedAt: null },
         default: true,
-        entity: ENTIDADES.filter((entidad) => entidad !== Alumno),
+        entity: ENTIDADES.filter(
+          (entidad) => entidad !== Alumno && entidad !== Profesor,
+        ),
       },
     },
     extensions: [Migrator],

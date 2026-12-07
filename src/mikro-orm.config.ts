@@ -18,13 +18,11 @@ import { DiaDelPlan } from './modules/planes/domain/entities/dia-del-plan.entity
 import { Plan } from './modules/planes/domain/entities/plan.entity.js';
 import { EjercicioPlanificado } from './modules/planes/domain/value-objects/ejercicio-planificado.vo.js';
 import { PrescripcionSemanal } from './modules/planes/domain/value-objects/prescripcion-semanal.vo.js';
-import { Profesor } from './modules/profesores/domain/entities/profesor.entity.js';
 
 const ENTIDADES_CON_BAJA_LOGICA = [
   Usuario,
   Rol,
   Permiso,
-  Profesor,
   ObjetivoPlan,
   Material,
   Unidad,
