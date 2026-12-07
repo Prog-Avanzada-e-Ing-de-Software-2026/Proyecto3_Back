@@ -15,6 +15,7 @@ import { Entrenamiento } from './entrenamiento.entity.js';
 import { Serie } from '../value-objects/serie.vo.js';
 // oxlint-disable-next-line import/no-cycle -- el ejercicio declara la colección inversa.
 import { Ejercicio } from '../../../catalogo/ejercicios/domain/entities/ejercicio.entity.js';
+import type { EjercicioRealizadoInput } from '../interfaces/entrenamiento.input.js';
 
 /**
  * Ejecución de un ejercicio dentro de un entrenamiento, con las series que el
@@ -25,7 +26,10 @@ import { Ejercicio } from '../../../catalogo/ejercicios/domain/entities/ejercici
   name: 'ejercicio_realizado_entrenamiento_ejercicio_unique',
   properties: ['entrenamiento', 'ejercicio'],
 })
-@Index({ name: 'ejercicio_realizado_ejercicio_index', properties: ['ejercicio'] })
+@Index({
+  name: 'ejercicio_realizado_ejercicio_index',
+  properties: ['ejercicio'],
+})
 export class EjercicioRealizado {
   @PrimaryKey({ type: 'integer' })
   id!: number;
@@ -62,4 +66,15 @@ export class EjercicioRealizado {
 
   @Property({ columnType: 'integer', nullable: true })
   deletedById: number | null = null;
+
+  static crear(
+    entrenamiento: Entrenamiento,
+    { ejercicio, series }: EjercicioRealizadoInput,
+  ): EjercicioRealizado {
+    const realizado = new EjercicioRealizado();
+    realizado.entrenamiento = entrenamiento;
+    realizado.ejercicio = ejercicio;
+    realizado.series.add(series.map((serie) => Serie.crear(realizado, serie)));
+    return realizado;
+  }
 }

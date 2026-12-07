@@ -9,11 +9,11 @@
 ## 2. Endpoint y regresiones de acceso
 
 - [x] 2.1 Agregar `DELETE /api/alumnos/:id` al controller y documentarlo en Swagger, incluidos permiso, parámetro, `204` sin cuerpo y errores. Verificar vía HTTP los estados `204`, `400`, `401`, `403`, `404` y `409`, los códigos del spec y que la auditoría use el actor autenticado, no un dato del cliente. Preparar el permiso en los datos de prueba sin modificar el seed productivo. (Autorización y Resultado HTTP; HU 20)
-- [ ] 2.2 Probar el flujo completo con el Alumno dado de baja por el comando y PostgreSQL real: el login, refresh y acceso con sesión anterior rechazan al Alumno; el Profesor activo asignado conserva acceso a los planes y entrenamientos existentes. Para completar la verificación positiva de historial y detalle, la corrección de la PR #26 debe estar disponible en la rama de prueba. (Conservación de historial y acceso; HU 14, HU 20, HU 22, RN-29, RN-34, RN-35)
+- [x] 2.2 Probar el flujo completo con el Alumno dado de baja por el comando y PostgreSQL real: el login, refresh y acceso con sesión anterior rechazan al Alumno; el Profesor activo asignado conserva acceso a los planes y entrenamientos existentes. Para completar la verificación positiva de historial y detalle, la corrección de la PR #26 debe estar disponible en la rama de prueba. (Conservación de historial y acceso; HU 14, HU 20, HU 22, RN-29, RN-34, RN-35)
 
 ## 3. Verificación integral
 
-- [ ] 3.1 Ejecutar `openspec validate deactivate-alumno --strict`, `yarn typecheck`, `yarn lint`, `yarn test` y `yarn test:e2e`. Comprobar que ningún escenario del delta queda sin evidencia y que la HU 20 no modifica el seed ni los contratos de autenticación y no agrega migraciones.
+- [x] 3.1 Ejecutar `openspec validate deactivate-alumno --strict`, `yarn typecheck`, `yarn lint`, `yarn test` y `yarn test:e2e`. Comprobar que ningún escenario del delta queda sin evidencia y que la HU 20 no modifica el seed ni los contratos de autenticación y no agrega migraciones.
 
 ## Workflow follow-up
 

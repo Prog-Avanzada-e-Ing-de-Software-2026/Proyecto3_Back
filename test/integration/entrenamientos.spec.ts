@@ -1,3 +1,4 @@
+import { MikroORM, RequestContext } from '@mikro-orm/core';
 import { MikroOrmModule } from '@mikro-orm/nestjs';
 import type { INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
@@ -7,6 +8,7 @@ import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import {
   afterAll,
+  afterEach,
   beforeAll,
   beforeEach,
   describe,
@@ -42,7 +44,11 @@ import { EjercicioRealizado } from '../../src/modules/entrenamientos/domain/enti
 import { Entrenamiento } from '../../src/modules/entrenamientos/domain/entities/entrenamiento.entity.js';
 import { Serie } from '../../src/modules/entrenamientos/domain/value-objects/serie.vo.js';
 import { EntrenamientosModule } from '../../src/modules/entrenamientos/entrenamientos.module.js';
+import { FindPlanVigenteByAlumnoIdUseCase } from '../../src/modules/planes/application/use-cases/find-plan-vigente-by-alumno-id.use-case.js';
+import { DiaDelPlan } from '../../src/modules/planes/domain/entities/dia-del-plan.entity.js';
 import { Plan } from '../../src/modules/planes/domain/entities/plan.entity.js';
+import { EjercicioPlanificado } from '../../src/modules/planes/domain/value-objects/ejercicio-planificado.vo.js';
+import { PrescripcionSemanal } from '../../src/modules/planes/domain/value-objects/prescripcion-semanal.vo.js';
 import { PlanesModule } from '../../src/modules/planes/planes.module.js';
 import {
   DEACTIVATE_PROFESOR_TRANSACTION,
@@ -80,9 +86,17 @@ async function prepararDatos() {
     nombre: NOMBRES_PERMISO.EJERCICIO_CONSULTAR,
     createdAt: alta,
   });
+  const permisoCrear = em.create(Permiso, {
+    nombre: NOMBRES_PERMISO.ENTRENAMIENTO_CREAR,
+    createdAt: alta,
+  });
+  const permisoConsultarPlan = em.create(Permiso, {
+    nombre: NOMBRES_PERMISO.PLAN_CONSULTAR,
+    createdAt: alta,
+  });
   const rolAlumno = em.create(Rol, {
     nombre: 'Alumno',
-    permisos: [permiso, permisoCatalogo],
+    permisos: [permiso, permisoCatalogo, permisoCrear, permisoConsultarPlan],
     createdAt: alta,
   });
   const rolSinPermiso = em.create(Rol, {
@@ -101,7 +115,7 @@ async function prepararDatos() {
 
   const rolProfesor = em.create(Rol, {
     nombre: 'Profesor',
-    permisos: [permiso],
+    permisos: [permiso, permisoCrear],
     createdAt: alta,
   });
   const crearProfesor = (nombre: string, numeroDocumento: string) => {
@@ -230,6 +244,8 @@ async function prepararDatos() {
     crearAlumno,
     crearEjercicio,
     planPara,
+    permisoCrear,
+    permisoConsultarPlan,
   };
 }
 
@@ -374,17 +390,13 @@ describe('Baja administrativa de alumnos', () => {
       em,
       plan,
       sesion,
+      permisoConsultarPlan,
     } = await prepararBaja();
     const historica = sesion('2026-04-01T10:00:00Z');
     const password = 'test-clave-hu20';
     const cuenta = alumno.usuario;
     cuenta.passwordHash = await new Argon2PasswordHasher().hash(password);
-    profesor.usuario.rol.asignarPermiso(
-      em.create(Permiso, {
-        nombre: NOMBRES_PERMISO.PLAN_CONSULTAR,
-        createdAt: alta,
-      }),
-    );
+    profesor.usuario.rol.asignarPermiso(permisoConsultarPlan);
     await em.flush();
 
     const login = () =>
@@ -453,11 +465,22 @@ describe('Baja administrativa de alumnos', () => {
     expect(refresh.get('Set-Cookie')).toBeUndefined();
     await cliente.get('/api/auth/me').set('Cookie', cookies).expect(401);
 
+    const accesoProfesor = await cookie(profesor.usuario);
     const planConservado = await cliente
       .get(`/api/planes/${plan.id}`)
-      .set('Cookie', await cookie(profesor.usuario))
+      .set('Cookie', accesoProfesor)
       .expect(200);
     expect(planConservado.body).toMatchObject({ id: plan.id });
+    const historialConservado = await cliente
+      .get(historial(alumno))
+      .set('Cookie', accesoProfesor)
+      .expect(200);
+    expect(historialConservado.body.items).toEqual([resumen(historica)]);
+    const detalleConservado = await cliente
+      .get(detalleRuta(historica.id))
+      .set('Cookie', accesoProfesor)
+      .expect(200);
+    expect(detalleConservado.body).toMatchObject(resumen(historica));
   });
 
   it('[HU-20] ignora el cuerpo y audita la baja con el actor de la sesión', async () => {
@@ -582,17 +605,11 @@ describe('Baja administrativa de profesores', () => {
 
   async function prepararBaja() {
     const datos = await prepararDatos();
-    const { em, alumno } = datos;
+    const { em } = datos;
     const permiso = em.create(Permiso, {
       nombre: NOMBRES_PERMISO.PROFESOR_ELIMINAR,
       createdAt: alta,
     });
-    alumno.usuario.rol.asignarPermiso(
-      em.create(Permiso, {
-        nombre: NOMBRES_PERMISO.PLAN_CONSULTAR,
-        createdAt: alta,
-      }),
-    );
     const rol = em.create(Rol, {
       nombre: 'Administrador',
       permisos: [permiso],
@@ -1020,28 +1037,58 @@ describe('Consultas de entrenamientos', () => {
     },
   );
 
-  it('[ENTR-HIST-04] [RN-29] [RN-34] [RN-35] conserva los entrenamientos de un alumno dado de baja y deniega su consulta', async () => {
-    const { em, baja, profesor, planBaja, sesion } = await prepararDatos();
-    const historica = sesion('2026-04-01T10:00:00Z', planBaja);
+  it('[RN-29] [RN-34] [RN-35] permite al profesor asignado consultar los entrenamientos conservados durante la baja', async () => {
+    const {
+      em,
+      baja,
+      profesor,
+      planBaja,
+      sinFoto,
+      sesion,
+      registrar,
+      crearProfesor,
+    } = await prepararDatos();
+    const ajeno = crearProfesor('OtroProfesor', '101');
+    const historica = sesion(
+      '2026-04-01T10:00:00Z',
+      planBaja,
+      'Entrenamiento histórico',
+    );
+    const series = [{ cantidad: 8, peso: 22.5 }];
+    registrar(historica, sinFoto, series);
     await em.flush();
 
     const cliente = request(app.getHttpServer());
     const acceso = await cookie(profesor.usuario);
+    const lista = await cliente
+      .get(historial(baja))
+      .set('Cookie', acceso)
+      .expect(200);
+    expect(lista.body.items).toEqual([resumen(historica)]);
+    const detalle = await cliente
+      .get(detalleRuta(historica.id))
+      .set('Cookie', acceso)
+      .expect(200);
+    expect(detalle.body).toMatchObject({
+      ...resumen(historica),
+      comentario: historica.comentario,
+      ejercicios: [{ nombre: sinFoto.nombre, series }],
+    });
+
+    const accesoAjeno = await cookie(ajeno.usuario);
+    const accesoAlumnoBaja = await cookie(baja.usuario);
     for (const ruta of [historial(baja), detalleRuta(historica.id)]) {
-      const respuesta = await cliente
+      const respuestaAjena = await cliente
         .get(ruta)
-        .set('Cookie', acceso)
+        .set('Cookie', accesoAjeno)
         .expect(403);
-      expect(respuesta.body).toEqual({
-        statusCode: 403,
-        code: 'ALUMNO_ACTIVO_REQUERIDO',
-        message: expect.any(String),
-        requestId: expect.any(String),
-      });
+      expect(respuestaAjena.body.code).toBe('ENTRENAMIENTO_AJENO');
+      const respuestaAlumno = await cliente
+        .get(ruta)
+        .set('Cookie', accesoAlumnoBaja)
+        .expect(403);
+      expect(respuestaAlumno.body.code).toBe('ALUMNO_ACTIVO_REQUERIDO');
     }
-    expect(
-      await em.fork().findOne(Entrenamiento, historica.id, { filters: false }),
-    ).toMatchObject({ id: historica.id, deletedAt: null });
   });
 
   it('exige una sesión con el permiso de consulta', async () => {
@@ -1364,7 +1411,7 @@ describe('Consultas de entrenamientos', () => {
     'entrenamiento ajeno',
     'sesión anterior del mismo día',
   ])(
-    '[ENTR-ULTCARG-2] conserva todas las series de la última ejecución propia ante %s',
+    '[ENTR-REG-15] [ENTR-ULTCARG-2] conserva todas las series de la última ejecución propia ante %s',
     async (variante) => {
       const {
         em,
@@ -1429,34 +1476,37 @@ describe('Consultas de entrenamientos', () => {
     'sin entrenamientos',
     'con otro ejercicio',
     'con ejecución de otro alumno',
-  ])('[ENTR-ULTCARG-3] devuelve última carga vacía %s', async (variante) => {
-    const {
-      em,
-      alumno,
-      planSinProfesor,
-      ejercicio,
-      sinFoto,
-      sesion,
-      registrar,
-    } = await prepararDatos();
-    if (variante === 'con otro ejercicio') {
-      registrar(sesion('2026-07-03T15:00:00Z'), sinFoto, [
-        { cantidad: 5, peso: 10 },
-      ]);
-    }
-    if (variante === 'con ejecución de otro alumno') {
-      registrar(sesion('2026-07-03T15:00:00Z', planSinProfesor), ejercicio, [
-        { cantidad: 5, peso: 10 },
-      ]);
-    }
-    await em.flush();
+  ])(
+    '[ENTR-REG-15] [ENTR-ULTCARG-3] devuelve última carga vacía %s',
+    async (variante) => {
+      const {
+        em,
+        alumno,
+        planSinProfesor,
+        ejercicio,
+        sinFoto,
+        sesion,
+        registrar,
+      } = await prepararDatos();
+      if (variante === 'con otro ejercicio') {
+        registrar(sesion('2026-07-03T15:00:00Z'), sinFoto, [
+          { cantidad: 5, peso: 10 },
+        ]);
+      }
+      if (variante === 'con ejecución de otro alumno') {
+        registrar(sesion('2026-07-03T15:00:00Z', planSinProfesor), ejercicio, [
+          { cantidad: 5, peso: 10 },
+        ]);
+      }
+      await em.flush();
 
-    const respuesta = await request(app.getHttpServer())
-      .get(ultimaCargaRuta(ejercicio.id))
-      .set('Cookie', await cookie(alumno.usuario))
-      .expect(200);
-    expect(respuesta.body).toEqual({ ultimaCarga: null });
-  });
+      const respuesta = await request(app.getHttpServer())
+        .get(ultimaCargaRuta(ejercicio.id))
+        .set('Cookie', await cookie(alumno.usuario))
+        .expect(200);
+      expect(respuesta.body).toEqual({ ultimaCarga: null });
+    },
+  );
 
   it.each(['inexistente', 'dado de baja'])(
     '[ENTR-ULTCARG-4] informa que un ejercicio %s no está disponible',
@@ -1503,5 +1553,675 @@ describe('Consultas de entrenamientos', () => {
       .set('Cookie', await cookie(profesor.usuario))
       .expect(403);
     expect(respuesta.body.code).toBe('ALUMNO_ACTIVO_REQUERIDO');
+  });
+});
+
+describe('Registrar entrenamiento (HU 8)', () => {
+  const ruta = '/api/entrenamientos';
+  const fechaRegistro = new Date('2026-12-06T03:00:00.000Z');
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(fechaRegistro);
+  });
+
+  afterEach(() => vi.useRealTimers());
+
+  function solicitud(ejercicioId: number) {
+    return { ejercicios: [{ ejercicioId, series: [{ cantidad: 10 }] }] };
+  }
+
+  async function expectSinRegistro() {
+    const em = entorno.orm.em.fork();
+    expect(await em.count(Entrenamiento)).toBe(0);
+    expect(await em.count(EjercicioRealizado)).toBe(0);
+    expect(await em.count(Serie)).toBe(0);
+  }
+
+  it('[RN-16] [RN-17] resuelve la vigencia con ambos extremos incluidos y excluye un plan futuro', async () => {
+    const { alumno, plan } = await prepararDatos();
+    const findPlanVigente = app.get(FindPlanVigenteByAlumnoIdUseCase);
+
+    await RequestContext.create(app.get(MikroORM).em, async () => {
+      await expect(
+        findPlanVigente.execute(alumno.id, '2025-12-31'),
+      ).resolves.toBeNull();
+      await expect(
+        findPlanVigente.execute(alumno.id, '2026-01-01'),
+      ).resolves.toMatchObject({ id: plan.id });
+      await expect(
+        findPlanVigente.execute(alumno.id, '2026-12-31'),
+      ).resolves.toMatchObject({ id: plan.id });
+      await expect(
+        findPlanVigente.execute(alumno.id, '2027-01-01'),
+      ).resolves.toBeNull();
+    });
+  });
+
+  it('[ENTR-REG-01] [ENTR-REG-05] [ENTR-REG-08] [ENTR-REG-11] [ENTR-REG-16] [ENTR-REG-17] [RN-16] [RN-22] [RN-24] publica la guía, las fotos y los datos finalmente registrados', async () => {
+    const {
+      em,
+      alumno,
+      plan,
+      ejercicio,
+      sinFoto,
+      crearEjercicio,
+      sesion,
+      registrar,
+    } = await prepararDatos();
+    const core = crearEjercicio('Abdominales', 'ejercicios/abdominales.png');
+    const fuerza = crearEjercicio('Remo', 'ejercicios/remo.png');
+    const fuerzaDiaDos = crearEjercicio('Peso muerto');
+    const extra = crearEjercicio('Zancadas', 'ejercicios/zancadas.png');
+    const fotos = [
+      [
+        ejercicio.foto!,
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC',
+      ],
+      [
+        core.foto!,
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNg+M8AAAICAQB7CYF4AAAAAElFTkSuQmCC',
+      ],
+      [
+        fuerza.foto!,
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgYPgPAAEDAQAIicLsAAAAAElFTkSuQmCC',
+      ],
+      [
+        extra.foto!,
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4/58BAAT/Af9dfQKHAAAAAElFTkSuQmCC',
+      ],
+    ].map(
+      ([key, contenido]) => [key, Buffer.from(contenido, 'base64')] as const,
+    );
+    const fotosPorClave = new Map(fotos);
+    const storage = app.get<IObjectStorage>(OBJECT_STORAGE);
+    for (const [key, body] of fotos) {
+      await storage.upload({ key, body, contentType: 'image/png' });
+    }
+    const planificado = (item: Ejercicio) =>
+      em.create(EjercicioPlanificado, {
+        ejercicio: item,
+        orden: 1,
+        createdAt: alta,
+      });
+    plan.movilidad.add(planificado(ejercicio));
+    plan.core.add(planificado(core));
+    const dia = em.create(DiaDelPlan, { plan, orden: 1, createdAt: alta });
+    dia.ejercicios.add(planificado(fuerza));
+    const diaDos = em.create(DiaDelPlan, { plan, orden: 2, createdAt: alta });
+    diaDos.ejercicios.add(planificado(fuerzaDiaDos));
+    const prescripciones = [
+      {
+        nroSemana: 1,
+        series: 3,
+        cantidadObjetivo: 12,
+        rir: 2,
+        segundosDeDescanso: 60,
+      },
+      {
+        nroSemana: 2,
+        series: 4,
+        cantidadObjetivo: 8,
+        rir: 1,
+        segundosDeDescanso: 90,
+      },
+      {
+        nroSemana: 3,
+        series: 4,
+        cantidadObjetivo: 8,
+        rir: 1,
+        segundosDeDescanso: 90,
+      },
+      {
+        nroSemana: 4,
+        series: 4,
+        cantidadObjetivo: 8,
+        rir: 1,
+        segundosDeDescanso: 90,
+      },
+    ];
+    for (const prescripcion of prescripciones) {
+      em.create(PrescripcionSemanal, {
+        plan,
+        ...prescripcion,
+        createdAt: alta,
+      });
+    }
+    const anterior = sesion('2026-12-03T20:00:00.000Z');
+    registrar(anterior, ejercicio, [{ cantidad: 12, peso: 18 }]);
+    await em.flush();
+
+    const cliente = request(app.getHttpServer());
+    const acceso = await cookie(alumno.usuario);
+    const guia = await cliente
+      .get(`/api/planes/vigente/${alumno.id}`)
+      .set('Cookie', acceso)
+      .expect(200);
+    expect(guia.body).toMatchObject({
+      movilidad: [{ ejercicioId: ejercicio.id, foto: expect.any(String) }],
+      core: [{ ejercicioId: core.id, foto: expect.any(String) }],
+      dias: [
+        {
+          orden: 1,
+          ejercicios: [{ ejercicioId: fuerza.id, foto: expect.any(String) }],
+        },
+        {
+          orden: 2,
+          ejercicios: [{ ejercicioId: fuerzaDiaDos.id, foto: null }],
+        },
+      ],
+      prescripcionesSemanales: prescripciones,
+    });
+
+    const catalogo = await cliente
+      .get('/api/ejercicios')
+      .set('Cookie', acceso)
+      .expect(200);
+    expect(catalogo.body.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: extra.id, foto: expect.any(String) }),
+        expect.objectContaining({ id: sinFoto.id, foto: null }),
+      ]),
+    );
+    const cargaAnterior = await cliente
+      .get(ultimaCargaRuta(ejercicio.id))
+      .set('Cookie', acceso)
+      .expect(200);
+    expect(cargaAnterior.body.ultimaCarga).toEqual({
+      fecha: anterior.fecha.toISOString(),
+      series: [{ cantidad: 12, peso: 18 }],
+    });
+
+    const comentario = 'Última serie con menos repeticiones.';
+    const creado = await cliente
+      .post(ruta)
+      .set('Cookie', acceso)
+      .send({
+        ejercicios: [
+          {
+            ejercicioId: ejercicio.id,
+            series: [{ cantidad: 1 }],
+          },
+          {
+            ejercicioId: extra.id,
+            series: [
+              { cantidad: 10, peso: 20.25 },
+              { cantidad: 8 },
+              { cantidad: 7, peso: null },
+              { cantidad: 6, peso: 0 },
+            ],
+          },
+          { ejercicioId: sinFoto.id, series: [{ cantidad: 5 }] },
+        ],
+        comentario,
+      })
+      .expect(201);
+    expect(creado.body).toEqual({
+      id: expect.any(Number),
+      fecha: fechaRegistro.toISOString(),
+      plan: { id: plan.id, numeroPlan: plan.numeroPlan },
+    });
+
+    const lista = await cliente
+      .get(historial(alumno))
+      .set('Cookie', acceso)
+      .expect(200);
+    expect(lista.body.items).toEqual([creado.body, resumen(anterior)]);
+    const detalle = await cliente
+      .get(detalleRuta(creado.body.id))
+      .set('Cookie', acceso)
+      .expect(200);
+    const series = [
+      { cantidad: 10, peso: 20.25 },
+      { cantidad: 8, peso: null },
+      { cantidad: 7, peso: null },
+      { cantidad: 6, peso: 0 },
+    ];
+    expect(detalle.body).toEqual({
+      ...creado.body,
+      comentario,
+      ejercicios: [
+        {
+          nombre: 'Sentadilla',
+          categoria: 'Fuerza',
+          foto: expect.any(String),
+          series: [{ cantidad: 1, peso: null }],
+        },
+        {
+          nombre: 'Zancadas',
+          categoria: 'Fuerza',
+          foto: expect.any(String),
+          series,
+        },
+        {
+          nombre: 'Fondos',
+          categoria: 'Fuerza',
+          foto: null,
+          series: [{ cantidad: 5, peso: null }],
+        },
+      ],
+    });
+    const ultimaCarga = await cliente
+      .get(ultimaCargaRuta(extra.id))
+      .set('Cookie', acceso)
+      .expect(200);
+    expect(ultimaCarga.body.ultimaCarga).toEqual({
+      fecha: creado.body.fecha,
+      series,
+    });
+    await cliente
+      .patch(detalleRuta(creado.body.id))
+      .set('Cookie', acceso)
+      .send({ comentario: 'Otro' })
+      .expect(404);
+    await cliente
+      .delete(detalleRuta(creado.body.id))
+      .set('Cookie', acceso)
+      .expect(404);
+
+    const entrenado = await em
+      .fork()
+      .findOneOrFail(Entrenamiento, creado.body.id);
+    expect(entrenado.alumno.id).toBe(alumno.id);
+    expect(entrenado.plan.id).toBe(plan.id);
+    expect(entrenado.comentario).toBe(comentario);
+
+    const imagenes: readonly [string, string][] = [
+      [guia.body.movilidad[0].foto, ejercicio.foto!],
+      [guia.body.core[0].foto, core.foto!],
+      [guia.body.dias[0].ejercicios[0].foto, fuerza.foto!],
+      [
+        catalogo.body.items.find(({ id }: { id: number }) => id === extra.id)
+          .foto,
+        extra.foto!,
+      ],
+      [detalle.body.ejercicios[0].foto, ejercicio.foto!],
+      [detalle.body.ejercicios[1].foto, extra.foto!],
+    ];
+    for (const [url, clave] of imagenes) {
+      const imagen = await fetch(url);
+      expect(imagen.status).toBe(200);
+      expect(imagen.headers.get('content-type')).toBe('image/png');
+      expect(Buffer.from(await imagen.arrayBuffer())).toEqual(
+        fotosPorClave.get(clave),
+      );
+    }
+  });
+
+  it('[ENTR-REG-01] [RN-28] registra con el permiso de creación y un alumno sin profesor asignado', async () => {
+    const { em, sinProfesor, planSinProfesor, ejercicio, permisoCrear } =
+      await prepararDatos();
+    sinProfesor.usuario.rol = em.create(Rol, {
+      nombre: 'Solo registrar',
+      permisos: [permisoCrear],
+      createdAt: alta,
+    });
+    await em.flush();
+    const acceso = await cookie(sinProfesor.usuario);
+    const cliente = request(app.getHttpServer());
+
+    const respuesta = await cliente
+      .post(ruta)
+      .set('Cookie', acceso)
+      .send(solicitud(ejercicio.id))
+      .expect(201);
+    expect(respuesta.body.plan.id).toBe(planSinProfesor.id);
+    const entrenado = await em
+      .fork()
+      .findOneOrFail(Entrenamiento, respuesta.body.id);
+    expect(entrenado.alumno.id).toBe(sinProfesor.id);
+    await cliente.get(historial(sinProfesor)).set('Cookie', acceso).expect(403);
+  });
+
+  it.each([
+    ['2026-12-03T02:59:59.000Z', 1],
+    ['2026-12-03T03:00:00.000Z', 2],
+  ])(
+    '[ENTR-REG-03] [ENTR-REG-06] [RN-16] [RN-18] registra a las %s con el plan %i vigente al finalizar',
+    async (instante, numeroPlan) => {
+      const { em, alumno, profesor, plan, planPara, ejercicio } =
+        await prepararDatos();
+      plan.fechaHasta = '2026-12-02';
+      const dia = em.create(DiaDelPlan, { plan, orden: 1, createdAt: alta });
+      dia.ejercicios.add(
+        em.create(EjercicioPlanificado, {
+          ejercicio,
+          orden: 1,
+          createdAt: alta,
+        }),
+      );
+      await em.flush();
+      const siguiente = planPara(
+        alumno,
+        profesor,
+        2,
+        '2026-12-03',
+        '2027-01-02',
+      );
+      await em.flush();
+
+      vi.setSystemTime(new Date('2026-12-03T02:59:00.000Z'));
+      const cliente = request(app.getHttpServer());
+      const acceso = await cookie(alumno.usuario);
+      const guia = await cliente
+        .get(`/api/planes/vigente/${alumno.id}`)
+        .set('Cookie', acceso)
+        .expect(200);
+      expect(guia.body).toMatchObject({
+        id: plan.id,
+        dias: [{ ejercicios: [{ ejercicioId: ejercicio.id }] }],
+      });
+
+      vi.setSystemTime(new Date(instante));
+      const registrado = await cliente
+        .post(ruta)
+        .set('Cookie', acceso)
+        .send(solicitud(ejercicio.id))
+        .expect(201);
+      expect(registrado.body).toEqual({
+        id: expect.any(Number),
+        fecha: instante,
+        plan: { id: numeroPlan === 1 ? plan.id : siguiente.id, numeroPlan },
+      });
+      const detalle = await cliente
+        .get(detalleRuta(registrado.body.id))
+        .set('Cookie', acceso)
+        .expect(200);
+      expect(detalle.body).toEqual({
+        ...registrado.body,
+        comentario: null,
+        ejercicios: [
+          {
+            nombre: ejercicio.nombre,
+            categoria: 'Fuerza',
+            foto: expect.any(String),
+            series: [{ cantidad: 10, peso: null }],
+          },
+        ],
+      });
+    },
+  );
+
+  it('[ENTR-REG-08] [ENTR-REG-16] [RN-16] registra solo un ejercicio ajeno a la guía y conserva el comentario ausente', async () => {
+    const { em, alumno, plan, ejercicio, sinFoto } = await prepararDatos();
+    plan.movilidad.add(
+      em.create(EjercicioPlanificado, { ejercicio, orden: 1, createdAt: alta }),
+    );
+    await em.flush();
+    const cliente = request(app.getHttpServer());
+    const acceso = await cookie(alumno.usuario);
+    const creado = await cliente
+      .post(ruta)
+      .set('Cookie', acceso)
+      .send(solicitud(sinFoto.id))
+      .expect(201);
+    const detalle = await cliente
+      .get(detalleRuta(creado.body.id))
+      .set('Cookie', acceso)
+      .expect(200);
+    expect(detalle.body).toEqual({
+      id: creado.body.id,
+      fecha: fechaRegistro.toISOString(),
+      plan: { id: plan.id, numeroPlan: plan.numeroPlan },
+      comentario: null,
+      ejercicios: [
+        {
+          nombre: sinFoto.nombre,
+          categoria: 'Fuerza',
+          foto: null,
+          series: [{ cantidad: 10, peso: null }],
+        },
+      ],
+    });
+  });
+
+  it('[ENTR-REG-02] [RN-34] exige sesión, permiso y perfil de alumno activo', async () => {
+    const { ejercicio, sinPermiso, profesor, baja } = await prepararDatos();
+    const cliente = request(app.getHttpServer());
+    const body = solicitud(ejercicio.id);
+
+    await cliente.post(ruta).send(body).expect(401);
+    await cliente
+      .post(ruta)
+      .set('Cookie', 'access=sesion-invalida')
+      .send(body)
+      .expect(401);
+    for (const perfil of [sinPermiso, profesor, baja]) {
+      await cliente
+        .post(ruta)
+        .set('Cookie', await cookie(perfil.usuario))
+        .send(body)
+        .expect(403);
+    }
+    await expectSinRegistro();
+  });
+
+  it('[ENTR-REG-03] [RN-18] rechaza datos ajenos al contrato', async () => {
+    const { alumno, ejercicio } = await prepararDatos();
+    const acceso = await cookie(alumno.usuario);
+    const cliente = request(app.getHttpServer());
+    const body = solicitud(ejercicio.id);
+    const invalidos = [
+      { ...body, alumnoId: alumno.id },
+      { ...body, fecha: fechaRegistro.toISOString() },
+      { ...body, planId: 1 },
+      { ...body, nroSemana: 1 },
+      { ...body, nroDiaPlan: 1 },
+      { ejercicios: [{ ejercicioId: ejercicio.id, series: [null] }] },
+    ];
+
+    for (const invalido of invalidos) {
+      await cliente.post(ruta).set('Cookie', acceso).send(invalido).expect(400);
+    }
+    await expectSinRegistro();
+  });
+
+  it('[ENTR-REG-10B] [RN-21] rechaza un ejercicio repetido sin guardar el registro', async () => {
+    const { alumno, ejercicio } = await prepararDatos();
+    const acceso = await cookie(alumno.usuario);
+    const cliente = request(app.getHttpServer());
+    const [realizado] = solicitud(ejercicio.id).ejercicios;
+    const rechazo = await cliente
+      .post(ruta)
+      .set('Cookie', acceso)
+      .send({ ejercicios: [realizado, realizado] })
+      .expect(400);
+    expect(rechazo.body.code).toBe('EJERCICIO_REPETIDO');
+    await expectSinRegistro();
+  });
+
+  it.each([
+    { serie: { cantidad: 0 }, code: 'CANTIDAD_SERIE_INVALIDA' },
+    { serie: { cantidad: -1 }, code: 'CANTIDAD_SERIE_INVALIDA' },
+    { serie: { cantidad: 1.5 }, code: 'SOLICITUD_INVALIDA' },
+    { serie: { cantidad: 10, peso: -1 }, code: 'PESO_SERIE_INVALIDO' },
+    { serie: { cantidad: '10' }, code: 'SOLICITUD_INVALIDA' },
+    { serie: { cantidad: 10, peso: '5' }, code: 'SOLICITUD_INVALIDA' },
+  ])(
+    '[ENTR-REG-12] [RN-22] rechaza la serie $serie sin guardar la serie válida',
+    async ({ serie, code }) => {
+      const { alumno, ejercicio } = await prepararDatos();
+      const [realizado] = solicitud(ejercicio.id).ejercicios;
+      const rechazo = await request(app.getHttpServer())
+        .post(ruta)
+        .set('Cookie', await cookie(alumno.usuario))
+        .send({
+          ejercicios: [{ ...realizado, series: [...realizado.series, serie] }],
+        })
+        .expect(400);
+      expect(rechazo.body.code).toBe(code);
+      await expectSinRegistro();
+    },
+  );
+
+  it.each([
+    ['ningún ejercicio', 'ENTRENAMIENTO_SIN_EJERCICIOS'],
+    ['un ejercicio sin series', 'EJERCICIO_SIN_SERIES'],
+  ])(
+    '[ENTR-REG-18] [RN-23] rechaza %s y permite registrar tras completar la carga',
+    async (variante, code) => {
+      const { alumno, ejercicio, sinFoto } = await prepararDatos();
+      const cliente = request(app.getHttpServer());
+      const acceso = await cookie(alumno.usuario);
+      const [valido] = solicitud(ejercicio.id).ejercicios;
+      const incompleto = { ejercicioId: sinFoto.id, series: [] };
+      const ejercicios =
+        variante === 'ningún ejercicio' ? [] : [valido, incompleto];
+      const rechazo = await cliente
+        .post(ruta)
+        .set('Cookie', acceso)
+        .send({ ejercicios })
+        .expect(400);
+      expect(rechazo.body.code).toBe(code);
+      await expectSinRegistro();
+      const completados =
+        variante === 'ningún ejercicio'
+          ? [valido]
+          : [valido, { ...incompleto, series: [{ cantidad: 5 }] }];
+      await cliente
+        .post(ruta)
+        .set('Cookie', acceso)
+        .send({ ejercicios: completados })
+        .expect(201);
+      const em = entorno.orm.em.fork();
+      expect(await em.count(Entrenamiento)).toBe(1);
+      expect(await em.count(EjercicioRealizado)).toBe(completados.length);
+      expect(await em.count(Serie)).toBe(completados.length);
+    },
+  );
+
+  it('rechaza una serie fuera del rango o la precisión de almacenamiento', async () => {
+    const { alumno, ejercicio } = await prepararDatos();
+    const acceso = await cookie(alumno.usuario);
+    const cliente = request(app.getHttpServer());
+    const casos = [
+      { serie: { cantidad: 2_147_483_648 }, code: 'CANTIDAD_SERIE_INVALIDA' },
+      { serie: { cantidad: 10, peso: 10_000 }, code: 'PESO_SERIE_INVALIDO' },
+      { serie: { cantidad: 10, peso: 1.234 }, code: 'PESO_SERIE_INVALIDO' },
+    ];
+
+    for (const { serie, code } of casos) {
+      const rechazo = await cliente
+        .post(ruta)
+        .set('Cookie', acceso)
+        .send({ ejercicios: [{ ejercicioId: ejercicio.id, series: [serie] }] })
+        .expect(400);
+      expect(rechazo.body.code).toBe(code);
+    }
+    await expectSinRegistro();
+  });
+
+  it.each(['inexistente', 'dado de baja'])(
+    '[ENTR-REG-09] rechaza un ejercicio %s incluso junto a un ejercicio válido',
+    async (estado) => {
+      const { em, alumno, ejercicio, sinFoto } = await prepararDatos();
+      const acceso = await cookie(alumno.usuario);
+      const cliente = request(app.getHttpServer());
+      let ejercicioId = 2_147_483_647;
+      if (estado === 'dado de baja') {
+        ejercicioId = ejercicio.id;
+        ejercicio.deletedAt = alta;
+        ejercicio.deletedById = alumno.usuario.id;
+        await em.flush();
+      }
+      const faltaEjercicio = await cliente
+        .post(ruta)
+        .set('Cookie', acceso)
+        .send({
+          ejercicios: [
+            ...solicitud(sinFoto.id).ejercicios,
+            ...solicitud(ejercicioId).ejercicios,
+          ],
+        })
+        .expect(404);
+      expect(faltaEjercicio.body.code).toBe('EJERCICIO_NO_ENCONTRADO');
+      await expectSinRegistro();
+    },
+  );
+
+  it.each([
+    'ningún plan propio',
+    'un plan finalizado y otro futuro',
+    'un plan eliminado y otro vigente de un alumno distinto',
+    'un plan que venció después de abrir la guía',
+  ])('[ENTR-REG-07] [RN-17] rechaza el registro con %s', async (situacion) => {
+    const { em, alumno, profesor, plan, planPara, crearAlumno, ejercicio } =
+      await prepararDatos();
+    const titular =
+      situacion === 'ningún plan propio'
+        ? crearAlumno('SinPlan', '204')
+        : alumno;
+    const cliente = request(app.getHttpServer());
+    if (
+      situacion === 'un plan finalizado y otro futuro' ||
+      situacion === 'un plan que venció después de abrir la guía'
+    ) {
+      plan.fechaHasta = '2026-12-05';
+      await em.flush();
+    }
+    if (situacion === 'un plan finalizado y otro futuro') {
+      planPara(alumno, profesor, 2, '2026-12-07', '2027-01-03');
+    }
+    if (
+      situacion === 'un plan eliminado y otro vigente de un alumno distinto'
+    ) {
+      plan.deletedAt = alta;
+      plan.deletedById = alumno.usuario.id;
+    }
+    await em.flush();
+    const acceso = await cookie(titular.usuario);
+    if (situacion === 'un plan que venció después de abrir la guía') {
+      vi.setSystemTime(new Date('2026-12-06T02:59:59.000Z'));
+      const guia = await cliente
+        .get(`/api/planes/vigente/${titular.id}`)
+        .set('Cookie', acceso)
+        .expect(200);
+      expect(guia.body.id).toBe(plan.id);
+      vi.setSystemTime(fechaRegistro);
+    }
+    const guiaNoDisponible = await cliente
+      .get(`/api/planes/vigente/${titular.id}`)
+      .set('Cookie', acceso)
+      .expect(404);
+    expect(guiaNoDisponible.body.code).toBe('PLAN_VIGENTE_NO_ENCONTRADO');
+    const faltaPlan = await cliente
+      .post(ruta)
+      .set('Cookie', acceso)
+      .send(solicitud(ejercicio.id))
+      .expect(409);
+    expect(faltaPlan.body.code).toBe('PLAN_VIGENTE_NO_ENCONTRADO');
+    await expectSinRegistro();
+  });
+
+  it('[ENTR-REG-19] revierte todo el registro ante un fallo de PostgreSQL en una serie', async () => {
+    const { em, alumno, ejercicio, sinFoto } = await prepararDatos();
+    const cliente = request(app.getHttpServer());
+    const acceso = await cookie(alumno.usuario);
+    const db = em.getConnection();
+
+    await db.execute(
+      'alter table serie add constraint falla_serie_hu_8 check (cantidad <> 11)',
+    );
+    try {
+      const rechazo = await cliente
+        .post(ruta)
+        .set('Cookie', acceso)
+        .send({
+          ejercicios: [
+            { ejercicioId: ejercicio.id, series: [{ cantidad: 10 }] },
+            { ejercicioId: sinFoto.id, series: [{ cantidad: 11 }] },
+          ],
+        })
+        .expect(500);
+      expect(rechazo.body).toEqual({
+        statusCode: 500,
+        code: 'ERROR_INTERNO',
+        message: 'Ocurrió un error inesperado.',
+        requestId: expect.any(String),
+      });
+      await expectSinRegistro();
+    } finally {
+      await db.execute('alter table serie drop constraint falla_serie_hu_8');
+    }
   });
 });
