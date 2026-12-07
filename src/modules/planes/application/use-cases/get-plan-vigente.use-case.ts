@@ -4,6 +4,7 @@ import { fechaHoyArgentina } from '../../../../common/application/tiempo/fecha-h
 import { ResolveFotoUrl } from '../../../../common/application/storage/resolve-foto-url.js';
 import { ErrorSemantico } from '../../../../common/domain/errors/error-semantico.js';
 import { FindAlumnoByIdIncluyendoBajaUseCase } from '../../../alumnos/application/use-cases/find-alumno-by-id-incluyendo-baja.use-case.js';
+import type { Plan } from '../../domain/entities/plan.entity.js';
 import type { IPlanRepository } from '../../domain/interfaces/plan.repository.interface.js';
 import { ConsultaPlanesValidator } from '../../domain/services/consulta-planes.validator.js';
 import { PLAN_REPOSITORY } from '../../planes.repository-tokens.js';
@@ -58,5 +59,10 @@ export class GetPlanVigenteUseCase {
 
     const fotos = await resolverFotosDelPlan(plan, this.fotoUrl);
     return toPlanDetallado(plan, fotos);
+  }
+
+  /** Búsqueda interna para operaciones que ya resolvieron el titular. */
+  findVigente(alumnoId: number, fecha: string): Promise<Plan | null> {
+    return this.planes.findVigenteByAlumno(alumnoId, fecha);
   }
 }

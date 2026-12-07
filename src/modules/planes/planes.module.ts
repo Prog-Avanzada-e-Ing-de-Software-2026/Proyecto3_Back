@@ -35,5 +35,6 @@ import { PlanesController } from './presentation/planes.controller.js';
     GetPlanDetalleUseCase,
     { provide: PLAN_REPOSITORY, useClass: MikroOrmPlanRepository },
   ],
+  exports: [GetPlanVigenteUseCase],
 })
 export class PlanesModule {}
