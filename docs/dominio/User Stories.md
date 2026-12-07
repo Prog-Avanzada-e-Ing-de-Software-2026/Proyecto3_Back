@@ -444,7 +444,7 @@ Como administrador, quiero consultar el listado de profesores con su estado, par
 
 #### Criterios de aceptación
 
-- El sistema debe listar los profesores mostrando nombre y estado (activo o de baja).
+- El sistema debe listar los profesores mostrando sus datos (nombre, número de documento, número de teléfono, fecha de nacimiento y email), cantidad de alumnos y estado (activo o de baja).
 - El sistema debe permitir filtrar por estado y buscar por nombre.
 - El sistema debe permitir seleccionar desde el listado al profesor para modificarlo, darlo de baja o reactivarlo.
 - Si no hay resultados, el sistema debe informarlo.
