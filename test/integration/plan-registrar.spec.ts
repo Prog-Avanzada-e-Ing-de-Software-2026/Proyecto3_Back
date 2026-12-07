@@ -335,7 +335,11 @@ describe('baja lógica de planes', () => {
     expect(cargado).not.toBeNull();
 
     const momento = new Date('2026-02-01T10:00:00Z');
-    cargado!.darDeBaja(semilla.actorId, momento);
+    cargado!.asegurarPuedeDarseDeBaja(false);
+    cargado!.deletedAt = momento;
+    cargado!.deletedById = semilla.actorId;
+    cargado!.updatedAt = momento;
+    cargado!.updatedById = semilla.actorId;
     await repositorio.eliminar(cargado!);
 
     const lectura = entorno.orm.em.fork();

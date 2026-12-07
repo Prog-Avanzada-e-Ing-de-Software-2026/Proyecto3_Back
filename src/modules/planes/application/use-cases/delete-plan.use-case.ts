@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { ErrorSemantico } from '../../../../common/domain/errors/error-semantico.js';
+import { exigirActor } from '../../../../common/domain/validaciones.js';
 import { FindAlumnoByIdIncluyendoBajaUseCase } from '../../../alumnos/application/use-cases/find-alumno-by-id-incluyendo-baja.use-case.js';
 import { ExistsEntrenamientosByPlanUseCase } from '../../../entrenamientos/application/use-cases/exists-entrenamientos-by-plan.use-case.js';
 import { FindProfesorActivoByUsuarioIdUseCase } from '../../../profesores/application/use-cases/find-profesor-activo-by-usuario-id.use-case.js';
@@ -22,7 +23,8 @@ export class DeletePlanUseCase {
   ) {}
 
   async execute(planId: number, actorId: number): Promise<void> {
-    const profesor = await this.profesorActivo.execute(actorId);
+    const actor = exigirActor(actorId);
+    const profesor = await this.profesorActivo.execute(actor);
     if (profesor === null) {
       throw new ErrorSemantico(
         'prohibido',
@@ -56,15 +58,15 @@ export class DeletePlanUseCase {
       );
     }
 
-    if (await this.existeEntrenamiento.execute(planId)) {
-      throw new ErrorSemantico(
-        'conflicto',
-        'PLAN_CON_ENTRENAMIENTOS',
-        'No se puede eliminar un plan con entrenamientos asociados.',
-      );
-    }
+    const tieneEntrenamientos = await this.existeEntrenamiento.execute(planId);
+    plan.asegurarPuedeDarseDeBaja(tieneEntrenamientos);
 
-    plan.darDeBaja(actorId, new Date());
+    const momento = new Date();
+    plan.deletedAt = momento;
+    plan.deletedById = actor;
+    plan.updatedAt = momento;
+    plan.updatedById = actor;
+
     await this.planes.eliminar(plan);
   }
 }

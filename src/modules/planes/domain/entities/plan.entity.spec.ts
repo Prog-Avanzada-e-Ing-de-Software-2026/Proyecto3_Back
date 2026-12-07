@@ -367,26 +367,31 @@ describe('Plan.abarcaRangoDeFechas', () => {
   });
 });
 
-describe('Plan.darDeBaja', () => {
-  it('registra la baja lógica con la auditoría del actor', () => {
+describe('Plan.asegurarPuedeDarseDeBaja', () => {
+  it('permite la baja de un plan sin entrenamientos', () => {
     const plan = PlanFactory.crear(crear());
-    const momento = new Date('2026-02-10T12:00:00Z');
 
-    plan.darDeBaja(99, momento);
+    expect(() => plan.asegurarPuedeDarseDeBaja(false)).not.toThrow();
+    expect(plan.deletedAt).toBeNull();
+    expect(plan.updatedAt).toBeNull();
+  });
 
-    expect(plan.deletedAt).toBe(momento);
-    expect(plan.deletedById).toBe(99);
-    expect(plan.updatedAt).toBe(momento);
-    expect(plan.updatedById).toBe(99);
+  it('[RN-15] rechaza la baja de un plan con entrenamientos', () => {
+    const plan = PlanFactory.crear(crear());
+
+    expect(codigo(() => plan.asegurarPuedeDarseDeBaja(true))).toBe(
+      'PLAN_CON_ENTRENAMIENTOS',
+    );
+    expect(plan.deletedAt).toBeNull();
   });
 
   it('rechaza una segunda baja', () => {
     const plan = PlanFactory.crear(crear());
-    plan.darDeBaja(99, new Date('2026-02-10T12:00:00Z'));
+    plan.deletedAt = new Date('2026-02-10T12:00:00Z');
 
-    expect(
-      codigo(() => plan.darDeBaja(99, new Date('2026-02-11T12:00:00Z'))),
-    ).toBe('PLAN_YA_DADO_DE_BAJA');
+    expect(codigo(() => plan.asegurarPuedeDarseDeBaja(false))).toBe(
+      'PLAN_YA_DADO_DE_BAJA',
+    );
   });
 });
 

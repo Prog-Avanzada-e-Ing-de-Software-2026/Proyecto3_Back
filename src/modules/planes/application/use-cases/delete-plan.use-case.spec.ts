@@ -100,7 +100,7 @@ async function codigo(promesa: Promise<unknown>): Promise<string> {
 }
 
 describe('DeletePlanUseCase', () => {
-  it('da de baja el plan del alumno asignado', async () => {
+  it('[RN-12] da de baja el plan del alumno asignado', async () => {
     const { useCase, eliminar } = construir();
 
     await useCase.execute(5, 99);
@@ -120,7 +120,7 @@ describe('DeletePlanUseCase', () => {
     expect(eliminar).not.toHaveBeenCalled();
   });
 
-  it('rechaza a un profesor no asignado al alumno', async () => {
+  it('[RN-12] rechaza a un profesor no asignado al alumno', async () => {
     const { useCase, eliminar } = construir({
       alumno: alumnoAsignado({ id: 11 }),
     });

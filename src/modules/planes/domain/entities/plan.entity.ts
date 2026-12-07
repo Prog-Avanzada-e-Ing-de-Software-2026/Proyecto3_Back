@@ -174,10 +174,10 @@ export class Plan {
   }
 
   /**
-   * Registra la baja lógica del plan con su auditoría, sin borrar la fila ni
-   * tocar los entrenamientos asociados.
+   * Valida que el plan pueda darse de baja. La regla vive en la raíz; el flujo
+   * de aplicación completa la auditoría y persiste.
    */
-  darDeBaja(actorId: number, momento: Date): void {
+  asegurarPuedeDarseDeBaja(tieneEntrenamientos: boolean): void {
     if (this.deletedAt !== null) {
       throw new ErrorSemantico(
         'conflicto',
@@ -186,13 +186,13 @@ export class Plan {
       );
     }
 
-    const instante = exigirMomento(momento);
-    const actor = exigirActor(actorId);
-
-    this.deletedAt = instante;
-    this.deletedById = actor;
-    this.updatedAt = instante;
-    this.updatedById = actor;
+    if (tieneEntrenamientos) {
+      throw new ErrorSemantico(
+        'conflicto',
+        'PLAN_CON_ENTRENAMIENTOS',
+        'No se puede eliminar un plan con entrenamientos asociados.',
+      );
+    }
   }
 
   /**

@@ -33,8 +33,9 @@
 
 - `yarn typecheck`: pasa.
 - `yarn lint`: 0 errores; 8 warnings preexistentes, ninguno introducido por este cambio.
-- Suite completa (unitaria + integración): `npx node@24 node_modules/vitest/vitest.mjs run` → **90 archivos, 708 tests** en verde.
+- Suite completa (unitaria + integración): `npx node@24 node_modules/vitest/vitest.mjs run` → **90 archivos, 709 tests** en verde.
 - Suite e2e: `npx node@24 node_modules/vitest/vitest.mjs run --config ./vitest.config.e2e.ts` → **6 archivos, 103 tests** en verde.
+- Revisión de PR: RN-15 movida a la raíz (`Plan.asegurarPuedeDarseDeBaja`), auditoría asignada desde `DeletePlanUseCase`, existencia con `findOne`, Swagger de GET ajustado y deuda de concurrencia documentada para HU 8.
 - `openspec validate delete-plan --strict`: válido.
 - Runtime: el entorno tiene Node 22.14; Testcontainers/undici falla con esa versión, así que la verificación se ejecutó con `npx node@24` (Node 24.23.0), que es el `engines.node` del proyecto.
 - Tests nuevos: dominio 2; `DeletePlanUseCase` 5; `ExistsEntrenamientosByPlanUseCase` 2; integración 1; e2e 7 escenarios.

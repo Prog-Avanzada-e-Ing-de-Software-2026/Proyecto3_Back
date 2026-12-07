@@ -95,7 +95,10 @@ export class MikroOrmEntrenamientoRepository implements IEntrenamientoRepository
   }
 
   async existsByPlan(planId: number): Promise<boolean> {
-    const total = await this.entrenamientos.count({ plan: planId });
-    return total !== 0;
+    const entrenamiento = await this.entrenamientos.findOne(
+      { plan: planId },
+      { fields: ['id'] },
+    );
+    return entrenamiento !== null;
   }
 }
