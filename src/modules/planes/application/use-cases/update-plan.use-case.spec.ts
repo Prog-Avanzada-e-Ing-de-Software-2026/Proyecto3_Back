@@ -81,6 +81,7 @@ function construir(
     plan?: unknown;
     objetivo?: unknown;
     ejercicios?: unknown;
+    fotoUrl?: unknown;
   } = {},
 ) {
   const profesorUC = {
@@ -122,9 +123,9 @@ function construir(
       .mockResolvedValue(overrides.plan === undefined ? plan() : overrides.plan),
     actualizar,
   } as unknown as IPlanRepository;
-  const fotoUrl = {
+  const fotoUrl = (overrides.fotoUrl ?? {
     execute: vi.fn().mockResolvedValue(null),
-  } as unknown as ResolveFotoUrl;
+  }) as ResolveFotoUrl;
   const useCase = new UpdatePlanUseCase(
     profesorUC,
     alumnoUC,
@@ -177,6 +178,30 @@ describe('UpdatePlanUseCase', () => {
       'ALUMNO_NO_ASIGNADO',
     );
     expect(actualizar).not.toHaveBeenCalled();
+  });
+
+  it('[RN-12] autoriza antes de revelar que el plan está finalizado', async () => {
+    const { useCase, actualizar } = construir({
+      alumno: alumnoAsignado({ id: 11 }),
+      plan: plan('2026-10-05'),
+    });
+
+    expect(await codigo(useCase.execute(5, dto(), 99))).toBe(
+      'ALUMNO_NO_ASIGNADO',
+    );
+    expect(actualizar).not.toHaveBeenCalled();
+  });
+
+  it('tolera el fallo de las fotos y confirma la modificación', async () => {
+    const fotoUrl = {
+      execute: vi.fn().mockRejectedValue(new Error('storage caído')),
+    };
+    const { useCase, actualizar } = construir({ fotoUrl });
+
+    const resultado = await useCase.execute(5, dto(), 99);
+
+    expect(actualizar).toHaveBeenCalledOnce();
+    expect(resultado.id).toBe(5);
   });
 
   it('rechaza un plan inexistente', async () => {

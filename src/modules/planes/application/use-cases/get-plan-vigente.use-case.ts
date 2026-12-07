@@ -44,10 +44,8 @@ export class GetPlanVigenteUseCase {
 
     this.validator.asegurarPuedeConsultar(actor, alumno);
 
-    const plan = await this.planes.findVigenteByAlumno(
-      alumnoId,
-      fechaHoyArgentina(),
-    );
+    const hoy = fechaHoyArgentina();
+    const plan = await this.planes.findVigenteByAlumno(alumnoId, hoy);
     if (plan === null) {
       throw new ErrorSemantico(
         'no_encontrado',
@@ -57,6 +55,6 @@ export class GetPlanVigenteUseCase {
     }
 
     const fotos = await resolverFotosDelPlan(plan, this.fotoUrl);
-    return toPlanDetallado(plan, fotos);
+    return toPlanDetallado(plan, fotos, hoy);
   }
 }

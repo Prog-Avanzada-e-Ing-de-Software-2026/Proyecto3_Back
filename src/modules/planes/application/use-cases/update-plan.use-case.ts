@@ -12,13 +12,14 @@ import type { UpdatePlanDto } from '../../presentation/dto/update-plan.dto.js';
 import { toPlanDetallado } from '../mappers/plan-detallado.mapper.js';
 import { resolverFotosDelPlan } from '../mappers/plan-fotos.js';
 import type { PlanDetalladoResult } from '../results/plan-detallado.result.js';
+import { resolverReferenciasDelPlan } from '../services/resolver-referencias-plan.js';
 
 /**
  * Modifica un plan del profesor activo asignado al alumno.
  *
- * Autoriza antes de escribir, bloquea los planes finalizados (RN-14), reutiliza
- * las invariantes del alta y delega el reemplazo de hijos y el solapamiento al
- * puerto transaccional.
+ * Autoriza antes de evaluar la editabilidad, delega RN-14 en la raíz del
+ * agregado, reutiliza las invariantes del alta, escribe la auditoría de la
+ * edición desde aplicación y tolera el fallo de las fotos.
  */
 @Injectable()
 export class UpdatePlanUseCase {
@@ -54,14 +55,7 @@ export class UpdatePlanUseCase {
       );
     }
 
-    if (plan.situacion(fechaHoyArgentina()) === 'finalizado') {
-      throw new ErrorSemantico(
-        'conflicto',
-        'PLAN_FINALIZADO',
-        'Un plan finalizado no se puede modificar.',
-      );
-    }
-
+    // Autorizar primero: un profesor ajeno no debe conocer si el plan está finalizado.
     const alumno = await this.findAlumno.execute(plan.alumno.id);
     if (alumno === null) {
       throw new ErrorSemantico(
@@ -78,46 +72,28 @@ export class UpdatePlanUseCase {
       );
     }
 
-    const objetivo = await this.findObjetivo.execute(dto.objetivoId);
-    if (objetivo === null) {
-      throw new ErrorSemantico(
-        'entrada_invalida',
-        'OBJETIVO_NO_DISPONIBLE',
-        'El objetivo indicado no está disponible.',
-      );
-    }
-
-    const idsEjercicios = [
-      ...new Set([
-        ...dto.movilidad,
-        ...dto.core,
-        ...dto.dias.flatMap((dia) => dia.fuerza),
-      ]),
-    ];
-    const ejercicios = await this.findEjercicios.execute(idsEjercicios);
-    const porId = new Map(
-      ejercicios.map((ejercicio) => [ejercicio.id, ejercicio]),
+    const referencias = await resolverReferenciasDelPlan(
+      dto.objetivoId,
+      dto.movilidad,
+      dto.core,
+      dto.dias,
+      this.findObjetivo,
+      this.findEjercicios,
     );
-    const resolver = (id: number) => {
-      const ejercicio = porId.get(id);
-      if (ejercicio === undefined) {
-        throw new ErrorSemantico(
-          'entrada_invalida',
-          'EJERCICIO_NO_DISPONIBLE',
-          'Uno o más ejercicios indicados no están disponibles.',
-        );
-      }
-      return ejercicio;
-    };
 
+    const ahora = new Date();
+    const hoy = fechaHoyArgentina();
     const removidos = plan.actualizar({
-      objetivo,
+      objetivo: referencias.objetivo,
       fechaDesde: dto.fechaDesde,
       cantidadSemanas: dto.cantidadSemanas,
       comentario: dto.comentario ?? null,
-      movilidad: dto.movilidad.map(resolver),
-      core: dto.core.map(resolver),
-      dias: dto.dias.map((dia) => ({ fuerza: dia.fuerza.map(resolver) })),
+      movilidad: dto.movilidad.map(referencias.resolverEjercicio),
+      core: dto.core.map(referencias.resolverEjercicio),
+      dias: dto.dias.map((dia) => ({
+        id: dia.id,
+        fuerza: dia.fuerza.map(referencias.resolverEjercicio),
+      })),
       prescripcionesSemanales: dto.prescripcionesSemanales.map(
         (prescripcion) => ({
           series: prescripcion.series,
@@ -126,13 +102,26 @@ export class UpdatePlanUseCase {
           segundosDeDescanso: prescripcion.segundosDeDescanso,
         }),
       ),
+      hoy,
       actorId,
-      ahora: new Date(),
+      ahora,
     });
 
-    const actualizado = await this.planes.actualizar(plan, removidos);
+    // La auditoría de la edición la escribe el flujo de aplicación.
+    plan.updatedAt = ahora;
+    plan.updatedById = actorId;
+    for (const dia of plan.diasPlan.getItems()) {
+      if (dia.id !== undefined) {
+        dia.updatedAt = ahora;
+        dia.updatedById = actorId;
+      }
+    }
 
-    const fotos = await resolverFotosDelPlan(actualizado, this.fotoUrl);
-    return toPlanDetallado(actualizado, fotos);
+    const fotos = await resolverFotosDelPlan(plan, this.fotoUrl).catch(
+      () => new Map<number, string | null>(),
+    );
+
+    const actualizado = await this.planes.actualizar(plan, removidos);
+    return toPlanDetallado(actualizado, fotos, hoy);
   }
 }

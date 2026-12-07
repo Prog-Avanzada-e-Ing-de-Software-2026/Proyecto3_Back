@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { fechaHoyArgentina } from '../../../../common/application/tiempo/fecha-hoy-argentina.js';
 import { ResolveFotoUrl } from '../../../../common/application/storage/resolve-foto-url.js';
 import { ErrorSemantico } from '../../../../common/domain/errors/error-semantico.js';
 import { FindAlumnoByIdIncluyendoBajaUseCase } from '../../../alumnos/application/use-cases/find-alumno-by-id-incluyendo-baja.use-case.js';
@@ -12,6 +13,7 @@ import { PLAN_REPOSITORY } from '../../planes.repository-tokens.js';
 import { resolverFotosDelPlan } from '../mappers/plan-fotos.js';
 import { toPlanDetallado } from '../mappers/plan-detallado.mapper.js';
 import type { PlanDetalladoResult } from '../results/plan-detallado.result.js';
+import { resolverReferenciasDelPlan } from '../services/resolver-referencias-plan.js';
 
 /**
  * Registra un plan para un alumno activo asignado al profesor autenticado.
@@ -68,48 +70,27 @@ export class CreatePlanUseCase {
       );
     }
 
-    const objetivo = await this.findObjetivo.execute(dto.objetivoId);
-    if (objetivo === null) {
-      throw new ErrorSemantico(
-        'entrada_invalida',
-        'OBJETIVO_NO_DISPONIBLE',
-        'El objetivo indicado no está disponible.',
-      );
-    }
-
-    const idsEjercicios = [
-      ...new Set([
-        ...dto.movilidad,
-        ...dto.core,
-        ...dto.dias.flatMap((dia) => dia.fuerza),
-      ]),
-    ];
-    const ejercicios = await this.findEjercicios.execute(idsEjercicios);
-    const porId = new Map(
-      ejercicios.map((ejercicio) => [ejercicio.id, ejercicio]),
+    const referencias = await resolverReferenciasDelPlan(
+      dto.objetivoId,
+      dto.movilidad,
+      dto.core,
+      dto.dias,
+      this.findObjetivo,
+      this.findEjercicios,
     );
-    const resolver = (id: number) => {
-      const ejercicio = porId.get(id);
-      if (ejercicio === undefined) {
-        throw new ErrorSemantico(
-          'entrada_invalida',
-          'EJERCICIO_NO_DISPONIBLE',
-          'Uno o más ejercicios indicados no están disponibles.',
-        );
-      }
-      return ejercicio;
-    };
 
     const plan = PlanFactory.crear({
       alumno,
       profesor,
-      objetivo,
+      objetivo: referencias.objetivo,
       fechaDesde: dto.fechaDesde,
       cantidadSemanas: dto.cantidadSemanas,
       comentario: dto.comentario ?? null,
-      movilidad: dto.movilidad.map(resolver),
-      core: dto.core.map(resolver),
-      dias: dto.dias.map((dia) => ({ fuerza: dia.fuerza.map(resolver) })),
+      movilidad: dto.movilidad.map(referencias.resolverEjercicio),
+      core: dto.core.map(referencias.resolverEjercicio),
+      dias: dto.dias.map((dia) => ({
+        fuerza: dia.fuerza.map(referencias.resolverEjercicio),
+      })),
       prescripcionesSemanales: dto.prescripcionesSemanales.map((prescripcion) => ({
         series: prescripcion.series,
         cantidadObjetivo: prescripcion.cantidadObjetivo,
@@ -127,6 +108,6 @@ export class CreatePlanUseCase {
     );
     const registrado = await this.planes.registrar(plan);
 
-    return toPlanDetallado(registrado, fotos);
+    return toPlanDetallado(registrado, fotos, fechaHoyArgentina());
   }
 }

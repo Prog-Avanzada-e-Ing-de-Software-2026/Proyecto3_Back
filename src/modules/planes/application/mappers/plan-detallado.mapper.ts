@@ -1,4 +1,3 @@
-import { fechaHoyArgentina } from '../../../../common/application/tiempo/fecha-hoy-argentina.js';
 import type { Plan } from '../../domain/entities/plan.entity.js';
 import type { EjercicioPlanificado } from '../../domain/value-objects/ejercicio-planificado.vo.js';
 import type {
@@ -20,11 +19,13 @@ function toEjercicios(
 
 /**
  * Proyecta el plan al contrato de lectura, ordenando días, ejercicios y semanas
- * por su posición. Las fotos ya vienen resueltas por el caso de uso.
+ * por su posición. Las fotos y la fecha de negocio vienen resueltas por el caso
+ * de uso; el mapper no consulta el reloj.
  */
 export function toPlanDetallado(
   plan: Plan,
   fotos: Map<number, string | null>,
+  hoy: string,
 ): PlanDetalladoResult {
   const dias = plan.diasPlan
     .getItems()
@@ -40,7 +41,7 @@ export function toPlanDetallado(
     numeroPlan: plan.numeroPlan,
     fechaDesde: plan.fechaDesde,
     fechaHasta: plan.fechaHasta,
-    situacion: plan.situacion(fechaHoyArgentina()),
+    situacion: plan.situacion(hoy),
     fechaRegistro: plan.fechaRegistro.toISOString(),
     comentario: plan.comentario,
     alumno: { id: plan.alumno.id, nombre: plan.alumno.nombre },
