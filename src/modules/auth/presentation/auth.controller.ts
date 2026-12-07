@@ -23,7 +23,10 @@ import { ActorActual } from '../../../common/presentation/auth/actor-actual.deco
 import { Public } from '../../../common/presentation/auth/public.decorator.js';
 import { ApiSolicitudInvalida } from '../../../common/presentation/swagger/solicitud-invalida.decorator.js';
 import { ConfirmPasswordResetUseCase } from '../application/use-cases/confirm-password-reset.use-case.js';
-import { RequestPasswordResetUseCase } from '../application/use-cases/request-password-reset.use-case.js';
+import {
+  PASSWORD_RESET_REQUEST_MESSAGE,
+  RequestPasswordResetUseCase,
+} from '../application/use-cases/request-password-reset.use-case.js';
 import { LoginUseCase } from '../application/use-cases/login.use-case.js';
 import { ReadSesionUseCase } from '../application/use-cases/read-sesion.use-case.js';
 import type { SesionOtorgada } from '../application/results/sesion-otorgada.result.js';
@@ -32,9 +35,6 @@ import { RequestPasswordResetDto } from './dto/request-password-reset.dto.js';
 import { LoginDto } from './dto/login.dto.js';
 import { SesionOtorgadaDto } from './swagger/sesion-otorgada.response.js';
 import { COOKIE_REFRESH, SesionService } from './sesion.service.js';
-
-const mensajeSolicitud =
-  'Si el email corresponde a una cuenta habilitada, recibirás un enlace para restaurar tu contraseña.';
 
 @ApiTags('auth')
 @Controller('auth')
@@ -84,9 +84,7 @@ export class AuthController {
       'Identidad, rol y permisos efectivos del usuario de la sesión.',
   })
   @ApiUnauthorizedResponse({ description: 'No hay una sesión válida' })
-  async consultarIdentidad(
-    @ActorActual() actorId: number,
-  ): Promise<SesionOtorgada> {
+  consultarIdentidad(@ActorActual() actorId: number): Promise<SesionOtorgada> {
     return this.sesionActual.execute(actorId);
   }
 
@@ -130,7 +128,9 @@ export class AuthController {
     schema: {
       type: 'object',
       required: ['message'],
-      properties: { message: { type: 'string', example: mensajeSolicitud } },
+      properties: {
+        message: { type: 'string', example: PASSWORD_RESET_REQUEST_MESSAGE },
+      },
     },
   })
   @ApiSolicitudInvalida()
@@ -138,8 +138,7 @@ export class AuthController {
     @Body() dto: RequestPasswordResetDto,
     @Ip() origin: string | undefined,
   ): { message: string } {
-    this.requestReset.execute(dto, origin ?? 'unknown');
-    return { message: mensajeSolicitud };
+    return this.requestReset.execute(dto, origin);
   }
 
   @Public()
@@ -155,7 +154,7 @@ export class AuthController {
     description: 'La contraseña se actualizó y el enlace fue consumido.',
   })
   @ApiSolicitudInvalida()
-  async confirmar(@Body() dto: ConfirmPasswordResetDto): Promise<void> {
-    await this.confirmReset.execute(dto);
+  confirmar(@Body() dto: ConfirmPasswordResetDto): Promise<void> {
+    return this.confirmReset.execute(dto);
   }
 }
