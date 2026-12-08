@@ -145,13 +145,11 @@ export class MikroOrmProfesorRepository implements IProfesorRepository {
       query.nombre,
       ['nombre'],
     );
-    // El conteo por Profesor conserva una fila por perfil al paginar.
+    // Contar las mismas asignaciones que elimina la baja, incluso las de alumnos dados de baja.
     const cantidadAlumnos = raw(`(
       select count(*)::int
       from alumno
       where alumno.profesor_asignado_id = profesor.id
-        and alumno.activo = true
-        and alumno.deleted_at is null
     )`).as('cantidadAlumnos');
 
     const builder = this.profesores

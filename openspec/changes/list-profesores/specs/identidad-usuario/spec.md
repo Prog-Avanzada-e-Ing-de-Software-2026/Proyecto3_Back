@@ -2,14 +2,14 @@
 
 ### Requirement: Nómina de profesores por estado
 
-`GET /api/profesores` SHALL requerir `profesor:consultar` y devolver profesores activos y dados de baja. Cada fila SHALL incluir identificador, nombre, número de documento, número de teléfono, fecha de nacimiento, email de su Usuario asociado, cantidad de alumnos activos asignados y estado (HU 30, RN-26, RN-27 y RN-32).
+`GET /api/profesores` SHALL requerir `profesor:consultar` y devolver profesores activos y dados de baja. Cada fila SHALL incluir identificador, nombre, número de documento, número de teléfono, fecha de nacimiento, email de su Usuario asociado, cantidad total de alumnos aún asignados, incluidos los dados de baja, y estado (HU 21, HU 30, RN-26, RN-27 y RN-32).
 
 #### Scenario: Nómina sin filtros
 
-- **GIVEN** un Profesor activo con dos alumnos activos asignados y un Profesor dado de baja cuyo Usuario también está dado de baja
+- **GIVEN** un Profesor activo con dos alumnos activos y un alumno dado de baja todavía asignados y un Profesor dado de baja cuyo Usuario también está dado de baja
 - **WHEN** un Usuario autorizado solicita la nómina
 - **THEN** recibe ambas filas con su estado, sus datos de identificación y el email de cada Usuario asociado
-- **AND** la cantidad de alumnos activos asignados es dos para el primero y cero para el segundo
+- **AND** la cantidad total de alumnos asignados es tres para el primero y cero para el segundo
 
 #### Scenario: Consulta sin autorización
 

@@ -20,7 +20,12 @@ class ProfesorNominaResponse implements ProfesorNominaResult {
   @ApiProperty({ format: 'email', example: 'profesor@gym.com' })
   email!: string;
 
-  @ApiProperty({ type: 'integer', minimum: 0, example: 2 })
+  @ApiProperty({
+    type: 'integer',
+    minimum: 0,
+    example: 2,
+    description: 'Total de alumnos asignados, incluidos los dados de baja.',
+  })
   cantidadAlumnos!: number;
 
   @ApiProperty({ enum: ['activo', 'baja'], example: 'activo' })

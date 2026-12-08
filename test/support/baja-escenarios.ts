@@ -57,7 +57,12 @@ export async function crearEscenarioBaja(em: EntityManager) {
 
   const rolAdmin = em.create(Rol, {
     nombre: 'Administrador',
-    permisos: [alumnoEliminar, profesorEliminar],
+    permisos: [
+      alumnoEliminar,
+      profesorEliminar,
+      permiso(NOMBRES_PERMISO.PROFESOR_CONSULTAR),
+      permiso(NOMBRES_PERMISO.PROFESOR_REACTIVAR),
+    ],
     createdAt: ALTA,
   });
   const rolProfesor = em.create(Rol, {
