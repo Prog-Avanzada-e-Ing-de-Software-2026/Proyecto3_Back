@@ -99,6 +99,6 @@ import { SesionService } from './presentation/sesion.service.js';
     { provide: PASSWORD_HASHER, useClass: Argon2PasswordHasher },
     { provide: APP_GUARD, useClass: AuthGuard },
   ],
-  exports: [CreateUsuarioUseCase],
+  exports: [CreateUsuarioUseCase, FindUsuarioByIdUseCase],
 })
 export class AuthModule {}

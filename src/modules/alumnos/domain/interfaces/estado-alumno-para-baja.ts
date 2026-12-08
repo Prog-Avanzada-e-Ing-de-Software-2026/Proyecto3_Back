@@ -1,0 +1,11 @@
+import type { Alumno } from '../entities/alumno.entity.js';
+import { getEstadoPerfilParaBaja } from '../../../../common/domain/perfiles/estado-perfil-para-baja.js';
+
+export function getEstadoAlumnoParaBaja(alumno: Alumno) {
+  return {
+    ...getEstadoPerfilParaBaja(alumno),
+    profesorAsignadoId: alumno.profesorAsignadoId,
+  };
+}
+
+export type EstadoAlumnoParaBaja = ReturnType<typeof getEstadoAlumnoParaBaja>;

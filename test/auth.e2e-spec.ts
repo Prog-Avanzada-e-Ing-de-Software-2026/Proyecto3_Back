@@ -251,10 +251,12 @@ describe('Autenticación (e2e)', () => {
   it('[autenticacion-sesion] rechaza un refresh vencido', async () => {
     const vencido = await firmarToken({ sub: 7, tipo: 'refresh' }, { expiresIn: -1 });
 
-    await request(app.getHttpServer())
+    const respuesta = await request(app.getHttpServer())
       .post('/api/auth/refresh')
       .set('Cookie', `refresh=${vencido}`)
       .expect(401);
+
+    expect(galletasDe(respuesta)).toEqual({});
   });
 
   it('[autenticacion-sesion] un refresh firmado con el secreto de access se rechaza', async () => {

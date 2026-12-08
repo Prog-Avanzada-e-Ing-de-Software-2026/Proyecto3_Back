@@ -1,7 +1,18 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import {
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Query,
+} from '@nestjs/common';
 import {
   ApiCookieAuth,
+  ApiConflictResponse,
   ApiForbiddenResponse,
+  ApiNoContentResponse,
+  ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
@@ -14,8 +25,10 @@ import { ApiSolicitudInvalida } from '../../../common/presentation/swagger/solic
 import { NOMBRES_PERMISO } from '../../auth/domain/catalogos.js';
 import type { AlumnoAsignadoResult } from '../application/results/alumno-asignado.result.js';
 import type { PerfilAlumnoResult } from '../application/results/perfil-alumno.result.js';
+import { DeactivateAlumnoUseCase } from '../application/use-cases/deactivate-alumno.use-case.js';
 import { ListAlumnosAsignadosUseCase } from '../application/use-cases/list-alumnos-asignados.use-case.js';
 import { ReadMiPerfilAlumnoUseCase } from '../application/use-cases/read-mi-perfil-alumno.use-case.js';
+import { AlumnoIdParamsDto } from './dto/alumno-id-params.dto.js';
 import { ListAlumnosAsignadosDto } from './dto/list-alumnos-asignados.dto.js';
 import { PageAlumnosAsignadosResponse } from './swagger/alumno-asignado.response.js';
 import { PerfilAlumnoResponse } from './swagger/perfil-alumno.response.js';
@@ -27,7 +40,29 @@ export class AlumnosController {
   constructor(
     private readonly readPerfil: ReadMiPerfilAlumnoUseCase,
     private readonly listAsignados: ListAlumnosAsignadosUseCase,
+    private readonly deactivateAlumno: DeactivateAlumnoUseCase,
   ) {}
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @RequierePermiso(NOMBRES_PERMISO.ALUMNO_ELIMINAR)
+  @ApiOperation({ summary: 'Da de baja a un alumno y a su cuenta vinculada' })
+  @ApiSolicitudInvalida()
+  @ApiNoContentResponse({ description: 'Alumno dado de baja.' })
+  @ApiUnauthorizedResponse({ description: 'La sesión no es válida.' })
+  @ApiForbiddenResponse({
+    description: 'Falta el permiso para dar de baja alumnos.',
+  })
+  @ApiNotFoundResponse({
+    description: 'No existe el alumno o no tiene una cuenta vinculada activa.',
+  })
+  @ApiConflictResponse({ description: 'El alumno ya está dado de baja.' })
+  darDeBaja(
+    @Param() { id }: AlumnoIdParamsDto,
+    @ActorActual() actorId: number,
+  ): Promise<void> {
+    return this.deactivateAlumno.execute(id, actorId);
+  }
 
   @Get('asignados')
   @RequierePermiso(NOMBRES_PERMISO.ALUMNO_CONSULTAR)

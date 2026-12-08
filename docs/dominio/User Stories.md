@@ -383,17 +383,18 @@ Como profesor, quiero consultar mis alumnos para acceder a su información, su p
 - El sistema debe permitir acceder desde el listado al plan y al historial de entrenamientos de cada alumno, incluso si está dado de baja mientras siga asignado al profesor.
 - Si el profesor no tiene alumnos, el sistema debe informarlo.
 
-### HU 23 - Asignar alumnos
+### HU 23 - Asignar el profesor de un alumno
 
-Como administrador, quiero asignar o reasignar alumnos a un profesor, para que cada alumno tenga un responsable de su seguimiento.
+Como administrador, quiero asignar o cambiar el profesor de un alumno, para que tenga un responsable de su seguimiento.
 
 **Estimación:** 1 story points.
 
 #### Criterios de aceptación
 
-- El sistema debe permitir al administrador seleccionar un profesor activo y un alumno activos para asignárselo.
-- El sistema debe permitir asignar alumnos sin profesor y reasignar alumnos que ya tienen uno.
-- El sistema debe mostrar por defecto, antes de que se realice una búsqueda, los alumnos sin profesor asignado.
+- El sistema debe permitir al administrador seleccionar un alumno activo y asignarle un profesor activo.
+- El sistema debe permitir asignar un profesor a un alumno sin profesor y cambiar el profesor asignado a un alumno que ya tiene uno.
+- El sistema debe permitir buscar profesores activos por nombre y mostrar los resultados paginados, con 10 profesores por página de forma predeterminada.
+- Si el alumno ya tiene profesor, muestra el profesor actual y el nuevo antes de confirmar.
 - El sistema debe conservar los planes y entrenamientos del alumno sin cambios.
 - El sistema debe informar que la asignación fue realizada correctamente.
 
@@ -406,22 +407,48 @@ Como administrador, quiero reactivar a un alumno dado de baja, para que retome s
 #### Criterios de aceptación
 
 - El sistema debe permitir seleccionar un alumno dado de baja para reactivarlo.
-- Si su profesor anterior sigue activo, el alumno debe conservarlo; si no, debe quedar sin profesor hasta ser reasignado.
+- Al momento de reactivarlo, si el alumno tiene un profesor asignado y este sigue activo, el sistema debe conservar esa asignación. En cualquier otro caso, el alumno debe quedar sin profesor.  
+- Al confirmar la reactivación, el sistema debe reactivar el perfil del alumno y su cuenta de usuario existente en la misma operación.
 - El sistema debe informar que el alumno fue reactivado correctamente.
 
-### HU 25 - Consultar nómina del gimnasio
+### HU 31 - Reactivar profesor
 
-Como administrador, quiero consultar la nómina de alumnos y profesores con su estado y asignaciones, para ubicar a la persona sobre la que necesito operar (modificarla, darla de baja, reactivarla o reasignarla).
+Como administrador, quiero reactivar a un profesor dado de baja para que pueda volver a operar en el sistema con su cuenta existente.
+
+**Estimación:** 0,5 story points.
+
+#### Criterios de aceptación
+
+- El sistema debe permitir seleccionar un profesor dado de baja para reactivarlo.
+- Al confirmar la reactivación, el sistema debe reactivar el perfil del profesor y su cuenta de usuario existente en la misma operación.
+- El sistema debe informar que el profesor fue reactivado correctamente.
+
+
+### HU 25 - Consultar nómina de alumnos
+Como administrador, quiero consultar el listado de alumnos con su estado y profesor asignado, para ubicar al alumno sobre el que necesito operar (modificarlo, darlo de baja, reactivarlo o reasignarlo).
 
 **Estimación:** 1 story points.
 
 #### Criterios de aceptación
 
-- El sistema debe listar alumnos y profesores con nombre, estado (activo o de baja) y, para los alumnos, el profesor asignado.
-- El sistema debe permitir filtrar por rol y estado, y buscar por nombre.
-- El sistema debe permitir seleccionar desde el listado a la persona para modificarla, darla de baja, reactivarla o asignarla.
+- El sistema debe listar los alumnos mostrando nombre, estado (activo o de baja) y el profesor asignado.
+- El sistema debe permitir filtrar por estado, por si tiene o no profesor asignado, y buscar por nombre.
+- El sistema debe permitir seleccionar desde el listado al alumno para modificarlo, darlo de baja, reactivarlo o asignarle/reasignarle un profesor.
 - Si no hay resultados, el sistema debe informarlo.
-- El sistema debe usar paginación, usando por defecto páginas de 10 elementos y pudiendo modificarlo.
+- El sistema debe usar paginación, mostrando por defecto páginas de 10 elementos y permitiendo modificar esa cantidad.
+
+### HU 30 - Consultar nómina de profesores
+Como administrador, quiero consultar el listado de profesores con su estado, para ubicar al profesor sobre el que necesito operar (modificarlo, darlo de baja o reactivarlo).
+
+**Estimación:** 1 story points.
+
+#### Criterios de aceptación
+
+- El sistema debe listar los profesores mostrando sus datos (nombre, número de documento, número de teléfono, fecha de nacimiento y email), cantidad de alumnos y estado (activo o de baja).
+- El sistema debe permitir filtrar por estado y buscar por nombre.
+- El sistema debe permitir seleccionar desde el listado al profesor para modificarlo, darlo de baja o reactivarlo.
+- Si no hay resultados, el sistema debe informarlo.
+- El sistema debe usar paginación, mostrando por defecto páginas de 10 elementos y permitiendo modificar esa cantidad.
 
 ## Catálogo de ejercicios
 

@@ -1,5 +1,5 @@
 import type { INestApplicationContext } from '@nestjs/common';
-import { MikroORM } from '@mikro-orm/postgresql';
+import { LockMode, MikroORM } from '@mikro-orm/postgresql';
 import type { EntityManager } from '@mikro-orm/postgresql';
 import { normalizarEmail } from '../common/domain/validaciones.js';
 import { PASSWORD_HASHER } from '../modules/auth/auth.repository-tokens.js';
@@ -90,6 +90,12 @@ function isParExistente(
   return true;
 }
 
+function faltaProfesorActivo(documento: string | undefined): Error {
+  return new Error(
+    `Falta un profesor activo para el documento ${documento}; ejecute yarn db:seed profesores.`,
+  );
+}
+
 async function seedPersonas(
   app: INestApplicationContext,
   tipo: 'profesores' | 'alumnos',
@@ -143,9 +149,7 @@ async function seedPersonas(
         normalizarEmail(profesor.usuario.email) !==
           normalizarEmail(esperado.email)
       ) {
-        throw new Error(
-          `Falta un profesor activo para el documento ${documento}; ejecute yarn db:seed profesores.`,
-        );
+        throw faltaProfesorActivo(documento);
       }
       referencias.set(dato.numeroDocumento, profesor);
     }
@@ -168,14 +172,24 @@ async function seedPersonas(
         fechaIngreso: new Date(dato.fechaIngreso),
         usuario,
       };
-      const profesor = referencias.get(dato.numeroDocumento);
-      const perfil =
-        tipo === 'profesores'
-          ? Profesor.crear(comunes)
-          : Alumno.crear({
-              ...comunes,
-              profesorAsignado: tx.getReference(Profesor, profesor!.id),
-            });
+      let perfil: Profesor | Alumno;
+      if (tipo === 'profesores') {
+        perfil = Profesor.crear(comunes);
+      } else {
+        const referencia = referencias.get(dato.numeroDocumento);
+        // La baja de Profesor toma el mismo bloqueo antes de leer sus alumnos.
+        const profesor =
+          referencia &&
+          (await tx.findOne(Profesor, referencia.id, {
+            filters: false,
+            refresh: true,
+            lockMode: LockMode.PESSIMISTIC_WRITE,
+          }));
+        if (!profesor?.estaActivo()) {
+          throw faltaProfesorActivo(asignaciones.get(dato.numeroDocumento));
+        }
+        perfil = Alumno.crear({ ...comunes, profesorAsignado: profesor });
+      }
       const instante = new Date();
       setAuditoriaAlta(usuario, actor.id, instante);
       setAuditoriaAlta(perfil, actor.id, instante);
