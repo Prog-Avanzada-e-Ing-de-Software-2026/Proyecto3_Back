@@ -20,7 +20,7 @@ import { RequierePermiso } from '../../../common/presentation/auth/requiere-perm
 import { ApiSolicitudInvalida } from '../../../common/presentation/swagger/solicitud-invalida.decorator.js';
 import { NOMBRES_PERMISO } from '../../auth/domain/catalogos.js';
 import { DeactivateProfesorUseCase } from '../application/use-cases/deactivate-profesor.use-case.js';
-import { ProfesorParamsDto } from './dto/profesor-params.dto.js';
+import { ProfesorIdParamsDto } from './dto/profesor-id-params.dto.js';
 
 @ApiTags('profesores')
 @ApiCookieAuth('access')
@@ -47,7 +47,7 @@ export class ProfesoresController {
   })
   @ApiConflictResponse({ description: 'El profesor ya está dado de baja.' })
   darDeBaja(
-    @Param() { id }: ProfesorParamsDto,
+    @Param() { id }: ProfesorIdParamsDto,
     @ActorActual() actorId: number,
   ): Promise<void> {
     return this.deactivateProfesor.execute(id, actorId);

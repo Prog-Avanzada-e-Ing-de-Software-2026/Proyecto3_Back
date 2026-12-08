@@ -2,7 +2,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsInt, Max, Min } from 'class-validator';
 
-export class ProfesorParamsDto {
+export class ProfesorIdParamsDto {
   @ApiProperty({ minimum: 1, maximum: 2_147_483_647 })
   @Type(() => Number)
   @IsInt({ message: 'El profesor debe ser un identificador entero.' })
