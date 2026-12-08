@@ -1,12 +1,29 @@
+import type { Usuario } from '../../../auth/domain/entities/usuario.entity.js';
+import type { EstadoCuentaParaBaja } from '../../../../common/domain/perfiles/estado-perfil-para-baja.js';
+import type { EstadoAlumnoParaBaja } from './estado-alumno-para-baja.js';
 import type { Page } from '../../../../common/application/pagination/page.interface.js';
 import type { Alumno } from '../entities/alumno.entity.js';
 import type { BuscarAlumnosAsignadosQuery } from './alumnos-asignados.query.interface.js';
 
 export interface IAlumnoRepository {
+  findByIdParaBaja(id: number): Promise<Alumno | null>;
+
+  findAllAsignadosIncluyendoBaja(profesorId: number): Promise<Alumno[]>;
+
+  // False si cambió el estado leído y no se guardó nada.
+  deactivateWithUsuario(
+    alumno: Alumno,
+    usuario: Usuario,
+    esperado: { alumno: EstadoAlumnoParaBaja; usuario: EstadoCuentaParaBaja },
+  ): Promise<boolean>;
+
   findById(alumnoId: number): Promise<Alumno | null>;
   listarAsignados(query: BuscarAlumnosAsignadosQuery): Promise<Page<Alumno>>;
   /** Incluye los alumnos dados de baja; el nombre lo declara explícito. */
-  findByIdIncluyendoBaja(alumnoId: number): Promise<Alumno | null>;
+  findByIdIncluyendoBaja(
+    alumnoId: number,
+    refrescar?: boolean,
+  ): Promise<Alumno | null>;
   /** Carga el profesor asignado, si existe. Las colecciones de planes y entrenamientos quedan sin cargar. */
   findActivoByUsuarioId(usuarioId: number): Promise<Alumno | null>;
 }

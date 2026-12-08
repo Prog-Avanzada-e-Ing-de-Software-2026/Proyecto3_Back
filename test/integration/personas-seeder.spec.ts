@@ -1,3 +1,8 @@
+import { DeactivateProfesorUseCase } from '../../src/modules/profesores/application/use-cases/deactivate-profesor.use-case.js';
+import { Profesor } from '../../src/modules/profesores/domain/entities/profesor.entity.js';
+import { ProfesoresModule } from '../../src/modules/profesores/profesores.module.js';
+import { Usuario } from '../../src/modules/auth/domain/entities/usuario.entity.js';
+import { deferred } from '../support/deferred.js';
 import { MikroOrmModule } from '@mikro-orm/nestjs';
 import { MikroORM, RequestContext } from '@mikro-orm/postgresql';
 import { Test } from '@nestjs/testing';
@@ -60,6 +65,7 @@ beforeAll(async () => {
         configuracionOrm(container, { allowGlobalContext: false }),
       ),
       AuthModule,
+      ProfesoresModule,
     ],
   }).compile();
   orm = app.get(MikroORM);
@@ -297,6 +303,52 @@ describe('seeds de profesores y alumnos', () => {
       expect(await snapshot()).toEqual(antes);
     },
   );
+
+  it('[RN-26] no crea un alumno ni su cuenta si el profesor se da de baja antes de guardar el par', async () => {
+    await seed('profesores');
+    const datos = ALUMNOS[0]!;
+    const lector = orm.em.fork();
+    const profesor = await lector.findOneOrFail(Profesor, {
+      numeroDocumento: datos.profesorDocumento,
+    });
+    const actor = await lector.findOneOrFail(Usuario, { email: adminEmail });
+    const antesDeGuardar = deferred();
+    const continuar = deferred();
+    const hash = hasher.hash.bind(hasher);
+    const hashing = vi
+      .spyOn(hasher, 'hash')
+      .mockImplementationOnce(async (credencial) => {
+        antesDeGuardar.resolve();
+        await continuar.promise;
+        return hash(credencial);
+      });
+    const carga = seed('alumnos').then(
+      () => null,
+      (error: unknown) => error,
+    );
+
+    try {
+      await Promise.race([
+        antesDeGuardar.promise,
+        carga.then(() => {
+          throw new Error('La carga no llegó a preparar el primer alumno.');
+        }),
+      ]);
+      await RequestContext.create(orm.em, () =>
+        app.get(DeactivateProfesorUseCase).execute(profesor.id, actor.id),
+      );
+      const antes = await snapshot();
+      continuar.resolve();
+      expect(await carga).toMatchObject({
+        message: expect.stringMatching(/profesor activo/i),
+      });
+      expect(await snapshot()).toEqual(antes);
+    } finally {
+      continuar.resolve();
+      await carga;
+      hashing.mockRestore();
+    }
+  });
 
   it.each([
     'email',

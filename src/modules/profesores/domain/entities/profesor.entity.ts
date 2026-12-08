@@ -60,6 +60,8 @@ export class Profesor {
     fieldName: 'usuario_id',
     owner: true,
     deleteRule: 'restrict',
+    // La baja de la cuenta no debe ocultar el perfil ni la autoría de sus planes.
+    filters: { bajaLogica: false },
   })
   usuario!: Usuario;
 
@@ -125,7 +127,7 @@ export class Profesor {
     return this.activo;
   }
 
-  darDeBaja(): void {
+  asegurarPuedeDarseDeBaja(): void {
     if (!this.estaActivo()) {
       throw new ErrorSemantico(
         'conflicto',
@@ -133,7 +135,10 @@ export class Profesor {
         'El profesor ya está dado de baja.',
       );
     }
+  }
 
+  darDeBaja(): void {
+    this.asegurarPuedeDarseDeBaja();
     this.activo = false;
   }
 

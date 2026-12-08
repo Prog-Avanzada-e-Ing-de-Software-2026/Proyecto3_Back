@@ -7,6 +7,8 @@ import type { IRolRepository } from '../../domain/interfaces/rol.repository.inte
 import type { ReplaceRolPermisosDto } from '../../presentation/dto/replace-rol-permisos.dto.js';
 import { resolverPermisos } from '../services/resolver-permisos.js';
 import { FindPermisoByNombreUseCase } from './find-permiso-by-nombre.use-case.js';
+import { toRolResumen } from '../mappers/rol.mapper.js';
+import type { RolResumen } from '../results/rol-resumen.result.js';
 
 /**
  * Reemplaza el conjunto de permisos de un rol.
@@ -25,7 +27,7 @@ export class ReplaceRolPermisosUseCase {
     id: number,
     dto: ReplaceRolPermisosDto,
     actorId?: number | null,
-  ): Promise<Rol> {
+  ): Promise<RolResumen> {
     const rol = await this.roles.findById(id);
 
     if (rol === null) {
@@ -45,7 +47,7 @@ export class ReplaceRolPermisosUseCase {
 
     await this.roles.save(rol);
 
-    return rol;
+    return toRolResumen(rol);
   }
 
   private aplicarConjunto(rol: Rol, solicitados: Permiso[]): void {

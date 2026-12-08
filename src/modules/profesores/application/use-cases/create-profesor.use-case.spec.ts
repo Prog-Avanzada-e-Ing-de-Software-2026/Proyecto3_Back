@@ -37,6 +37,9 @@ function armar(existeProfesor = false) {
   const caso = new CreateProfesorUseCase(
     {
       findActivoById: async () => null,
+      findByIdParaBaja: async () => null,
+      deactivateWithUsuarioAndDeasignacion: async () => false,
+      findByIdIncluyendoBaja: async () => null,
       findActivoByUsuarioId: async () => null,
       existsByNumeroDocumentoIncluyendoBaja: async () => existeProfesor,
       createWithUsuario,

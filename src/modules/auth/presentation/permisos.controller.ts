@@ -13,7 +13,6 @@ import { ApiSolicitudInvalida } from '../../../common/presentation/swagger/solic
 import { RequierePermiso } from '../../../common/presentation/auth/requiere-permiso.decorator.js';
 import { CreatePermisoUseCase } from '../application/use-cases/create-permiso.use-case.js';
 import { FindPermisoByIdUseCase } from '../application/use-cases/find-permiso-by-id.use-case.js';
-import { toPermisoResumen } from '../application/mappers/permiso.mapper.js';
 import type { PermisoResumen } from '../application/results/permiso-resumen.result.js';
 import { ListPermisosUseCase } from '../application/use-cases/list-permisos.use-case.js';
 import { UpdatePermisoUseCase } from '../application/use-cases/update-permiso.use-case.js';
@@ -38,8 +37,12 @@ export class PermisosController {
   @Get()
   @RequierePermiso(NOMBRES_PERMISO.PERMISO_CONSULTAR)
   @ApiOperation({ summary: 'Lista los permisos vigentes del catálogo' })
-  @ApiOkResponse({ type: PermisoResumenDto, isArray: true, description: 'Permisos vigentes.' })
-  async listarPermisos(): Promise<PermisoResumen[]> {
+  @ApiOkResponse({
+    type: PermisoResumenDto,
+    isArray: true,
+    description: 'Permisos vigentes.',
+  })
+  listarPermisos(): Promise<PermisoResumen[]> {
     return this.listar.execute();
   }
 
@@ -47,7 +50,9 @@ export class PermisosController {
   @RequierePermiso(NOMBRES_PERMISO.PERMISO_CONSULTAR)
   @ApiOperation({ summary: 'Devuelve un permiso vigente' })
   @ApiOkResponse({ type: PermisoResumenDto, description: 'Permiso vigente.' })
-  async buscarPermiso(@Param('id', ParseIntPipe) id: number): Promise<PermisoResumen> {
+  buscarPermiso(
+    @Param('id', ParseIntPipe) id: number,
+  ): Promise<PermisoResumen> {
     return this.buscar.execute(id);
   }
 
@@ -56,13 +61,11 @@ export class PermisosController {
   @ApiOperation({ summary: 'Da de alta un permiso del catálogo' })
   @ApiCreatedResponse({ type: PermisoResumenDto, description: 'Permiso creado.' })
   @ApiSolicitudInvalida()
-  async crearPermiso(
+  crearPermiso(
     @Body() dto: CreatePermisoDto,
     @ActorActual() actorId: number,
   ): Promise<PermisoResumen> {
-    const permiso = await this.crear.execute(dto, actorId);
-
-    return toPermisoResumen(permiso);
+    return this.crear.execute(dto, actorId);
   }
 
   @Patch(':id')
@@ -70,13 +73,11 @@ export class PermisosController {
   @ApiOperation({ summary: 'Edita nombre y descripción de un permiso' })
   @ApiOkResponse({ type: PermisoResumenDto, description: 'Permiso actualizado.' })
   @ApiSolicitudInvalida()
-  async editarPermiso(
+  editarPermiso(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdatePermisoDto,
     @ActorActual() actorId: number,
   ): Promise<PermisoResumen> {
-    const permiso = await this.actualizar.execute(id, dto, actorId);
-
-    return toPermisoResumen(permiso);
+    return this.actualizar.execute(id, dto, actorId);
   }
 }
