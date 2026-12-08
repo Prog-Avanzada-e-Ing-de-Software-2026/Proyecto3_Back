@@ -5,9 +5,12 @@ import { exigirDocumentoProfesorDisponible } from './exigir-documento-profesor-d
 
 function armarRepositorio(documentoOcupado: boolean) {
   return {
+    findActivoById: async () => null,
     findActivoByUsuarioId: async () => null,
     existsByNumeroDocumentoIncluyendoBaja: vi.fn(async () => documentoOcupado),
     createWithUsuario: async () => undefined,
+    updateWithUsuario: async () => false,
+    listProfesores: async () => ({ items: [], total: 0 }),
   } satisfies IProfesorRepository;
 }
 

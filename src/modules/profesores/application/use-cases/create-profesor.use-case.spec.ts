@@ -36,9 +36,12 @@ function armar(existeProfesor = false) {
   });
   const caso = new CreateProfesorUseCase(
     {
+      findActivoById: async () => null,
       findActivoByUsuarioId: async () => null,
       existsByNumeroDocumentoIncluyendoBaja: async () => existeProfesor,
       createWithUsuario,
+      updateWithUsuario: async () => false,
+      listProfesores: async () => ({ items: [], total: 0 }),
     },
     createUsuario,
   );

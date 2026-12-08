@@ -1,5 +1,11 @@
 import { Collection } from '@mikro-orm/core';
-import { Entity, OneToMany, OneToOne, PrimaryKey, Property } from '@mikro-orm/decorators/legacy';
+import {
+  Entity,
+  OneToMany,
+  OneToOne,
+  PrimaryKey,
+  Property,
+} from '@mikro-orm/decorators/legacy';
 import { ErrorSemantico } from '../../../../common/domain/errors/error-semantico.js';
 import {
   exigirFechaCalendario,
@@ -11,7 +17,10 @@ import { Alumno } from '../../../alumnos/domain/entities/alumno.entity.js';
 // oxlint-disable-next-line import/no-cycle -- el plan declara el lado propietario de la relación.
 import { Plan } from '../../../planes/domain/entities/plan.entity.js';
 import { Usuario } from '../../../auth/domain/entities/usuario.entity.js';
-import type { CrearProfesor } from './profesor.input.js';
+import type {
+  CrearProfesorInput,
+  DatosProfesorInput,
+} from './profesor.input.js';
 
 /**
  * Perfil de profesor. Su identidad de acceso vive en `Usuario`; el estado
@@ -72,7 +81,7 @@ export class Profesor {
   @Property({ columnType: 'integer', nullable: true })
   deletedById: number | null = null;
 
-  static crear(datos: CrearProfesor): Profesor {
+  static crear(datos: CrearProfesorInput): Profesor {
     if (datos.usuario === undefined || datos.usuario === null) {
       throw new ErrorSemantico(
         'entrada_invalida',
@@ -82,15 +91,34 @@ export class Profesor {
     }
 
     const profesor = new Profesor();
-    profesor.nombre = normalizarTextoObligatorio(datos.nombre, 'NOMBRE');
-    profesor.fechaNacimiento = exigirFechaCalendario(datos.fechaNacimiento, 'FECHA_NACIMIENTO');
-    profesor.numeroDocumento = normalizarTextoObligatorio(datos.numeroDocumento, 'NUMERO_DOCUMENTO');
-    profesor.numeroTelefono = normalizarTextoObligatorio(datos.numeroTelefono, 'NUMERO_TELEFONO');
-    profesor.fechaIngreso = exigirMomento(datos.fechaIngreso);
+    profesor.modificarDatos(datos); //se reutiliza la misma validación de datos que para modificar, para no duplicar la lógica
     profesor.activo = true;
     profesor.usuario = datos.usuario;
 
     return profesor;
+  }
+
+  modificarDatos(datos: DatosProfesorInput): void {
+    const nombre = normalizarTextoObligatorio(datos.nombre, 'NOMBRE');
+    const fechaNacimiento = exigirFechaCalendario(
+      datos.fechaNacimiento,
+      'FECHA_NACIMIENTO',
+    );
+    const numeroDocumento = normalizarTextoObligatorio(
+      datos.numeroDocumento,
+      'NUMERO_DOCUMENTO',
+    );
+    const numeroTelefono = normalizarTextoObligatorio(
+      datos.numeroTelefono,
+      'NUMERO_TELEFONO',
+    );
+    const fechaIngreso = exigirMomento(datos.fechaIngreso);
+
+    this.nombre = nombre;
+    this.fechaNacimiento = fechaNacimiento;
+    this.numeroDocumento = numeroDocumento;
+    this.numeroTelefono = numeroTelefono;
+    this.fechaIngreso = fechaIngreso;
   }
 
   estaActivo(): boolean {
@@ -111,7 +139,11 @@ export class Profesor {
 
   reactivar(): void {
     if (this.estaActivo()) {
-      throw new ErrorSemantico('conflicto', 'PROFESOR_ACTIVO', 'El profesor no está dado de baja.');
+      throw new ErrorSemantico(
+        'conflicto',
+        'PROFESOR_ACTIVO',
+        'El profesor no está dado de baja.',
+      );
     }
 
     this.activo = true;

@@ -337,10 +337,10 @@ Como administrador, quiero modificar los datos de un profesor, para mantener su 
 
 #### Criterios de aceptación
 
-- El sistema debe permitir buscar por nombre y seleccionar un profesor existente para modificarlo.
 - El sistema debe permitir modificar nombre, email, fecha nacimiento, número de documento, número de teléfono y fecha de ingreso.
 - El sistema debe validar que nombre, fecha nacimiento, número de documento, número de teléfono y email sean obligatorios.
 - El sistema debe validar que el email no pertenezca a otro usuario ni que exista otro profesor con igual número de documento.
+- Si se cambia el email del profesor, se debe actualizar también el email de su usuario asociado.
 - El sistema debe informar que el profesor fue modificado correctamente.
 
 ### HU 20 - Dar de de baja alumno
@@ -422,6 +422,27 @@ Como administrador, quiero consultar la nómina de alumnos y profesores con su e
 - El sistema debe permitir seleccionar desde el listado a la persona para modificarla, darla de baja, reactivarla o asignarla.
 - Si no hay resultados, el sistema debe informarlo.
 - El sistema debe usar paginación, usando por defecto páginas de 10 elementos y pudiendo modificarlo.
+
+### HU 30 - Consultar nómina de profesores
+
+Como administrador, quiero consultar el listado de profesores con su estado, para ubicar al profesor sobre el que necesito operar (modificarlo, darlo de baja o reactivarlo).
+
+#### Criterios de aceptación
+
+- El sistema debe listar los profesores mostrando nombre, número de documento, número de teléfono, fecha de nacimiento, email, cantidad de alumnos y estado (activo o de baja).
+- El sistema debe permitir filtrar por estado y buscar por nombre.
+- Si no hay resultados, el sistema debe informarlo.
+- El sistema debe usar paginación, mostrando por defecto páginas de 10 elementos y permitiendo modificar esa cantidad.
+
+### HU 31 - Reactivar profesor
+
+Como administrador, quiero reactivar a un profesor dado de baja para que pueda volver a operar en el sistema con su cuenta existente.
+
+#### Criterios de aceptación
+
+- El frontend debe permitir seleccionar un profesor dado de baja para reactivarlo.
+- Al confirmar la reactivación, el sistema debe reactivar el perfil del profesor y su cuenta de usuario existente en la misma operación.
+- El sistema debe informar que el profesor fue reactivado correctamente.
 
 ## Catálogo de ejercicios
 

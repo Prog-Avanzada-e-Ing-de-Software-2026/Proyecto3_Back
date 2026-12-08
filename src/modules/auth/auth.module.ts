@@ -18,6 +18,7 @@ import { FindUsuarioByIdUseCase } from './application/use-cases/find-usuario-by-
 import { ListPermisosUseCase } from './application/use-cases/list-permisos.use-case.js';
 import { ListRolesUseCase } from './application/use-cases/list-roles.use-case.js';
 import { LoginUseCase } from './application/use-cases/login.use-case.js';
+import { PrepareUsuarioEmailUseCase } from './application/use-cases/prepare-usuario-email.use-case.js';
 import { ReadSesionUseCase } from './application/use-cases/read-sesion.use-case.js';
 import { ReplaceRolPermisosUseCase } from './application/use-cases/replace-rol-permisos.use-case.js';
 import { RequestPasswordResetUseCase } from './application/use-cases/request-password-reset.use-case.js';
@@ -78,6 +79,7 @@ import { SesionService } from './presentation/sesion.service.js';
     ListPermisosUseCase,
     ListRolesUseCase,
     LoginUseCase,
+    PrepareUsuarioEmailUseCase,
     ReadSesionUseCase,
     ReplaceRolPermisosUseCase,
     RequestPasswordResetUseCase,
@@ -99,6 +101,6 @@ import { SesionService } from './presentation/sesion.service.js';
     { provide: PASSWORD_HASHER, useClass: Argon2PasswordHasher },
     { provide: APP_GUARD, useClass: AuthGuard },
   ],
-  exports: [CreateUsuarioUseCase],
+  exports: [CreateUsuarioUseCase, PrepareUsuarioEmailUseCase],
 })
 export class AuthModule {}
