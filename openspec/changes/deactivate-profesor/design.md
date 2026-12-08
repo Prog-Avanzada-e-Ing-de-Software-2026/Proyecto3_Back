@@ -23,7 +23,7 @@ Si la lectura activa de la cuenta devuelve `null`, el caso de uso relee el perfi
 
 `DeactivateProfesorUseCase` lee el Profesor, el Usuario desde el caso de uso de Auth y todos los alumnos asignados, incluidos inactivos y sin paginar. `DeactivateProfesorDomainService` aplica `Profesor.darDeBaja()` y `Alumno.desasignarProfesor()` solo a los alumnos del profesor objetivo. Aplicación completa la auditoría de baja de perfil y cuenta y solo la de edición de los alumnos desasignados, con el mismo actor e instante.
 
-`AlumnosLecturaModule` contiene una sola vinculación del repositorio de Alumno y exporta el caso de uso que lee las asignaciones. No importa `ProfesoresModule`. Así `ProfesoresModule` depende de la lectura exportada, no del repositorio ni de `AlumnosModule`, y se conservan los proveedores que este último ya exportaba. No se usa `forwardRef()` ni la colección inversa de Profesor.
+`AlumnosModule` registra una sola vinculación del repositorio de Alumno y exporta `FindAlumnosAsignadosIncluyendoBajaUseCase`, no el repositorio. `ProfesoresModule` usa esa lectura para la baja, mientras que `AlumnosModule` usa la lectura de profesor activo para listar sus alumnos asignados. Como excepción acotada a este par, ambos módulos difieren la resolución del otro con `forwardRef()`. No hay un ciclo de inyección entre casos de uso ni se usa la colección inversa de Profesor.
 
 ### 3. Escritura atómica sobre el estado validado
 

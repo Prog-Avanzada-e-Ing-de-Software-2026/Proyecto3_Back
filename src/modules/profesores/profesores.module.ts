@@ -1,6 +1,7 @@
 import { MikroOrmModule } from '@mikro-orm/nestjs';
-import { AlumnosLecturaModule } from '../alumnos/alumnos-lectura.module.js';
-import { Module } from '@nestjs/common';
+import { forwardRef, Module } from '@nestjs/common';
+// oxlint-disable-next-line import/no-cycle -- Nest resolves this module pair through forwardRef on both sides.
+import { AlumnosModule } from '../alumnos/alumnos.module.js';
 import { AuthModule } from '../auth/auth.module.js';
 import { DeactivateProfesorUseCase } from './application/use-cases/deactivate-profesor.use-case.js';
 import { FindProfesorActivoByUsuarioIdUseCase } from './application/use-cases/find-profesor-activo-by-usuario-id.use-case.js';
@@ -13,7 +14,7 @@ import { PROFESOR_REPOSITORY } from './profesores.repository-tokens.js';
   imports: [
     MikroOrmModule.forFeature([Profesor]),
     AuthModule,
-    AlumnosLecturaModule,
+    forwardRef(() => AlumnosModule),
   ],
   controllers: [ProfesoresController],
   providers: [
