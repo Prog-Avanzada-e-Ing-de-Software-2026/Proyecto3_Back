@@ -1,12 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsEmail, IsNotEmpty, IsString } from 'class-validator';
 
-/**
- * Entrada del alta de un usuario con su rol.
- *
- * La credencial mínima y la unicidad del email son reglas del dominio y no se
- * duplican acá: el DTO valida formato y presencia.
- */
 export class CreateUsuarioDto {
   @ApiProperty({ example: 'profesor@gym.com', description: 'Email del usuario' })
   @IsNotEmpty({ message: 'El email es obligatorio.' })

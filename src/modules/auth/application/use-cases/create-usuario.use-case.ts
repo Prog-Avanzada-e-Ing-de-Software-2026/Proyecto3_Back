@@ -5,20 +5,12 @@ import {
   PASSWORD_HASHER,
   USUARIO_REPOSITORY,
 } from '../../auth.repository-tokens.js';
-import { exigirCredencial } from '../../domain/credencial.js';
 import { Usuario } from '../../domain/entities/usuario.entity.js';
 import type { IPasswordHasher } from '../../domain/interfaces/password-hasher.interface.js';
 import type { IUsuarioRepository } from '../../domain/interfaces/usuario.repository.interface.js';
 import type { CreateUsuarioDto } from '../../presentation/dto/create-usuario.dto.js';
 import { FindRolByNombreUseCase } from './find-rol-by-nombre.use-case.js';
 
-/**
- * Alta de un `Usuario` con su rol.
- *
- * Es el camino que van a reusar las altas de alumno y profesor para crear la
- * identidad de la persona. El email no se libera con la baja, así que la
- * unicidad también mira los usuarios dados de baja.
- */
 @Injectable()
 export class CreateUsuarioUseCase {
   constructor(
@@ -27,10 +19,20 @@ export class CreateUsuarioUseCase {
     @Inject(PASSWORD_HASHER) private readonly hasher: IPasswordHasher,
   ) {}
 
-  async execute(dto: CreateUsuarioDto, actorId?: number | null): Promise<Usuario> {
+  async execute(
+    dto: CreateUsuarioDto,
+    actorId?: number | null,
+  ): Promise<Usuario> {
     const email = normalizarEmail(dto.email);
-    exigirCredencial(dto.password);
+    if (dto.password.trim().length === 0) {
+      throw new ErrorSemantico(
+        'entrada_invalida',
+        'CREDENCIAL_VACIA',
+        'La contraseña es obligatoria.',
+      );
+    }
 
+    // La unicidad del email se comprueba acá para todas las altas. La baja lógica no libera el email.
     if ((await this.usuarios.findByEmailIncluyendoBaja(email)) !== null) {
       throw new ErrorSemantico(
         'conflicto',
@@ -56,9 +58,6 @@ export class CreateUsuarioUseCase {
     });
     usuario.createdAt = new Date();
     usuario.createdById = actorId ?? null;
-
-    await this.usuarios.save(usuario);
-
     return usuario;
   }
 }
