@@ -9,15 +9,24 @@ import {
   ValidateIf,
 } from 'class-validator';
 
+const FORMATO_DNI = /^\s*[0-9]{7,8}\s*$/;
+
 export class CreateProfesorDto {
   @ApiProperty({ example: 'Ana Pérez' })
   @IsString({ message: 'El nombre debe ser un texto.' })
   @Matches(/\S/, { message: 'El nombre es obligatorio.' })
   nombre!: string;
 
-  @ApiProperty({ example: '00123456' })
+  @ApiProperty({
+    example: '00123456',
+    pattern: FORMATO_DNI.source,
+    description: 'DNI argentino de 7 u 8 dígitos sin separadores.',
+  })
   @IsString({ message: 'El número de documento debe ser un texto.' })
-  @Matches(/\S/, { message: 'El número de documento es obligatorio.' })
+  @Matches(FORMATO_DNI, {
+    message:
+      'El DNI debe tener 7 u 8 dígitos sin puntos, guiones ni espacios entre ellos.',
+  })
   numeroDocumento!: string;
 
   @ApiProperty({ example: '+54 9 11 1234 5678' })

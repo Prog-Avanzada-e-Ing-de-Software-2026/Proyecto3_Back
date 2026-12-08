@@ -7,7 +7,7 @@ El administrador necesita dar de alta profesores para que puedan acceder al sist
 ## What Changes
 
 - Incorporar `POST /profesores` con el permiso existente `profesor:crear` y confirmación de alta mediante HTTP 201.
-- Recibir nombre, número de documento, número de teléfono, fecha de nacimiento y email. Aceptar `fechaIngreso` como instante opcional, con el momento del alta como valor por defecto. El perfil nace activo.
+- Recibir nombre, número de DNI de siete u ocho dígitos sin separadores, número de teléfono, fecha de nacimiento y email. Aceptar `fechaIngreso` como instante opcional, con el momento del alta como valor por defecto. El perfil nace activo.
 - Rechazar documentos ya usados por otro Profesor y emails ya usados por cualquier Usuario, incluidas las bajas. El documento se compara dentro de Profesor (HU 17, RN-25).
 - Crear el Usuario con rol Profesor y su documento como credencial inicial. Confirmar o revertir Usuario y Profesor juntos (HU 17).
 

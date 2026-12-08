@@ -4,28 +4,30 @@ import { MikroOrmModule } from '@mikro-orm/nestjs';
 import { Test } from '@nestjs/testing';
 import cookieParser from 'cookie-parser';
 import request from 'supertest';
-import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
-import { GlobalExceptionFilter } from '../src/common/presentation/global-exception.filter.js';
-import { crearValidationPipe } from '../src/common/presentation/validation/validation-pipe.js';
-import { Alumno } from '../src/modules/alumnos/domain/entities/alumno.entity.js';
+import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import { GlobalExceptionFilter } from '../../src/common/presentation/global-exception.filter.js';
+import { crearValidationPipe } from '../../src/common/presentation/validation/validation-pipe.js';
+import { Alumno } from '../../src/modules/alumnos/domain/entities/alumno.entity.js';
 import {
   NOMBRES_PERMISO,
   NOMBRES_ROL,
-} from '../src/modules/auth/domain/catalogos.js';
-import { Permiso } from '../src/modules/auth/domain/entities/permiso.entity.js';
-import { Rol } from '../src/modules/auth/domain/entities/rol.entity.js';
-import { Usuario } from '../src/modules/auth/domain/entities/usuario.entity.js';
-import { Argon2PasswordHasher } from '../src/modules/auth/infrastructure/services/argon2-password-hasher.js';
-import { Profesor } from '../src/modules/profesores/domain/entities/profesor.entity.js';
-import { MikroOrmProfesorRepository } from '../src/modules/profesores/infrastructure/repositories/mikro-orm-profesor.repository.js';
-import { ProfesoresModule } from '../src/modules/profesores/profesores.module.js';
+} from '../../src/modules/auth/domain/catalogos.js';
+import { Permiso } from '../../src/modules/auth/domain/entities/permiso.entity.js';
+import { Rol } from '../../src/modules/auth/domain/entities/rol.entity.js';
+import { Usuario } from '../../src/modules/auth/domain/entities/usuario.entity.js';
+import { Argon2PasswordHasher } from '../../src/modules/auth/infrastructure/services/argon2-password-hasher.js';
+import { Profesor } from '../../src/modules/profesores/domain/entities/profesor.entity.js';
+import { MikroOrmProfesorRepository } from '../../src/modules/profesores/infrastructure/repositories/mikro-orm-profesor.repository.js';
+import { ProfesoresModule } from '../../src/modules/profesores/profesores.module.js';
+import { PROFESOR_REPOSITORY } from '../../src/modules/profesores/profesores.repository-tokens.js';
+import { deferred } from '../support/deferred.js';
 import {
   cerrarPostgres,
   configuracionOrm,
   iniciarPostgres,
   vaciarTablas,
   type EntornoPostgres,
-} from './support/postgres.js';
+} from '../support/postgres.js';
 
 const ALTA = '/api/profesores';
 const LOGIN = '/api/auth/login';
@@ -183,13 +185,18 @@ it('[PROF-ALTA-01] confirma el alta con la fecha actual y permite iniciar sesió
 
 it('[PROF-ALTA-01] conserva la fecha y hora indicadas en el alta', async () => {
   const cliente = await autenticar();
+  const numeroDocumento = '00123456';
   await cliente
     .post(ALTA)
-    .send({ ...datos, fechaIngreso: '2026-12-04T15:30:00-03:00' })
+    .send({
+      ...datos,
+      numeroDocumento,
+      fechaIngreso: '2026-12-04T15:30:00-03:00',
+    })
     .expect(201);
 
   const profesor = await entorno.orm.em.fork().findOneOrFail(Profesor, {
-    numeroDocumento: datos.numeroDocumento,
+    numeroDocumento,
   });
   expect(profesor.fechaIngreso.toISOString()).toBe('2026-12-04T18:30:00.000Z');
   expect(profesor.activo).toBe(true);
@@ -368,8 +375,13 @@ it.each([
   { campo: 'fechaNacimiento', entrada: { fechaNacimiento: '2026-02-29' } },
   { campo: 'fechaIngreso', entrada: { fechaIngreso: null } },
   { campo: 'activo', entrada: { activo: false } },
+  { campo: 'numeroDocumento', entrada: { numeroDocumento: '123456' } },
+  { campo: 'numeroDocumento', entrada: { numeroDocumento: '123456789' } },
+  { campo: 'numeroDocumento', entrada: { numeroDocumento: '12A45678' } },
+  { campo: 'numeroDocumento', entrada: { numeroDocumento: '12.345.678' } },
+  { campo: 'numeroDocumento', entrada: { numeroDocumento: 12345678 } },
 ])(
-  '[PROF-ALTA-07] rechaza un valor inválido en $campo',
+  '[PROF-ALTA-07] rechaza un valor inválido en $campo ($entrada)',
   async ({ campo, entrada }) => {
     const cliente = await autenticar();
     const respuesta = await cliente
@@ -403,3 +415,65 @@ it('[PROF-ALTA-08] revierte el usuario si PostgreSQL rechaza la escritura del pe
     );
   }
 });
+
+it.each([
+  {
+    caso: '[PROF-ALTA-03]',
+    dato: 'email',
+    alternativos: { numeroDocumento: '00000042' },
+    codigo: 'USUARIO_DUPLICADO',
+  },
+  {
+    caso: '[PROF-ALTA-04][RN-25]',
+    dato: 'documento',
+    alternativos: { email: 'otra@gym.test' },
+    codigo: 'PROFESOR_DOCUMENTO_DUPLICADO',
+  },
+])(
+  '$caso rechaza el alta que pierde el conflicto de $dato al guardar',
+  async ({ alternativos, codigo }) => {
+    const cliente = await autenticar();
+    const repositorio =
+      app.get<MikroOrmProfesorRepository>(PROFESOR_REPOSITORY);
+    const guardar = repositorio.createWithUsuario.bind(repositorio);
+    const ambasPreparadas = deferred();
+    let preparadas = 0;
+    // Las dos peticiones pasan la validación previa antes de escribir.
+    const barrera = vi
+      .spyOn(repositorio, 'createWithUsuario')
+      .mockImplementation(async (profesor) => {
+        if (++preparadas === 2) ambasPreparadas.resolve();
+        await ambasPreparadas.promise;
+        await guardar(profesor);
+      });
+
+    try {
+      const respuestas = await Promise.all([
+        cliente.post(ALTA).send(datos).timeout(8000),
+        cliente
+          .post(ALTA)
+          .send({ ...datos, ...alternativos })
+          .timeout(8000),
+      ]);
+      expect(respuestas.map(({ status }) => status)).toEqual(
+        expect.arrayContaining([201, 409]),
+      );
+      expect(respuestas.find(({ status }) => status === 409)?.body.code).toBe(
+        codigo,
+      );
+    } finally {
+      barrera.mockRestore();
+      ambasPreparadas.resolve();
+    }
+
+    const em = entorno.orm.em.fork();
+    const profesores = await em.findAll(Profesor);
+    const usuarios = await em.find(Usuario, {
+      rol: { nombre: NOMBRES_ROL.PROFESOR },
+    });
+    expect(profesores).toHaveLength(1);
+    expect(usuarios).toHaveLength(1);
+    expect(profesores[0]?.usuarioId).toBe(usuarios[0]?.id);
+  },
+  15_000,
+);

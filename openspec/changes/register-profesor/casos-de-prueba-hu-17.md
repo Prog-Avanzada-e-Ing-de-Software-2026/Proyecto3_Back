@@ -2,7 +2,9 @@
 
 Los identificadores PROF-ALTA-* son propuestos. Preparar datos independientes para cada ejemplo. Usar una sesión de administrador con permiso profesor:crear salvo que el caso indique otra condición. [Historia de usuario](../../../docs/dominio/User%20Stories.md) · [Reglas de negocio](../../../docs/dominio/Reglas%20de%20negocio.md) · [Acuerdo de testing](../../../docs/agreements/testing.md) · [Contrato de alta](specs/identidad-usuario/spec.md)
 
-Para Sistema, usar el formulario de alta de profesores con el backend integrado. Para Integración, usar NestJS y PostgreSQL 18 con Testcontainers, y comprobar el estado persistido en los rechazos. La validación unitaria de documento complementa las comprobaciones del formulario y de la base de datos. [Integración HTTP](../../../test/profesores.e2e-spec.ts) · [Validador de documento](../../../src/modules/profesores/domain/services/exigir-documento-profesor-disponible.spec.ts)
+Para Sistema, usar el formulario de alta de profesores con el backend integrado. Para Integración, usar NestJS y PostgreSQL 18 con Testcontainers, y comprobar el estado persistido en los rechazos. La validación unitaria de documento complementa las comprobaciones del formulario y de la base de datos. [Integración HTTP](../../../test/integration/profesores.spec.ts) · [Validador de documento](../../../src/modules/profesores/domain/services/exigir-documento-profesor-disponible.spec.ts)
+
+La regresión de Integración para PROF-ALTA-03 y PROF-ALTA-04 incluye dos altas que pasan la consulta previa y compiten al guardar. Se comprueba el motivo del rechazo y que solo se conserve el par Profesor–Usuario ganador.
 
 ## Casos
 
@@ -111,6 +113,11 @@ Para Sistema, usar el formulario de alta de profesores con el backend integrado.
 | Fecha de nacimiento 2026-02-29 | La fecha de nacimiento no existe en el calendario |
 | Fecha de ingreso explícitamente nula | La fecha de ingreso debe indicar un instante válido cuando se envía |
 | Estado activo enviado como falso | El estado activo se asigna en el servidor |
+| DNI con seis dígitos | El DNI requiere siete u ocho dígitos |
+| DNI con nueve dígitos | El DNI requiere siete u ocho dígitos |
+| DNI con una letra | El DNI solo admite dígitos |
+| DNI con puntos | El DNI requiere dígitos sin separadores |
+| DNI enviado como número | El DNI se recibe como texto |
 
 | PROF-ALTA-08 | |
 | --- | --- |

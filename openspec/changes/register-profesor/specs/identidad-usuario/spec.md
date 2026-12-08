@@ -4,7 +4,7 @@
 
 ### Requirement: Solicitud de alta de Profesor
 
-`POST /profesores` SHALL exigir una sesión válida con permiso `profesor:crear` y los campos `nombre`, `numeroDocumento`, `numeroTelefono`, `fechaNacimiento` y `email`. La fecha de nacimiento SHALL recibirse como fecha de calendario `YYYY-MM-DD`. La entrada MUST limitarse a estos campos y a `fechaIngreso`. Trazabilidad (HU 17).
+`POST /profesores` SHALL exigir una sesión válida con permiso `profesor:crear` y los campos `nombre`, `numeroDocumento`, `numeroTelefono`, `fechaNacimiento` y `email`. El DNI SHALL ser un texto de siete u ocho dígitos sin separadores, con espacios exteriores opcionales. La fecha de nacimiento SHALL recibirse como fecha de calendario `YYYY-MM-DD`. La entrada MUST limitarse a estos campos y a `fechaIngreso`. Trazabilidad (HU 17).
 
 #### Scenario: Solicitud sin sesión o permiso
 
@@ -15,7 +15,7 @@
 #### Scenario: Datos requeridos o inválidos
 
 - **GIVEN** una sesión autorizada
-- **WHEN** falta un campo obligatorio, el email tiene formato inválido o la fecha de nacimiento no es una fecha de calendario válida
+- **WHEN** falta un campo obligatorio o el DNI, el email o la fecha de nacimiento tienen formato inválido
 - **THEN** se responde HTTP 400 y no se registra el Profesor
 
 #### Scenario: Estado indicado por el cliente
@@ -49,7 +49,7 @@ El sistema SHALL registrar al Profesor activo y SHALL usar el momento del alta s
 
 ### Requirement: Conflictos de identidad al dar de alta un Profesor
 
-El alta SHALL devolver HTTP 409 cuando la consulta previa detecte un email ya usado por cualquier Usuario o un documento ya usado por otro Profesor. El email se compara sin distinguir mayúsculas ni espacios circundantes, el documento omite espacios circundantes y ambos siguen reservados tras la baja. Trazabilidad (HU 17, RN-25).
+El alta SHALL devolver HTTP 409 cuando el email ya pertenezca a un Usuario o el documento a otro Profesor, incluso si el duplicado se detecta al guardar. El email se compara sin distinguir mayúsculas ni espacios circundantes, el documento omite espacios circundantes y ambos siguen reservados tras la baja. Trazabilidad (HU 17, RN-25).
 
 #### Scenario: Documento reservado por un Profesor
 
@@ -68,6 +68,13 @@ El alta SHALL devolver HTTP 409 cuando la consulta previa detecte un email ya us
 - **GIVEN** un Usuario existente, activo o dado de baja
 - **WHEN** se solicita el alta con su email y un documento nuevo
 - **THEN** se responde HTTP 409 por email duplicado y el documento queda libre
+
+#### Scenario: Conflicto al guardar dos altas concurrentes
+
+- **GIVEN** dos solicitudes que comparten email o documento y pasan la consulta previa
+- **WHEN** ambas intentan guardar el alta
+- **THEN** se confirma una sola solicitud y la otra recibe HTTP 409 por el dato duplicado
+- **AND** la solicitud rechazada no deja una cuenta ni un perfil persistidos
 
 ### Requirement: Alta atómica de Profesor y Usuario
 
