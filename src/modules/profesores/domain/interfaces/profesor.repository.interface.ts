@@ -40,6 +40,7 @@ export interface IProfesorRepository {
     email: string,
     actualizarFechaIngreso: boolean,
   ): Promise<boolean>;
+  reactivateWithUsuario(profesor: Profesor, usuario: Usuario): Promise<void>;
   listProfesores(
     query: ListProfesoresQuery,
   ): Promise<{ items: ProfesorNominaData[]; total: number }>;

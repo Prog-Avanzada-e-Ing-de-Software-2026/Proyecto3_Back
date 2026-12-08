@@ -18,6 +18,7 @@ import { Usuario } from '../../../auth/domain/entities/usuario.entity.js';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import type { EntityRepository } from '@mikro-orm/postgresql';
+import { ConflictoEstadoError } from '../../../../common/domain/errors/conflicto-estado.error.js';
 import { ErrorSemantico } from '../../../../common/domain/errors/error-semantico.js';
 import { PaginationQueryHelper } from '../../../../common/infrastructure/queries/pagination-query-helper.js';
 import { PartialMatchQueryHelper } from '../../../../common/infrastructure/queries/partial-match-query-helper.js';
@@ -46,18 +47,19 @@ export class MikroOrmProfesorRepository implements IProfesorRepository {
     id: number,
     refrescar = false,
   ): Promise<Profesor | null> {
-    return this.profesores.findOne(id, { refresh: refrescar });
+    return this.profesores.findOne(id, {
+      filters: false,
+      refresh: refrescar,
+      disableIdentityMap: true,
+      flushMode: FlushMode.COMMIT,
+    });
   }
 
   findActivoByUsuarioId(usuarioId: number): Promise<Profesor | null> {
     return this.profesores.findOne({ usuario: usuarioId, activo: true });
   }
   findByIdParaBaja(id: number): Promise<Profesor | null> {
-    return this.profesores.findOne(id, {
-      filters: false,
-      disableIdentityMap: true,
-      flushMode: FlushMode.COMMIT,
-    });
+    return this.findByIdIncluyendoBaja(id);
   }
 
   // El fork padre es privado: ni la UoW de la petición ni sus objetos reciben el merge.
@@ -205,6 +207,60 @@ export class MikroOrmProfesorRepository implements IProfesorRepository {
     return this.translateIdentityConflict(() =>
       this.persistEdicion(profesor, email, actualizarFechaIngreso),
     );
+  }
+
+  @Transactional({
+    context: (self: MikroOrmProfesorRepository) => self.profesores,
+    clear: true,
+    flushMode: FlushMode.COMMIT,
+  })
+  async reactivateWithUsuario(
+    profesor: Profesor,
+    usuario: Usuario,
+  ): Promise<void> {
+    const em = this.profesores.getEntityManager();
+    const vigente = await em.findOne(Profesor, profesor.id, {
+      filters: false,
+      lockMode: LockMode.PESSIMISTIC_WRITE,
+    });
+    if (vigente === null) {
+      throw new ErrorSemantico(
+        'no_encontrado',
+        'PROFESOR_NO_ENCONTRADO',
+        'El profesor no existe.',
+      );
+    }
+
+    if (vigente.estaActivo()) {
+      throw new ConflictoEstadoError();
+    }
+    const cuenta = await em.findOne(Usuario, vigente.usuarioId, {
+      filters: false,
+      lockMode: LockMode.PESSIMISTIC_WRITE,
+    });
+    if (cuenta === null || cuenta.id !== usuario.id) {
+      throw new ErrorSemantico(
+        'no_encontrado',
+        'USUARIO_NO_ENCONTRADO',
+        'El usuario no existe.',
+      );
+    }
+
+    em.assign(vigente, {
+      activo: profesor.activo,
+      deletedAt: profesor.deletedAt,
+      deletedById: profesor.deletedById,
+      updatedAt: profesor.updatedAt,
+      updatedById: profesor.updatedById,
+    });
+    if (!cuenta.estaActivo()) {
+      em.assign(cuenta, {
+        deletedAt: usuario.deletedAt,
+        deletedById: usuario.deletedById,
+        updatedAt: usuario.updatedAt,
+        updatedById: usuario.updatedById,
+      });
+    }
   }
 
   private async translateIdentityConflict<T>(

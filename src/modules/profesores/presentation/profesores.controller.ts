@@ -29,10 +29,12 @@ import { ApiSolicitudInvalida } from '../../../common/presentation/swagger/solic
 import { NOMBRES_PERMISO } from '../../auth/domain/catalogos.js';
 import type { ProfesorModificadoResult } from '../application/results/profesor-modificado.result.js';
 import type { ProfesorNominaResult } from '../application/results/profesor-nomina.result.js';
+import type { ProfesorReactivadoResult } from '../application/results/profesor-reactivado.result.js';
 import type { ProfesorRegistradoResult } from '../application/results/profesor-registrado.result.js';
 import { CreateProfesorUseCase } from '../application/use-cases/create-profesor.use-case.js';
 import { DeactivateProfesorUseCase } from '../application/use-cases/deactivate-profesor.use-case.js';
 import { ListProfesoresUseCase } from '../application/use-cases/list-profesores.use-case.js';
+import { ReactivateProfesorUseCase } from '../application/use-cases/reactivate-profesor.use-case.js';
 import { UpdateProfesorUseCase } from '../application/use-cases/update-profesor.use-case.js';
 import { CreateProfesorDto } from './dto/create-profesor.dto.js';
 import { ListProfesoresDto } from './dto/list-profesores.dto.js';
@@ -50,6 +52,7 @@ export class ProfesoresController {
     private readonly deactivateProfesor: DeactivateProfesorUseCase,
     private readonly listProfesores: ListProfesoresUseCase,
     private readonly updateProfesor: UpdateProfesorUseCase,
+    private readonly reactivateProfesor: ReactivateProfesorUseCase,
   ) {}
 
   @Get()
@@ -157,5 +160,34 @@ export class ProfesoresController {
     @ActorActual() actorId: number,
   ): Promise<ProfesorModificadoResult> {
     return this.updateProfesor.execute(id, dto, actorId);
+  }
+
+  @Post(':id/reactivar')
+  @HttpCode(HttpStatus.OK)
+  @RequierePermiso(NOMBRES_PERMISO.PROFESOR_REACTIVAR)
+  @ApiOperation({ summary: 'Reactiva el profesor y su usuario existente' })
+  @ApiOkResponse({
+    schema: {
+      type: 'object',
+      required: ['id', 'mensaje'],
+      properties: {
+        id: { type: 'integer', example: 1 },
+        mensaje: {
+          type: 'string',
+          example: 'El profesor fue reactivado correctamente.',
+        },
+      },
+    },
+  })
+  @ApiSolicitudInvalida()
+  @ApiUnauthorizedResponse({ description: 'La sesión no es válida.' })
+  @ApiForbiddenResponse({ description: 'Falta el permiso profesor:reactivar.' })
+  @ApiNotFoundResponse({ description: 'El profesor o su usuario no existe.' })
+  @ApiConflictResponse({ description: 'El profesor ya está activo.' })
+  reactivate(
+    @Param() { id }: ProfesorIdParamsDto,
+    @ActorActual() actorId: number,
+  ): Promise<ProfesorReactivadoResult> {
+    return this.reactivateProfesor.execute(id, actorId);
   }
 }

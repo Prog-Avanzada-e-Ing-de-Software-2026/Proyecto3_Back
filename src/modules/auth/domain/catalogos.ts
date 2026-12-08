@@ -36,6 +36,7 @@ export const NOMBRES_PERMISO = {
   PROFESOR_CONSULTAR: 'profesor:consultar',
   PROFESOR_EDITAR: 'profesor:editar',
   PROFESOR_ELIMINAR: 'profesor:eliminar',
+  PROFESOR_REACTIVAR: 'profesor:reactivar',
   EJERCICIO_CREAR: 'ejercicio:crear',
   EJERCICIO_CONSULTAR: 'ejercicio:consultar',
   EJERCICIO_EDITAR: 'ejercicio:editar',

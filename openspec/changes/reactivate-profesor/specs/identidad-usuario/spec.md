@@ -2,15 +2,15 @@
 
 ### Requirement: Reactivación conjunta de Profesor y Usuario
 
-`POST /api/profesores/{id}/reactivar` SHALL exigir `profesor:reactivar`. Para un Profesor dado de baja, la operación SHALL reactivar el perfil y su Usuario asociado en una sola transacción, conservar sus identificadores, credenciales e historial y responder `200` con `id` y `mensaje`. SHALL registrar el actor de la reactivación y conservar las asignaciones de los alumnos tal como estaban (HU 31, RN-27, RN-32 y RN-34).
+`POST /api/profesores/{id}/reactivar` SHALL exigir `profesor:reactivar`. Para un Profesor dado de baja, la operación SHALL reactivar el perfil y su Usuario asociado en una sola transacción, conservar sus identificadores, credenciales e historial y responder `200` con `id` y `mensaje`. SHALL registrar el actor de la reactivación. La reactivación de Profesor MUST NOT reasignar alumnos (HU 31, RN-27, RN-32 y RN-34).
 
 #### Scenario: Reactivación confirmada
 
-- **GIVEN** un Profesor y su Usuario asociado dados de baja
+- **GIVEN** un Profesor y su Usuario asociado dados de baja y alumnos desasignados durante esa baja
 - **WHEN** un actor autorizado confirma la reactivación por el identificador del Profesor
 - **THEN** el perfil vuelve a estar activo, la cuenta asociada puede usarse con las credenciales existentes y la respuesta indica que el Profesor fue reactivado correctamente
 - **AND** se limpian la fecha y el autor de baja de ambos registros y se audita el cambio con el actor autenticado
-- **AND** se conservan el historial y las asignaciones existentes
+- **AND** se conserva el historial y los alumnos quedan tal como estaban antes de la reactivación
 
 #### Scenario: Profesor inexistente o ya activo
 

@@ -110,11 +110,11 @@ afterAll(async () => {
 });
 
 describe('seed catalogo-identidad', () => {
-  it('[identidad-usuario] deja 43 permisos y asigna al Profesor los de HU 1', async () => {
+  it('[identidad-usuario] carga el catálogo y asigna los permisos iniciales', async () => {
     await correrSeed();
 
     expect(await contar('rol')).toBe(3);
-    expect(await contar('permiso')).toBe(43);
+    expect(await contar('permiso')).toBe(44);
     const nombres = await orm.em
       .getConnection()
       .execute<{ nombre: string; descripcion: string }[]>(
@@ -129,12 +129,13 @@ describe('seed catalogo-identidad', () => {
     expect(nombres.every((fila) => fila.descripcion.trim().length > 0)).toBe(
       true,
     );
-    expect(await contar('rol_permiso')).toBe(13);
+    expect(await contar('rol_permiso')).toBe(14);
 
     expect(await permisosDeRol(NOMBRES_ROL.ADMINISTRADOR)).toEqual([
       NOMBRES_PERMISO.PERMISO_CONSULTAR,
       NOMBRES_PERMISO.PERMISO_CREAR,
       NOMBRES_PERMISO.PERMISO_EDITAR,
+      NOMBRES_PERMISO.PROFESOR_REACTIVAR,
       NOMBRES_PERMISO.ROL_CONSULTAR,
       NOMBRES_PERMISO.ROL_CREAR,
       NOMBRES_PERMISO.ROL_EDITAR,
@@ -185,7 +186,7 @@ describe('seed catalogo-identidad', () => {
 
     expect(despues).toEqual(antes);
     expect(await contar('rol')).toBe(3);
-    expect(await contar('permiso')).toBe(43);
+    expect(await contar('permiso')).toBe(44);
   });
 
   it('[seeder] completa permisos faltantes sin quitar los personalizados', async () => {
@@ -221,7 +222,7 @@ describe('seed catalogo-identidad', () => {
       .getConnection()
       .execute('select * from permiso order by id;');
     await correrSeed();
-    expect(await contar('permiso')).toBe(44);
+    expect(await contar('permiso')).toBe(45);
     // La reconciliación no recrea roles: identidad y descripción se conservan.
     expect(
       await orm.em
@@ -243,6 +244,7 @@ describe('seed catalogo-identidad', () => {
         NOMBRES_PERMISO.PERMISO_CONSULTAR,
         NOMBRES_PERMISO.PERMISO_CREAR,
         NOMBRES_PERMISO.PERMISO_EDITAR,
+        NOMBRES_PERMISO.PROFESOR_REACTIVAR,
         NOMBRES_PERMISO.ROL_CONSULTAR,
         NOMBRES_PERMISO.ROL_CREAR,
         NOMBRES_PERMISO.ROL_EDITAR,
@@ -277,9 +279,9 @@ describe('seed catalogo-identidad', () => {
 
     await correrSeed();
 
-    expect(await contar('permiso')).toBe(43);
+    expect(await contar('permiso')).toBe(44);
     expect(await contar('rol')).toBe(3);
-    expect(await contar('rol_permiso')).toBe(13);
+    expect(await contar('rol_permiso')).toBe(14);
   });
 });
 
