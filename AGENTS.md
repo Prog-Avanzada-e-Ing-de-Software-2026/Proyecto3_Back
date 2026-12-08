@@ -507,6 +507,7 @@ El repositorio sigue **GitFlow** adaptado al flujo de OpenSpec. `main` conserva 
 - No usar `--no-verify` para saltear hooks.
 - **Trazabilidad en el PR:** todo Pull Request declara la historia de usuario que implementa en una línea `HU: <n>` y las reglas de negocio afectadas en una línea `Reglas: RN-01, RN-05`, en la sección *Trazabilidad* de la plantilla de Pull Request del repositorio. El gate de CI (`scripts/check-rules.mjs`) exige que cada regla declarada tenga al menos un test que pase, identificado en el nombre del test con el tag `[RN-nn]`. La línea `HU:` es la que permite calcular el Lead Time, que termina con el merge del PR a `develop`. Con `workflow_dispatch` y `enforce_all_rules` se exige el 100% de las reglas vigentes antes del despliegue final.
 - El push, la creación de PR, el tag y el merge son decisiones del usuario.
+- **Estado inicial del PR.** Abrir los PR listos para revisión por defecto. Usar el modo borrador solo si el usuario lo pide explícitamente.
 
 ## 11. CodeGraph
 

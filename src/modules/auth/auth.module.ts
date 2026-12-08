@@ -8,6 +8,7 @@ import { PASSWORD_RESET_DISPATCHER } from './application/services/password-reset
 import { ConfirmPasswordResetUseCase } from './application/use-cases/confirm-password-reset.use-case.js';
 import { CreatePermisoUseCase } from './application/use-cases/create-permiso.use-case.js';
 import { CreateRolUseCase } from './application/use-cases/create-rol.use-case.js';
+import { CreateUsuarioInicialUseCase } from './application/use-cases/create-usuario-inicial.use-case.js';
 import { CreateUsuarioUseCase } from './application/use-cases/create-usuario.use-case.js';
 import { FindPermisoByIdUseCase } from './application/use-cases/find-permiso-by-id.use-case.js';
 import { FindPermisoByNombreUseCase } from './application/use-cases/find-permiso-by-nombre.use-case.js';
@@ -67,6 +68,7 @@ import { SesionService } from './presentation/sesion.service.js';
     ConfirmPasswordResetUseCase,
     CreatePermisoUseCase,
     CreateRolUseCase,
+    CreateUsuarioInicialUseCase,
     CreateUsuarioUseCase,
     FindPermisoByIdUseCase,
     FindPermisoByNombreUseCase,
@@ -97,6 +99,6 @@ import { SesionService } from './presentation/sesion.service.js';
     { provide: PASSWORD_HASHER, useClass: Argon2PasswordHasher },
     { provide: APP_GUARD, useClass: AuthGuard },
   ],
-  exports: [FindUsuarioByIdUseCase],
+  exports: [CreateUsuarioUseCase, FindUsuarioByIdUseCase],
 })
 export class AuthModule {}

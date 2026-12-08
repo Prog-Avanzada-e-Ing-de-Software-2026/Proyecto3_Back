@@ -27,4 +27,9 @@ export interface IProfesorRepository {
     refrescar?: boolean,
   ): Promise<Profesor | null>;
   findActivoByUsuarioId(usuarioId: number): Promise<Profesor | null>;
+  existsByNumeroDocumentoIncluyendoBaja(
+    numeroDocumento: string,
+    exceptoId?: number,
+  ): Promise<boolean>;
+  createWithUsuario(profesor: Profesor): Promise<void>;
 }

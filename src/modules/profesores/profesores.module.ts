@@ -3,6 +3,7 @@ import { forwardRef, Module } from '@nestjs/common';
 // oxlint-disable-next-line import/no-cycle -- Nest resolves this module pair through forwardRef on both sides.
 import { AlumnosModule } from '../alumnos/alumnos.module.js';
 import { AuthModule } from '../auth/auth.module.js';
+import { CreateProfesorUseCase } from './application/use-cases/create-profesor.use-case.js';
 import { DeactivateProfesorUseCase } from './application/use-cases/deactivate-profesor.use-case.js';
 import { FindProfesorActivoByUsuarioIdUseCase } from './application/use-cases/find-profesor-activo-by-usuario-id.use-case.js';
 import { Profesor } from './domain/entities/profesor.entity.js';
@@ -18,6 +19,7 @@ import { PROFESOR_REPOSITORY } from './profesores.repository-tokens.js';
   ],
   controllers: [ProfesoresController],
   providers: [
+    CreateProfesorUseCase,
     DeactivateProfesorUseCase,
     FindProfesorActivoByUsuarioIdUseCase,
     { provide: PROFESOR_REPOSITORY, useClass: MikroOrmProfesorRepository },
