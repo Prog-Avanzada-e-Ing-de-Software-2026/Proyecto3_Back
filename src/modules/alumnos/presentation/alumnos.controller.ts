@@ -28,7 +28,7 @@ import type { PerfilAlumnoResult } from '../application/results/perfil-alumno.re
 import { DeactivateAlumnoUseCase } from '../application/use-cases/deactivate-alumno.use-case.js';
 import { ListAlumnosAsignadosUseCase } from '../application/use-cases/list-alumnos-asignados.use-case.js';
 import { ReadMiPerfilAlumnoUseCase } from '../application/use-cases/read-mi-perfil-alumno.use-case.js';
-import { AlumnoParamsDto } from './dto/alumno-params.dto.js';
+import { AlumnoIdParamsDto } from './dto/alumno-id-params.dto.js';
 import { ListAlumnosAsignadosDto } from './dto/list-alumnos-asignados.dto.js';
 import { PageAlumnosAsignadosResponse } from './swagger/alumno-asignado.response.js';
 import { PerfilAlumnoResponse } from './swagger/perfil-alumno.response.js';
@@ -58,7 +58,7 @@ export class AlumnosController {
   })
   @ApiConflictResponse({ description: 'El alumno ya está dado de baja.' })
   darDeBaja(
-    @Param() { id }: AlumnoParamsDto,
+    @Param() { id }: AlumnoIdParamsDto,
     @ActorActual() actorId: number,
   ): Promise<void> {
     return this.deactivateAlumno.execute(id, actorId);
