@@ -46,10 +46,16 @@ export class MikroOrmUsuarioRepository implements IUsuarioRepository {
     );
   }
 
-  async findById(id: number): Promise<Usuario | null> {
+  async findById(id: number, lecturaAislada = false): Promise<Usuario | null> {
     return this.repositorio.findOne(
       { id },
-      { populate: ['rol', 'rol.permisos'] },
+      {
+        populate: ['rol', 'rol.permisos'],
+        ...(lecturaAislada && {
+          disableIdentityMap: true,
+          flushMode: FlushMode.COMMIT,
+        }),
+      },
     );
   }
 

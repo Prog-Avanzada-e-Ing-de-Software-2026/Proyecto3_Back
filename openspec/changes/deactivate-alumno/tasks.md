@@ -2,8 +2,8 @@
 
 ## 1. Comando y escritura conjunta
 
-- [x] 1.1 Especificar en pruebas unitarias y construir `DeactivateAlumnoUseCase` con el puerto transaccional propio: reutilizar `Alumno.darDeBaja()`, resolver el Usuario por el módulo dueño y completar la auditoría de ambos con el mismo actor e instante. Verificar que un Alumno inexistente o ya dado de baja no invoque el puerto de escritura. (Resultado HTTP y Baja conjunta y auditada; HU 20, RN-34)
-- [x] 1.2 Implementar y vincular el adaptador transaccional separado. Verificar contra PostgreSQL real que ambas bajas se guardan sin modificar los datos de alta, asignación, planes o entrenamientos; que un fallo de la segunda escritura revierte la primera; y que dos solicitudes concurrentes producen una sola baja exitosa y conservan su auditoría. (Baja conjunta y Conservación de historial y acceso; HU 20, RN-29, RN-34)
+- [x] 1.1 Especificar en pruebas unitarias y construir `DeactivateAlumnoUseCase` con una operación de escritura en el repositorio de Alumno: reutilizar `Alumno.darDeBaja()`, resolver el Usuario por el módulo dueño y completar la auditoría de ambos con el mismo actor e instante. Verificar que un Alumno inexistente o ya dado de baja no invoque el puerto de escritura. (Resultado HTTP y Baja conjunta y auditada; HU 20, RN-34)
+- [x] 1.2 Implementar la escritura transaccional en el repositorio de Alumno, sin conservar el adaptador separado. Verificar contra PostgreSQL real que ambas bajas se guardan sin modificar los datos de alta, asignación, planes o entrenamientos; que un fallo de la segunda escritura revierte la primera; y que dos solicitudes concurrentes producen una sola baja exitosa y conservan su auditoría. (Baja conjunta y Conservación de historial y acceso; HU 20, RN-29, RN-34)
 - [x] 1.3 Excluir solo a `Alumno` del filtro global `bajaLogica` y filtrar por `activo = true` en sus lecturas de perfiles activos. Verificar el alcance del filtro, las búsquedas y listados habituales y las lecturas que incluyen bajas, incluidas las relaciones afectadas. Comprobar que `Profesor` y `Usuario` conservan su filtro actual, sin modificar el esquema ni la auditoría. (Exclusión de registros dados de baja; HU 20, HU 22, RN-29, RN-35)
 
 ## 2. Endpoint y regresiones de acceso
@@ -19,3 +19,8 @@
 
 - Implementar solo tras la aprobación explícita de la propuesta, en la rama existente `feature/baja-alumno-profesor`, según la indicación expresa para este cambio; no crear otra rama.
 - Archivar solo tras la verificación y aprobación previstas por el flujo OpenSpec.
+
+
+## 4. Regresiones del refactor
+
+- [x] 4.1 Comprobar la cuenta ausente y la baja ganadora entre la lectura del Alumno y la de su Usuario. Con PostgreSQL y contextos separados, verificar que la baja no pierda una edición concurrente ajena a los campos de salida. (HU 20, RN-34)

@@ -2,9 +2,7 @@
 
 ## Context
 
-`Profesor.darDeBaja()` ya cambia el estado del agregado y rechaza la baja repetida. El módulo tiene una lectura de profesor activo por Usuario, pero no un controller ni una operación de baja. Los alumnos se vinculan por `Alumno.profesorAsignado`; la autoría de un plan se guarda aparte en `Plan.profesor`.
-
-La HU 20 aporta el precedente de un puerto transaccional dedicado. En la HU 21, la transacción también debe escribir las desasignaciones, sin ocultar esa responsabilidad dentro del repositorio de Profesor.
+`Profesor.darDeBaja()` cambia el estado del agregado y rechaza una baja repetida. `Alumno.profesorAsignado` representa la asignación vigente; la autoría de un plan se guarda aparte en `Plan.profesor`. La baja conserva la autoría y no altera planes ni entrenamientos.
 
 ## Goals / Non-Goals
 
@@ -19,19 +17,23 @@ La HU 20 aporta el precedente de un puerto transaccional dedicado. En la HU 21, 
 
 Distinguir un Profesor inexistente de uno ya dado de baja con una lectura explícita que incluya inactivos. Usar el error existente `PROFESOR_YA_DADO_DE_BAJA` para el conflicto.
 
-El caso de uso no vuelve a comprobar el estado de la cuenta: un Profesor activo tiene siempre su Usuario activo, porque no existe una baja de cuenta independiente: la única baja de `Usuario` es la conjunta. Esa comprobación pertenece al adaptador, que la ejecuta bajo bloqueo; repetirla en aplicación duplicaba la regla sin serialización y no agregaba protección.
+Si la lectura activa de la cuenta devuelve `null`, el caso de uso relee el perfil antes de mutar: devuelve `409 PROFESOR_YA_DADO_DE_BAJA` si otra baja ya se confirmó, o `404 USUARIO_NO_ENCONTRADO` si el perfil sigue activo con la misma cuenta ausente o inactiva. No se agrega un `GET` de impacto: el conteo de la confirmación permanece fuera del alcance aprobado.
 
-Se descarta un `PATCH` genérico porque la baja tiene consecuencias propias sobre la cuenta y las asignaciones. No se agrega un `GET` de impacto hasta definir el conteo del diálogo.
+### 2. Dominio y aplicación preparan la baja conjunta
 
-### 2. Un puerto para la operación completa
+`DeactivateProfesorUseCase` lee el Profesor, el Usuario desde el caso de uso de Auth y todos los alumnos asignados, incluidos inactivos y sin paginar. `DeactivateProfesorDomainService` aplica `Profesor.darDeBaja()` y `Alumno.desasignarProfesor()` solo a los alumnos del profesor objetivo. Aplicación completa la auditoría de baja de perfil y cuenta y solo la de edición de los alumnos desasignados, con el mismo actor e instante.
 
-`DeactivateProfesorUseCase` define la unidad de trabajo y el actor e instante compartidos. Un puerto específico, `IDeactivateProfesorTransaction`, ejecuta la operación con `@Transactional()` y el EntityManager contextual. No cambia las responsabilidades de los repositorios individuales ni encadena una baja de cuenta independiente con guardados separados. La resolución de la cuenta reutiliza la operación del módulo dueño; no se inyecta su repositorio en aplicación.
+`AlumnosLecturaModule` contiene una sola vinculación del repositorio de Alumno y exporta el caso de uso que lee las asignaciones. No importa `ProfesoresModule`. Así `ProfesoresModule` depende de la lectura exportada, no del repositorio ni de `AlumnosModule`, y se conservan los proveedores que este último ya exportaba. No se usa `forwardRef()` ni la colección inversa de Profesor.
 
-El adaptador vuelve a verificar bajo bloqueo el estado persistido del Profesor y el vínculo y estado del Usuario. La verificación no se basa en un objeto ya mutado en memoria. La baja aplica `Profesor.darDeBaja()`, registra los campos de baja y edición en el Profesor y el Usuario, y quita `profesorAsignado` a todos los alumnos vinculados, incluidos los inactivos. En Alumno solo se modifica esa relación y la auditoría de edición, con el mismo actor e instante. No se escriben planes ni entrenamientos.
+### 3. Escritura atómica sobre el estado validado
 
-Bloquear el Profesor antes de resolver las asignaciones y procesar con orden estable las filas afectadas. Volver a comprobar el vínculo de cada alumno antes de escribir para no borrar una asignación que ya no corresponde. Cuando se implemente la HU 23, la asignación deberá coordinarse con el mismo bloqueo y revalidar que el Profesor siga activo; esa operación no forma parte de este cambio.
+`IProfesorRepository.deactivateWithUsuarioAndDeasignacion` reemplaza el puerto transaccional exclusivo. Recibe entidades mutadas y las precondiciones tomadas antes de ejecutar el dominio. Como en [HU 20](../deactivate-alumno/design.md), las lecturas usan `disableIdentityMap` y `FlushMode.COMMIT`; la escritura abre `@Transactional()` con `clear: true` sobre un fork padre privado. La UoW de la petición no recibe entidades mutadas ni escrituras adelantadas o posteriores a un rollback.
 
-### 3. Actividad del perfil independiente del filtro de Usuario
+El repositorio bloquea Profesor → Usuario → todos los alumnos asignados, por ID ascendente. Comprueba el estado previo de perfil y cuenta y el conjunto de alumnos bajo bloqueo, incluidos sus vínculos, actividad y auditoría. Si difiere, no escribe; el caso de uso reintenta una vez desde sus lecturas. Si ya ganó otra baja, devuelve el conflicto semántico existente; si el estado sigue cambiando, aborta sin guardar y devuelve el conflicto genérico vigente (`409 CONFLICTO`). Si coincide, copia solo los campos ya determinados: actividad y auditoría de baja del Profesor, auditoría de baja de Usuario, y asignación y auditoría de edición de los alumnos. No ejecuta el servicio ni recalcula fechas.
+
+El seed `alumnos`, único escritor vigente de asignaciones, toma un bloqueo de escritura sobre el Profesor y comprueba su actividad dentro de la transacción que guarda cada par Alumno–Usuario. Si el seed gana el bloqueo, la baja verá la nueva asignación; si gana la baja, el seed no crea el par. La futura HU 23 debe respetar el mismo protocolo: bloquear profesores afectados en orden estable (antes de los alumnos), revalidar el destino activo y mantener los bloqueos hasta confirmar. El bloqueo de un alumno no protege por sí solo nuevas asignaciones y la FK no valida la actividad del profesor.
+
+### 4. Actividad del perfil independiente del filtro de Usuario
 
 Excluir a `Profesor` del filtro global `bajaLogica`, también en la configuración de pruebas que lo reproduce. El dominio usa `estaActivo()`; las lecturas habituales de profesores activos filtran por `activo = true`, y las lecturas históricas incluyen inactivos de forma explícita. Verificar que un filtro aplicado a la relación obligatoria con Usuario no oculte perfiles cuando la lectura debe incluirlos y que recuperar un plan no dependa de que su autor esté activo. Limitar cualquier excepción a la relación que la necesite; no desactivar el filtro de forma global ni en las lecturas directas de Usuario.
 
@@ -42,14 +44,14 @@ Se descarta reutilizar `deletedAt` como criterio de actividad del perfil. Se con
 - **Baja parcial o doble:** comprobar rollback y solicitudes concurrentes con PostgreSQL real. El segundo intento no sobrescribe al primer actor.
 - **Historial oculto o acceso ampliado:** verificar que la baja no oculte planes de un autor inactivo ni vuelva visible un Profesor inactivo en lecturas habituales.
 - **Permiso sin asignar:** el endpoint exige el permiso efectivo. Publicarlo no lo concede a ningún rol.
-- **Cuenta inactiva con perfil activo:** la aplicación asume que no existe, porque hoy la única baja de `Usuario` es la conjunta. Si otro cambio habilita una baja de cuenta independiente, la lectura del caso de uso devolverá `null` y la operación fallará al entregar la cuenta al puerto; ese cambio MUST revisar esta decisión y el rechazo del adaptador transaccional.
+- **Escritores futuros:** un escritor que omita el protocolo podría asignar alumnos tras la baja. Registrar un plan no cambia asignaciones; su bloqueo consultivo por alumno y su validación de actividad previa no se modifican ni se serializan con esta baja.
 
 ## Migration Plan
 
-Afecta los módulos de profesores y la integración con alumnos y auth; se usa el esquema existente, sin migraciones ni cambios de dependencias o seed. Un rollback técnico retira el endpoint y su comportamiento, pero no reactiva profesores ni restaura asignaciones ya eliminadas.
+Afecta los módulos de profesores y la integración con alumnos y auth; se usa el esquema existente, sin migraciones ni cambios de dependencias o seed. Un rollback técnico del refactor vuelve al comando anterior; no reactiva profesores ni restaura asignaciones ya eliminadas.
 
 ## Test Strategy
 
-- **Dominio y aplicación:** reutilizar cobertura de `darDeBaja()`; verificar rechazos y coordinación de la escritura con el actor autenticado.
+- **Dominio y aplicación:** verificar baja y desasignación pura, alumnos ajenos, ausencia de alumnos, cuenta ausente y auditoría de las entidades preparadas antes de escribir.
 - **HTTP e integración:** comprobar el contrato, el permiso efectivo y la pérdida de acceso en login, refresh y rutas protegidas.
-- **PostgreSQL real:** comprobar el estado, las asignaciones y la auditoría persistida, rollback, concurrencia, filtros y continuidad de consulta y entrenamiento.
+- **PostgreSQL real:** comprobar el estado, las asignaciones y la auditoría persistida, rollback, dos bajas simultáneas, cuenta oculta entre lecturas, cambio de asignaciones antes de guardar, carrera del seed, filtros y continuidad de consulta y entrenamiento.

@@ -1,3 +1,7 @@
+import { PROFESOR_REPOSITORY } from '../../src/modules/profesores/profesores.repository-tokens.js';
+import type { IProfesorRepository } from '../../src/modules/profesores/domain/interfaces/profesor.repository.interface.js';
+import { ALUMNO_REPOSITORY } from '../../src/modules/alumnos/alumnos.repository-tokens.js';
+import type { IAlumnoRepository } from '../../src/modules/alumnos/domain/interfaces/alumno.repository.interface.js';
 import { MikroORM, RequestContext } from '@mikro-orm/core';
 import { MikroOrmModule } from '@mikro-orm/nestjs';
 import type { INestApplication } from '@nestjs/common';
@@ -23,10 +27,6 @@ import {
 import { GlobalExceptionFilter } from '../../src/common/presentation/global-exception.filter.js';
 import { crearValidationPipe } from '../../src/common/presentation/validation/validation-pipe.js';
 import { AlumnosModule } from '../../src/modules/alumnos/alumnos.module.js';
-import {
-  DEACTIVATE_ALUMNO_TRANSACTION,
-  type IDeactivateAlumnoTransaction,
-} from '../../src/modules/alumnos/application/use-cases/deactivate-alumno.transaction.interface.js';
 import { Alumno } from '../../src/modules/alumnos/domain/entities/alumno.entity.js';
 import { MikroOrmAlumnoRepository } from '../../src/modules/alumnos/infrastructure/repositories/mikro-orm-alumno.repository.js';
 import { AuthModule } from '../../src/modules/auth/auth.module.js';
@@ -50,10 +50,6 @@ import { Plan } from '../../src/modules/planes/domain/entities/plan.entity.js';
 import { EjercicioPlanificado } from '../../src/modules/planes/domain/value-objects/ejercicio-planificado.vo.js';
 import { PrescripcionSemanal } from '../../src/modules/planes/domain/value-objects/prescripcion-semanal.vo.js';
 import { PlanesModule } from '../../src/modules/planes/planes.module.js';
-import {
-  DEACTIVATE_PROFESOR_TRANSACTION,
-  type IDeactivateProfesorTransaction,
-} from '../../src/modules/profesores/application/use-cases/deactivate-profesor.transaction.interface.js';
 import { Profesor } from '../../src/modules/profesores/domain/entities/profesor.entity.js';
 import { MikroOrmProfesorRepository } from '../../src/modules/profesores/infrastructure/repositories/mikro-orm-profesor.repository.js';
 import { deferred } from '../support/deferred.js';
@@ -526,17 +522,15 @@ describe('Baja administrativa de alumnos', () => {
     const { cliente, acceso, admin, otroAdmin, alumno, em } =
       await prepararBaja();
     const otroAcceso = await cookie(otroAdmin);
-    const transaccion = app.get<IDeactivateAlumnoTransaction>(
-      DEACTIVATE_ALUMNO_TRANSACTION,
-    );
-    const commit = transaccion.commit.bind(transaccion);
+    const repositorio = app.get<IAlumnoRepository>(ALUMNO_REPOSITORY);
+    const commit = repositorio.deactivateWithUsuario.bind(repositorio);
     const ambasListas = deferred();
     let preparadas = 0;
-    vi.spyOn(transaccion, 'commit').mockImplementation(
-      async (perfil, usuario) => {
+    vi.spyOn(repositorio, 'deactivateWithUsuario').mockImplementation(
+      async (...datos) => {
         if (++preparadas === 2) ambasListas.resolve();
         await ambasListas.promise;
-        return commit(perfil, usuario);
+        return commit(...datos);
       },
     );
     const respuestas = await Promise.all(
@@ -840,13 +834,15 @@ describe('Baja administrativa de profesores', () => {
   it('[HU-21] permite una sola baja concurrente y conserva al actor ganador', async () => {
     const { em, profesor, alumno, cliente, acceso, admin, otroAdmin } =
       await prepararBaja();
-    const transaccion = app.get<IDeactivateProfesorTransaction>(
-      DEACTIVATE_PROFESOR_TRANSACTION,
-    );
-    const commit = transaccion.commit.bind(transaccion);
+    const repositorio = app.get<IProfesorRepository>(PROFESOR_REPOSITORY);
+    const commit =
+      repositorio.deactivateWithUsuarioAndDeasignacion.bind(repositorio);
     const ambasListas = deferred();
     let preparadas = 0;
-    vi.spyOn(transaccion, 'commit').mockImplementation(async (...datos) => {
+    vi.spyOn(
+      repositorio,
+      'deactivateWithUsuarioAndDeasignacion',
+    ).mockImplementation(async (...datos) => {
       if (++preparadas === 2) ambasListas.resolve();
       await ambasListas.promise;
       return commit(...datos);

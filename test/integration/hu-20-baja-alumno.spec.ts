@@ -1,3 +1,6 @@
+import { deferred } from '../support/deferred.js';
+import { ALUMNO_REPOSITORY } from '../../src/modules/alumnos/alumnos.repository-tokens.js';
+import type { IAlumnoRepository } from '../../src/modules/alumnos/domain/interfaces/alumno.repository.interface.js';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
@@ -12,6 +15,7 @@ import {
 } from 'vitest';
 import { fechaHoyArgentina } from '../../src/common/application/tiempo/fecha-hoy-argentina.js';
 import { Alumno } from '../../src/modules/alumnos/domain/entities/alumno.entity.js';
+import { FindUsuarioByIdUseCase } from '../../src/modules/auth/application/use-cases/find-usuario-by-id.use-case.js';
 import { Usuario } from '../../src/modules/auth/domain/entities/usuario.entity.js';
 import { Argon2PasswordHasher } from '../../src/modules/auth/infrastructure/services/argon2-password-hasher.js';
 import { Entrenamiento } from '../../src/modules/entrenamientos/domain/entities/entrenamiento.entity.js';
@@ -126,9 +130,9 @@ describe('HU 20 — Dar de baja alumno', () => {
       .get('/api/alumnos/asignados')
       .set('Cookie', accesoProfesor)
       .expect(200);
-    expect(soloActivos.body.items.map((item: { id: number }) => item.id)).not.toContain(
-      escenario.alumno.id,
-    );
+    expect(
+      soloActivos.body.items.map((item: { id: number }) => item.id),
+    ).not.toContain(escenario.alumno.id);
   });
 
   it('[ALUM-BAJA-04] [HU-20] [RN-29] conserva planes, entrenamientos, ejercicios y series, y el profesor sigue consultando el historial', async () => {
@@ -154,9 +158,11 @@ describe('HU 20 — Dar de baja alumno', () => {
       .expect(204);
 
     const lector = baseDeDatos().em.fork();
-    expect((await lector.find(Plan, { alumno: escenario.alumno.id })).map((plan) => plan.id)).toEqual(
-      antes.planes,
-    );
+    expect(
+      (await lector.find(Plan, { alumno: escenario.alumno.id })).map(
+        (plan) => plan.id,
+      ),
+    ).toEqual(antes.planes);
     expect(
       (await lector.find(Entrenamiento, { alumno: escenario.alumno.id })).map(
         (entrenamiento) => entrenamiento.id,
@@ -194,7 +200,10 @@ describe('HU 20 — Dar de baja alumno', () => {
       (item: { id: number }) => item.id,
     );
     expect(idsConInactivos).toEqual(
-      expect.arrayContaining([escenario.alumno.id, escenario.alumnoInactivo.id]),
+      expect.arrayContaining([
+        escenario.alumno.id,
+        escenario.alumnoInactivo.id,
+      ]),
     );
     expect(conInactivos.body.items).toContainEqual(
       expect.objectContaining({ id: escenario.alumno.id, activo: false }),
@@ -218,8 +227,8 @@ describe('HU 20 — Dar de baja alumno', () => {
       .delete(ruta(escenario.alumno.id))
       .set('Cookie', acceso)
       .expect(204);
-    const planesAntes = await baseDeDatos().em
-      .fork()
+    const planesAntes = await baseDeDatos()
+      .em.fork()
       .count(Plan, { alumno: escenario.alumno.id });
 
     const respuesta = await cliente()
@@ -244,8 +253,8 @@ describe('HU 20 — Dar de baja alumno', () => {
 
     expect(respuesta.body.code).toBe('ALUMNO_NO_ACTIVO');
     expect(
-      await baseDeDatos().em
-        .fork()
+      await baseDeDatos()
+        .em.fork()
         .count(Plan, { alumno: escenario.alumno.id }),
     ).toBe(planesAntes);
   });
@@ -254,9 +263,8 @@ describe('HU 20 — Dar de baja alumno', () => {
     const em = baseDeDatos().em.fork();
     const escenario = await crearEscenarioBaja(em);
     const password = 'clave-alum-baja';
-    escenario.alumno.usuario.passwordHash = await new Argon2PasswordHasher().hash(
-      password,
-    );
+    escenario.alumno.usuario.passwordHash =
+      await new Argon2PasswordHasher().hash(password);
     await em.flush();
     const login = () =>
       cliente()
@@ -274,7 +282,9 @@ describe('HU 20 — Dar de baja alumno', () => {
     expect(sinPermiso.body.code).toBe('SIN_PERMISO');
 
     const lector = baseDeDatos().em.fork();
-    expect(await lector.findOneOrFail(Alumno, escenario.alumno.id)).toMatchObject({
+    expect(
+      await lector.findOneOrFail(Alumno, escenario.alumno.id),
+    ).toMatchObject({
       activo: true,
       deletedAt: null,
     });
@@ -284,10 +294,7 @@ describe('HU 20 — Dar de baja alumno', () => {
       .set('Cookie', await cookieDe(escenario.admin))
       .expect(204);
 
-    await cliente()
-      .get('/api/auth/me')
-      .set('Cookie', sesionPrevia)
-      .expect(401);
+    await cliente().get('/api/auth/me').set('Cookie', sesionPrevia).expect(401);
     await login().expect(401);
   });
 
@@ -320,9 +327,9 @@ describe('HU 20 — Dar de baja alumno', () => {
       deletedById: escenario.admin.id,
       profesorAsignadoId: escenario.profesor.id,
     });
-    expect(await lector.count(Plan, { alumno: escenario.alumnoInactivo.id })).toBe(
-      0,
-    );
+    expect(
+      await lector.count(Plan, { alumno: escenario.alumnoInactivo.id }),
+    ).toBe(0);
   });
 
   it('[ALUM-BAJA-10] [HU-20] da de baja a un alumno sin profesor ni historial y conserva el registro', async () => {
@@ -355,5 +362,101 @@ describe('HU 20 — Dar de baja alumno', () => {
         alumno: escenario.alumnoSinProfesor.id,
       }),
     ).toBe(0);
+  });
+  it('[HU-20] [RN-34] conserva el 409 si la cuenta se da de baja entre ambas lecturas', async () => {
+    const em = baseDeDatos().em.fork();
+    const { alumno, admin, otroAdmin } = await crearEscenarioBaja(em);
+    const primeraLectura = deferred();
+    const continuar = deferred();
+    const buscar = app.get(FindUsuarioByIdUseCase);
+    const execute = buscar.execute.bind(buscar);
+    let pausada = false;
+    vi.spyOn(buscar, 'execute').mockImplementation(async (id, ...opciones) => {
+      if (id === alumno.usuarioId && !pausada) {
+        pausada = true;
+        primeraLectura.resolve();
+        await continuar.promise;
+      }
+      return execute(id, ...opciones);
+    });
+    const perdedora = cliente()
+      .delete(ruta(alumno.id))
+      .set('Cookie', await cookieDe(otroAdmin))
+      .then((respuesta) => respuesta);
+
+    try {
+      await Promise.race([
+        primeraLectura.promise,
+        perdedora.then((respuesta) => {
+          throw new Error(
+            `La solicitud no llegó a la lectura de la cuenta: ${respuesta.status}`,
+          );
+        }),
+      ]);
+      await cliente()
+        .delete(ruta(alumno.id))
+        .set('Cookie', await cookieDe(admin))
+        .expect(204);
+    } finally {
+      continuar.resolve();
+      await perdedora;
+    }
+
+    const respuesta = await perdedora;
+    expect(respuesta.status).toBe(409);
+    expect(respuesta.body.code).toBe('ALUMNO_YA_DADO_DE_BAJA');
+    const lector = em.fork();
+    const perfil = await lector.findOneOrFail(Alumno, alumno.id);
+    const cuenta = await lector.findOneOrFail(Usuario, alumno.usuarioId, {
+      filters: false,
+    });
+    expect(perfil).toMatchObject({
+      activo: false,
+      deletedById: admin.id,
+      updatedById: admin.id,
+    });
+    expect(cuenta).toMatchObject({
+      deletedById: admin.id,
+      updatedById: admin.id,
+      deletedAt: perfil.deletedAt,
+      updatedAt: perfil.updatedAt,
+    });
+  });
+
+  it('[HU-20] conserva una edición concurrente ajena a los campos de baja', async () => {
+    const em = baseDeDatos().em.fork();
+    const { alumno, admin } = await crearEscenarioBaja(em);
+    const repositorio = app.get<IAlumnoRepository>(ALUMNO_REPOSITORY);
+    const guardar = repositorio.deactivateWithUsuario.bind(repositorio);
+    const usuarioId = alumno.usuarioId;
+    vi.spyOn(repositorio, 'deactivateWithUsuario').mockImplementationOnce(
+      async (...datos) => {
+        const editor = em.fork();
+        const perfil = await editor.findOneOrFail(Alumno, alumno.id);
+        const cuenta = await editor.findOneOrFail(Usuario, usuarioId);
+        perfil.observaciones = 'Observación concurrente';
+        cuenta.passwordHash = 'hash-de-prueba-actualizado';
+        await editor.flush();
+        return guardar(...datos);
+      },
+    );
+
+    await cliente()
+      .delete(ruta(alumno.id))
+      .set('Cookie', await cookieDe(admin))
+      .expect(204);
+
+    const lector = em.fork();
+    expect(await lector.findOneOrFail(Alumno, alumno.id)).toMatchObject({
+      activo: false,
+      deletedById: admin.id,
+      observaciones: 'Observación concurrente',
+    });
+    expect(
+      await lector.findOneOrFail(Usuario, usuarioId, { filters: false }),
+    ).toMatchObject({
+      deletedById: admin.id,
+      passwordHash: 'hash-de-prueba-actualizado',
+    });
   });
 });

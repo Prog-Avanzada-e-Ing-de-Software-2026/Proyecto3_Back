@@ -1,3 +1,9 @@
+import { getEstadoAlumnoParaBaja } from '../../domain/interfaces/estado-alumno-para-baja.js';
+import { isDeepStrictEqual } from 'node:util';
+import { FlushMode, LockMode, TransactionContext } from '@mikro-orm/core';
+import { Transactional } from '@mikro-orm/decorators/legacy';
+import { getAuditoriaBaja } from '../../../../common/domain/auditoria/auditoria-baja.js';
+import { Usuario } from '../../../auth/domain/entities/usuario.entity.js';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import type { EntityRepository } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
@@ -17,10 +23,16 @@ export class MikroOrmAlumnoRepository implements IAlumnoRepository {
   ) {}
 
   findById(id: number): Promise<Alumno | null> {
-    return this.alumnos.findOne({ id, activo: true }, { populate: ['profesorAsignado'] });
+    return this.alumnos.findOne(
+      { id, activo: true },
+      { populate: ['profesorAsignado'] },
+    );
   }
 
-  findByIdIncluyendoBaja(id: number, refrescar = false): Promise<Alumno | null> {
+  findByIdIncluyendoBaja(
+    id: number,
+    refrescar = false,
+  ): Promise<Alumno | null> {
     return this.alumnos.findOne(id, {
       populate: ['profesorAsignado'],
       filters: false,
@@ -57,5 +69,69 @@ export class MikroOrmAlumnoRepository implements IAlumnoRepository {
         populate: ['profesorAsignado'],
       },
     );
+  }
+  findByIdParaBaja(id: number): Promise<Alumno | null> {
+    return this.alumnos.findOne(id, {
+      filters: false,
+      disableIdentityMap: true,
+      flushMode: FlushMode.COMMIT,
+    });
+  }
+
+  findAllAsignadosIncluyendoBaja(profesorId: number): Promise<Alumno[]> {
+    return this.alumnos.find(
+      { profesorAsignado: profesorId },
+      {
+        filters: false,
+        disableIdentityMap: true,
+        flushMode: FlushMode.COMMIT,
+        orderBy: { id: 'asc' },
+      },
+    );
+  }
+
+  // El fork padre es privado: ni la UoW de la petición ni sus objetos reciben el merge.
+  @Transactional({
+    context: (self: MikroOrmAlumnoRepository) =>
+      self.alumnos.getEntityManager().fork().getRepository(Alumno),
+    clear: true,
+    flushMode: FlushMode.COMMIT,
+  })
+  async deactivateWithUsuario(
+    alumno: Alumno,
+    usuario: Usuario,
+    esperado: Parameters<IAlumnoRepository['deactivateWithUsuario']>[2],
+  ): Promise<boolean> {
+    const em = TransactionContext.getEntityManager(
+      this.alumnos.getEntityManager().name,
+    );
+    if (!em)
+      throw new Error('Falta el contexto transaccional de baja de alumno.');
+
+    const lock = {
+      filters: false,
+      lockMode: LockMode.PESSIMISTIC_WRITE,
+    } as const;
+    const perfil = await em.findOne(Alumno, alumno.id, lock);
+    if (
+      perfil === null ||
+      perfil.usuarioId !== usuario.id ||
+      !isDeepStrictEqual(getEstadoAlumnoParaBaja(perfil), esperado.alumno)
+    )
+      return false;
+
+    const cuenta = await em.findOne(Usuario, usuario.id, lock);
+    if (
+      cuenta === null ||
+      !isDeepStrictEqual(getAuditoriaBaja(cuenta), esperado.usuario)
+    )
+      return false;
+
+    Object.assign(perfil, {
+      activo: alumno.activo,
+      ...getAuditoriaBaja(alumno),
+    });
+    Object.assign(cuenta, getAuditoriaBaja(usuario));
+    return true;
   }
 }

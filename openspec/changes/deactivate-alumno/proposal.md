@@ -25,7 +25,7 @@ Ninguna.
 ## Impact
 
 - **API:** un endpoint nuevo en `AlumnosController`, documentado en Swagger. Reutiliza el contrato HTTP de errores existente.
-- **Aplicación y persistencia:** un caso de uso de alumnos y un puerto transaccional específico que no amplía los repositorios individuales para escribir el otro agregado.
+- **Aplicación y persistencia:** un caso de uso que prepara las bajas y una operación específica del repositorio de Alumno que las confirma conjuntamente.
 - **Configuración ORM:** excluir solo a `Alumno` del filtro global y mantener la selección de activos en sus lecturas.
 - **Datos:** al ejecutar el comando, cambian el estado y la auditoría del Alumno y su Usuario. No requiere cambios de esquema ni migraciones.
 

@@ -23,7 +23,7 @@ Ninguna.
 ## Impact
 
 - **API:** un endpoint en el módulo de profesores, documentado en Swagger y sujeto al contrato HTTP de errores existente.
-- **Aplicación y persistencia:** un caso de uso y un puerto transaccional específico. Afecta al perfil, la cuenta y las asignaciones; no requiere cambios de esquema.
+- **Aplicación y persistencia:** un caso de uso, un servicio de dominio y una escritura específica del repositorio de Profesor sobre perfil, cuenta y alumnos afectados. El seed de alumnos comparte el bloqueo de Profesor; no requiere cambios de esquema.
 - **Configuración ORM:** excluir a Profesor del filtro global sin alterar la exclusión ya aplicada a Alumno ni el tratamiento de Usuario.
 
 ## Fuera de alcance
