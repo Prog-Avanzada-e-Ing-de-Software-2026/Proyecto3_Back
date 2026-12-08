@@ -5,7 +5,6 @@ import { exigirDocumentoProfesorDisponible } from './exigir-documento-profesor-d
 
 function armarRepositorio(documentoOcupado: boolean) {
   return {
-    findActivoById: async () => null,
     findByIdParaBaja: async () => null,
     deactivateWithUsuarioAndDeasignacion: async () => false,
     findByIdIncluyendoBaja: async () => null,

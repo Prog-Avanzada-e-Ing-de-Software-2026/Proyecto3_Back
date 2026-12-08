@@ -73,7 +73,7 @@ describe('HU 21 — Dar de baja profesor', () => {
     vi.unstubAllEnvs();
   });
 
-  it('[HU-21] [HU-30] [HU-31] [RN-27] cuenta todas las asignaciones y reactiva la misma cuenta sin alumnos', async () => {
+  it('[HU-21] [HU-30] [HU-31] [RN-27] cuenta alumnos activos asignados y reactiva la misma cuenta sin alumnos', async () => {
     const escenario = await crearEscenarioBaja(baseDeDatos().em.fork());
     const acceso = await cookieDe(escenario.admin);
     const path = ruta(escenario.profesor.id);
@@ -85,7 +85,7 @@ describe('HU 21 — Dar de baja profesor', () => {
         expect.objectContaining({
           id: escenario.profesor.id,
           estado: 'activo',
-          cantidadAlumnos: 3,
+          cantidadAlumnos: 2,
         }),
         expect.objectContaining({
           id: escenario.otroProfesor.id,

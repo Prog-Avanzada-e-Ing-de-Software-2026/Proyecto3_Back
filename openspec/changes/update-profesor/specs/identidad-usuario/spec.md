@@ -2,7 +2,7 @@
 
 ### Requirement: Solicitud de edición de Profesor
 
-El sistema SHALL permitir editar mediante `PUT /api/profesores/{id}` con el permiso `profesor:editar`. Nombre, email, fecha de nacimiento, documento y teléfono son obligatorios. La fecha de ingreso de Profesor es opcional y conserva su valor si se omite. La API SHALL validar los formatos del alta y confirmar el éxito con `200`, `id` y `mensaje` (HU 19).
+El sistema SHALL permitir editar profesores activos y dados de baja mediante `PUT /api/profesores/{id}` con el permiso `profesor:editar`. Nombre, email, fecha de nacimiento, documento y teléfono son obligatorios. La fecha de ingreso es opcional y conserva su valor si se omite. La API SHALL validar los formatos del alta y confirmar el éxito con `200`, `id` y `mensaje` (HU 19).
 
 #### Scenario: Edición válida
 
@@ -15,14 +15,21 @@ El sistema SHALL permitir editar mediante `PUT /api/profesores/{id}` con el perm
 - **WHEN** el administrador envía una edición válida sin fecha de ingreso
 - **THEN** se conserva la fecha ya registrada
 
+#### Scenario: Edición de un Profesor dado de baja
+
+- **GIVEN** un Profesor y su Usuario asociado dados de baja
+- **WHEN** un actor con permiso de edición envía datos válidos y un email disponible
+- **THEN** la API responde `200` y actualiza los datos del Profesor y el email de su Usuario
+- **AND** ambos conservan su estado de baja y los datos de auditoría de esa baja
+
 #### Scenario: Datos incompletos o inválidos
 
 - **WHEN** se omite un campo obligatorio o se envía un valor inválido
 - **THEN** la API responde `400` y conserva los datos existentes
 
-#### Scenario: Profesor no disponible
+#### Scenario: Profesor inexistente
 
-- **WHEN** un administrador autorizado solicita editar un identificador válido inexistente o dado de baja
+- **WHEN** un actor autorizado solicita editar un identificador válido inexistente
 - **THEN** la API responde `404`
 
 #### Scenario: Falta de autorización
@@ -33,7 +40,7 @@ El sistema SHALL permitir editar mediante `PUT /api/profesores/{id}` con el perm
 #### Scenario: Permiso concedido a otro rol
 
 - **GIVEN** un Usuario autenticado con el permiso `profesor:editar`
-- **WHEN** envía datos válidos para editar un Profesor activo
+- **WHEN** envía datos válidos para editar un Profesor existente
 - **THEN** la API acepta la edición con independencia del nombre del Rol del actor
 
 ### Requirement: Unicidad al editar Profesor
@@ -57,10 +64,11 @@ El sistema SHALL rechazar con `409` el documento que pertenezca a otro Profesor 
 
 ### Requirement: Actualización atómica del email del Profesor
 
-La edición SHALL guardar juntos los cambios al Profesor y al email de su Usuario asociado. El nuevo email SHALL servir como identificador de acceso con la contraseña existente. La edición SHALL registrar la auditoría del Profesor y auditar al Usuario cuando cambie su email (HU 19, RN-32).
+La edición SHALL guardar juntos los cambios al Profesor y al email de su Usuario asociado. El nuevo email SHALL identificar la cuenta y permitir el acceso con la contraseña existente cuando la cuenta esté activa. La edición SHALL registrar la auditoría del Profesor y auditar al Usuario cuando cambie su email (HU 19, RN-32).
 
 #### Scenario: Nuevo email de acceso
 
+- **GIVEN** un Profesor con su Usuario activo
 - **WHEN** el administrador reemplaza el email por uno disponible
 - **THEN** el Profesor puede iniciar sesión con el nuevo email y su contraseña existente
 - **AND** el email anterior deja de identificar a ese Usuario

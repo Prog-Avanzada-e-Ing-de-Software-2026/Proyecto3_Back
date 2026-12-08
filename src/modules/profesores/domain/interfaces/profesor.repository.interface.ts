@@ -10,7 +10,6 @@ import type { ListProfesoresQuery } from './list-profesores.query.js';
 import type { ProfesorNominaData } from './profesor-nomina.js';
 
 export interface IProfesorRepository {
-  findActivoById(id: number): Promise<Profesor | null>;
   findByIdParaBaja(id: number): Promise<Profesor | null>;
 
   // False si cambió el estado leído y no se guardó nada.

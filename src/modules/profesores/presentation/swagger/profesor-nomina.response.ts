@@ -24,7 +24,7 @@ class ProfesorNominaResponse implements ProfesorNominaResult {
     type: 'integer',
     minimum: 0,
     example: 2,
-    description: 'Total de alumnos asignados, incluidos los dados de baja.',
+    description: 'Cantidad de alumnos activos asignados al profesor.',
   })
   cantidadAlumnos!: number;
 

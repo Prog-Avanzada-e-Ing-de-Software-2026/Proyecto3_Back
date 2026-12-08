@@ -7,7 +7,7 @@
 ## Decisions
 
 - Usar `ListProfesoresDto` sobre `PaginationDto`. El controller llama a `ListProfesoresQueryFactory.fromDto` y pasa el objeto `ListProfesoresQuery` al caso de uso. La factory convierte `estado=activo` en `activo: true`, `estado=baja` en `activo: false` y omite `activo` cuando no se recibe estado. Así el repositorio trabaja con el filtro de dominio y la API conserva su vocabulario.
-- Agregar `listProfesores` al `IProfesorRepository` existente e implementarlo en `MikroOrmProfesorRepository`. Una proyección para la lista recupera el email asociado y agrega el número total de alumnos asignados, incluidos los dados de baja en la misma consulta, sin cargar las colecciones. El total de filas cuenta Profesores, con independencia de la cantidad de alumnos.
+- Agregar `listProfesores` al `IProfesorRepository` existente e implementarlo en `MikroOrmProfesorRepository`. Una proyección para la lista recupera el email asociado y agrega el número de alumnos activos asignados en la misma consulta, sin cargar las colecciones. El total de filas cuenta Profesores, con independencia de la cantidad de alumnos.
 - Usar los helpers de búsqueda parcial y paginación y ordenar por nombre e identificador. El caso de uso aplica el mapper al resultado de consulta y arma el sobre `Page`. Una búsqueda sin coincidencias devuelve una página vacía para que el consumidor muestre el aviso.
 - Incluir bajas en esta consulta de nómina, también al obtener el email del Usuario. Mantener los filtros habituales en el resto de las lecturas. Aplicar la autorización en el controller mediante `@RequierePermiso(PROFESOR_CONSULTAR)`.
 

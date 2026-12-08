@@ -35,14 +35,6 @@ export class MikroOrmProfesorRepository implements IProfesorRepository {
     private readonly profesores: EntityRepository<Profesor>,
   ) {}
 
-  findActivoById(id: number): Promise<Profesor | null> {
-    // La edición se prepara fuera de la unidad de trabajo que la guarda.
-    return this.profesores.findOne(
-      { id, activo: true },
-      { disableIdentityMap: true },
-    );
-  }
-
   findByIdIncluyendoBaja(
     id: number,
     refrescar = false,
@@ -145,11 +137,13 @@ export class MikroOrmProfesorRepository implements IProfesorRepository {
       query.nombre,
       ['nombre'],
     );
-    // Contar las mismas asignaciones que elimina la baja, incluso las de alumnos dados de baja.
+    // El conteo por Profesor conserva una fila por perfil al paginar.
     const cantidadAlumnos = raw(`(
       select count(*)::int
       from alumno
       where alumno.profesor_asignado_id = profesor.id
+        and alumno.activo = true
+        and alumno.deleted_at is null
     )`).as('cantidadAlumnos');
 
     const builder = this.profesores
@@ -304,18 +298,16 @@ export class MikroOrmProfesorRepository implements IProfesorRepository {
     actualizarFechaIngreso: boolean,
   ): Promise<boolean> {
     const em = this.profesores.getEntityManager();
-    const vigente = await em.findOne(
-      Profesor,
-      { id: profesor.id, activo: true },
-      { lockMode: LockMode.PESSIMISTIC_WRITE },
-    );
+    const lock = {
+      filters: false,
+      lockMode: LockMode.PESSIMISTIC_WRITE,
+    } as const;
+    const vigente = await em.findOne(Profesor, profesor.id, lock);
     if (vigente === null) {
       return false;
     }
 
-    const usuario = await em.findOne(Usuario, vigente.usuarioId, {
-      lockMode: LockMode.PESSIMISTIC_WRITE,
-    });
+    const usuario = await em.findOne(Usuario, vigente.usuarioId, lock);
     if (usuario === null) {
       throw new ErrorSemantico(
         'no_encontrado',

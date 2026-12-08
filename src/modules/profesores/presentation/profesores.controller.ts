@@ -131,6 +131,8 @@ export class ProfesoresController {
   @RequierePermiso(NOMBRES_PERMISO.PROFESOR_EDITAR)
   @ApiOperation({
     summary: 'Modifica los datos del profesor y el email de su usuario',
+    description:
+      'Admite profesores activos y dados de baja. La edición conserva el estado del perfil y de su cuenta.',
   })
   @ApiOkResponse({
     schema: {
