@@ -28,7 +28,7 @@ import type { AlumnoNominaResult } from '../application/results/alumno-nomina.re
 import type { PerfilAlumnoResult } from '../application/results/perfil-alumno.result.js';
 import { DeactivateAlumnoUseCase } from '../application/use-cases/deactivate-alumno.use-case.js';
 import { ListAlumnosAsignadosUseCase } from '../application/use-cases/list-alumnos-asignados.use-case.js';
-import { ListAlumnosNominaQuery } from '../application/use-cases/list-alumnos-nomina.query.js';
+import { ListAlumnosNominaUseCase } from '../application/use-cases/list-alumnos-nomina.use-case.js';
 import { ReadMiPerfilAlumnoUseCase } from '../application/use-cases/read-mi-perfil-alumno.use-case.js';
 import { AlumnoIdParamsDto } from './dto/alumno-id-params.dto.js';
 import { ListAlumnosAsignadosDto } from './dto/list-alumnos-asignados.dto.js';
@@ -44,7 +44,7 @@ export class AlumnosController {
   constructor(
     private readonly readPerfil: ReadMiPerfilAlumnoUseCase,
     private readonly listAsignados: ListAlumnosAsignadosUseCase,
-    private readonly listNomina: ListAlumnosNominaQuery,
+    private readonly listNomina: ListAlumnosNominaUseCase,
     private readonly deactivateAlumno: DeactivateAlumnoUseCase,
   ) {}
 

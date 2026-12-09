@@ -6,15 +6,12 @@ La nómina administrativa (HU 25) y la consulta de alumnos asignados (HU 22) com
 
 ## Decisions
 
-- **H1 — Una operación de aplicación.** `ListAlumnosNominaQuery.execute(dto)` reemplaza al caso de uso anterior; el controller conserva la ruta, el DTO y OpenAPI. El DTO sigue validando los literales; la consulta distingue `true`, `false` y ausencia, reúne los criterios y compone el resultado. Se descarta encadenar un caso de uso y un Query Object porque no delimitarían responsabilidades distintas.
-- **H2 — SQL en infraestructura, respuesta en aplicación.** `MikroOrmAlumnoNominaReader` vive en `infrastructure/queries/` y devuelve solo `{ items, total }`. Reutiliza la selección de columnas, los aliases, `to_char` para la fecha, el orden nombre/ID y los helpers de coincidencia parcial y paginación SQL. Conserva el conteo de todas las coincidencias, sin límite ni desplazamiento. Aplicación usa `toAlumnoNomina` para armar `profesorAsignado` y `toPage` para calcular `totalPages`; el total de filas no se expone. No se modifica el contrato de `Page<T>` ni sus helpers.
-- **H3 — Contrato de lectura en aplicación.** `IAlumnoNominaReader` y los criterios viven junto al Query Object; `AlumnoNominaData` conserva la unión discriminada para los datos planos de Profesor y pasa a `application/results/`. `AlumnosModule` vincula el lector mediante un token interno. Se retira `listAlumnosNomina` de `IAlumnoRepository` y se reemplaza la excepción anterior: la proyección cruza tres agregados y no pertenece al puerto de un solo agregado. Los demás métodos y los exports del módulo no cambian.
+- Agregar `ListAlumnosNominaUseCase` a `AlumnosModule`. Recibe `ListAlumnosNominaDto`, que extiende `PaginationDto`, como entrada de solo lectura. Valida los filtros booleanos como literales en el DTO; el caso de uso traduce los valores a criterios y no pasa el DTO a persistencia. No agregar un selector de alcance a la HU 22 ni un Query Object que solo delegue.
+- Reutilizar `IAlumnoRepository` con `listAlumnosNomina`; los tipos de entrada y salida del puerto viven en `domain/interfaces/`. Como excepción puntual solicitada para HU 25 a la ubicación de consultas complejas, la proyección queda en `MikroOrmAlumnoRepository` y no en un adaptador de `infrastructure/queries/`. Se seleccionan solo los campos requeridos, sin hidratar los tres agregados ni cambiar el SQL.
+- El repositorio devuelve `Page<AlumnoNominaData>` con los datos planos de asignación. El caso de uso aplica `mapPage` con `toAlumnoNomina` para armar `profesorAsignado` como resumen o `null`, sin recalcular la paginación.
 - Proyectar el email del Usuario incluso si está dado de baja, y usar una unión izquierda con Profesor para no perder alumnos sin asignación. Filtrar por `Alumno.activo` y por nulidad de la relación, no por el estado de Usuario o de Profesor. Limitar cualquier excepción a la baja lógica a esta lectura.
+- Reutilizar `PartialMatchQueryHelper`, `PaginationQueryHelper` y `toPage`. El adaptador aplica los mismos filtros al resultado y al conteo, y ordena por nombre e identificador; la paginación se ejecuta en PostgreSQL. Documentar el sobre y los códigos `200`, `400`, `401` y `403` en OpenAPI.
 - Declarar el permiso específico con `@RequierePermiso` y aplicar el guard vigente. No comprobar el nombre del rol, recargar el actor ni ampliar `alumno:consultar`, que la HU 22 ya consume. Agregar el permiso a la carga inicial de identidad y conservar la reconciliación aditiva del seed.
-
-### Discrepancia de paginación
-
-`AGENTS.md` §5.11 asigna la composición de `Page<T>` al puerto en un punto y a aplicación en «Ejecución y proyección». Para HU 25 se propone seguir este segundo criterio, que coincide con `docs/agreements/arquitectura.md` §6. La aclaración de la guía, los comentarios de los helpers y la migración de otros consumidores (incluido `listarAsignados`, HU 22) quedan fuera del refactor.
 
 ## Risks / Trade-offs
 
@@ -25,8 +22,6 @@ La nómina administrativa (HU 25) y la consulta de alumnos asignados (HU 22) com
 
 No hay migración de esquema. En instalaciones existentes, ejecutar la carga de identidad solo con autorización del entorno y verificar que exista la clave y la asignación a Administrador antes de ofrecer el endpoint. Para revertir, retirar el endpoint y su referencia en código; no borrar automáticamente el permiso ni las asignaciones persistidas. Cualquier limpieza de datos requiere autorización independiente.
 
-Revertir solo este refactor implica restaurar el adaptador y el contrato internos previos; no retirar el endpoint ni modificar datos, permisos o esquema.
-
 ## Verification
 
-Probar el Query Object con Vitest y un doble de su puerto: criterios booleanos y ausentes, traslado de nombre y paginación, filas con y sin Profesor y composición del resultado a partir del total filtrado. Reutilizar las suites existentes con PostgreSQL 18 y Testcontainers para verificar bajas, contrato HTTP, permiso efectivo (RN-34), regresión de HU 22 y carga inicial. Completar en los casos técnicos existentes la evidencia de conteo con todos los filtros combinados y de una página fuera del rango con coincidencias. No agregar casos oficiales de HU 25 ni duplicar la cobertura vigente.
+Probar con Vitest y PostgreSQL 18 mediante Testcontainers los filtros combinados, la proyección de bajas y el conteo paginado. En HTTP, cubrir el contrato y el permiso efectivo con la aplicación inicializada, y preservar la HU 22. Comprobar la carga inicial y su idempotencia en una base aislada, sin duplicar cobertura entre capas. No se generan casos oficiales del plan de pruebas.
