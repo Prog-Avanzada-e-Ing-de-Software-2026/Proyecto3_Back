@@ -81,8 +81,8 @@ export class UpdatePlanUseCase {
       this.findEjercicios,
     );
 
-    const ahora = new Date();
-    const hoy = fechaHoyArgentina();
+    const instanteDeEdicion = new Date();
+    const fechaDeNegocio = fechaHoyArgentina(instanteDeEdicion);
     const removidos = plan.actualizar({
       objetivo: referencias.objetivo,
       fechaDesde: dto.fechaDesde,
@@ -102,17 +102,17 @@ export class UpdatePlanUseCase {
           segundosDeDescanso: prescripcion.segundosDeDescanso,
         }),
       ),
-      hoy,
+      fechaDeNegocio,
       actorId,
-      ahora,
+      instanteDeEdicion,
     });
 
     // La auditoría de la edición la escribe el flujo de aplicación.
-    plan.updatedAt = ahora;
+    plan.updatedAt = instanteDeEdicion;
     plan.updatedById = actorId;
     for (const dia of plan.diasPlan.getItems()) {
       if (dia.id !== undefined) {
-        dia.updatedAt = ahora;
+        dia.updatedAt = instanteDeEdicion;
         dia.updatedById = actorId;
       }
     }
@@ -122,6 +122,6 @@ export class UpdatePlanUseCase {
     );
 
     const actualizado = await this.planes.actualizar(plan, removidos);
-    return toPlanDetallado(actualizado, fotos, hoy);
+    return toPlanDetallado(actualizado, fotos, fechaDeNegocio);
   }
 }
