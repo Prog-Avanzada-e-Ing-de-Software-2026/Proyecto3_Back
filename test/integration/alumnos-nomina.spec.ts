@@ -223,6 +223,29 @@ describe('HU 25 — Nómina de alumnos', () => {
     expect(segunda.body.items.map((item: { id: number }) => item.id)).toEqual(
       ids.slice(4, 8),
     );
+
+    const activosAsignados = escenario.asignados
+      .map(({ id }) => id)
+      .filter((id) => id !== escenario.bajaAsignado.id)
+      .sort((a, b) => a - b);
+    const filtros = '?nombre=garcia&activo=true&conProfesor=true&limit=5';
+    const filtrada = await consultar(`${filtros}&page=2`).expect(200);
+    expect(filtrada.body).toEqual({
+      items: expect.any(Array),
+      page: 2,
+      limit: 5,
+      totalPages: 2,
+    });
+    expect(filtrada.body.items.map((item: { id: number }) => item.id)).toEqual(
+      activosAsignados.slice(5),
+    );
+    const fueraDeRango = await consultar(`${filtros}&page=3`).expect(200);
+    expect(fueraDeRango.body).toEqual({
+      items: [],
+      page: 3,
+      limit: 5,
+      totalPages: 2,
+    });
   });
 
   it.each([
