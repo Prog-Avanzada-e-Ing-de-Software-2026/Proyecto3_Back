@@ -10,11 +10,6 @@ import {
   Property,
 } from '@mikro-orm/decorators/legacy';
 import { ErrorSemantico } from '../../../../common/domain/errors/error-semantico.js';
-import {
-  exigirActor,
-  exigirFechaCalendario,
-  exigirMomento,
-} from '../../../../common/domain/validaciones.js';
 // oxlint-disable-next-line import/no-cycle -- el alumno declara la colección inversa de sus planes.
 import { Alumno } from '../../../alumnos/domain/entities/alumno.entity.js';
 // oxlint-disable-next-line import/no-cycle -- el profesor declara la colección inversa de sus planes.
@@ -29,18 +24,11 @@ import { DiaDelPlan } from './dia-del-plan.entity.js';
 import { PrescripcionSemanal } from '../value-objects/prescripcion-semanal.vo.js';
 // oxlint-disable-next-line import/no-cycle -- el catálogo vuelve al plan a través de los entrenamientos.
 import { EjercicioPlanificado } from '../value-objects/ejercicio-planificado.vo.js';
-import type { ActualizarPlanDatos } from '../interfaces/plan.input.js';
-import { PlanValidator } from '../services/plan.validator.js';
+import type { ActualizarPlanInput } from '../interfaces/plan.input.js';
+import type { HijosDelPlanRemovidos } from '../interfaces/plan-edicion.interface.js';
+// oxlint-disable-next-line import/no-cycle -- el plan aplica la reconciliación preparada.
+import { PlanReconciler } from '../services/plan.reconciler.js';
 export type SituacionPlan = 'finalizado' | 'vigente' | 'futuro';
-
-/**
- * Hijos que la edición deja fuera del agregado y que el puerto debe eliminar.
- */
-export interface HijosDelPlanRemovidos {
-  ejercicios: EjercicioPlanificado[];
-  dias: DiaDelPlan[];
-  prescripcionesSemanales: PrescripcionSemanal[];
-}
 
 /**
  * Raíz del agregado Plan: la planificación mensual que un profesor arma para un
@@ -199,17 +187,8 @@ export class Plan {
    * registro y entrenamientos. Devuelve los hijos que quedaron fuera del
    * agregado para que el puerto los elimine.
    */
-  actualizar(datos: ActualizarPlanDatos): HijosDelPlanRemovidos {
-    const validator = new PlanValidator();
-    const actor = exigirActor(datos.actorId);
-    const momento = exigirMomento(datos.ahora);
-    const fechaDesde = exigirFechaCalendario(datos.fechaDesde, 'FECHA_DESDE');
-    const movilidad = datos.movilidad ?? [];
-    const core = datos.core ?? [];
-    const dias = datos.dias ?? [];
-    const prescripciones = datos.prescripcionesSemanales ?? [];
-
-    if (this.situacion(datos.hoy) === 'finalizado') {
+  actualizar(datos: ActualizarPlanInput): HijosDelPlanRemovidos {
+    if (this.situacion(datos.fechaDeNegocio) === 'finalizado') {
       throw new ErrorSemantico(
         'conflicto',
         'PLAN_FINALIZADO',
@@ -217,144 +196,25 @@ export class Plan {
       );
     }
 
-    validator.validarComposicion(
-      movilidad,
-      core,
-      dias,
-      prescripciones,
-      datos.cantidadSemanas,
-    );
-
-    const fechaHasta = validator.calcularFechaHasta(
-      fechaDesde,
-      datos.cantidadSemanas,
-    );
-    const comentario = validator.normalizarComentario(datos.comentario);
-    const auditoria = {
-      createdAt: momento,
-      createdById: actor,
-      updatedAt: null,
-      updatedById: null,
-      deletedAt: null,
-      deletedById: null,
-    } as const;
-
-    // Se construyen y validan todos los hijos nuevos antes de tocar el agregado.
-    const nuevasMovilidad = movilidad.map((ejercicio, indice) =>
-      EjercicioPlanificado.crear({
-        ejercicio,
-        orden: indice + 1,
-        ...auditoria,
-      }),
-    );
-    const nuevoCore = core.map((ejercicio, indice) =>
-      EjercicioPlanificado.crear({
-        ejercicio,
-        orden: indice + 1,
-        ...auditoria,
-      }),
-    );
-
-    const diasActuales = this.diasPlan
-      .getItems()
-      .slice()
-      .sort((a, b) => a.orden - b.orden);
-    const diasPorId = new Map(
-      diasActuales
-        .filter((dia) => dia.id !== undefined)
-        .map((dia) => [dia.id, dia]),
-    );
-    const idsUsados = new Set<number>();
-    const diasConservados: {
-      dia: DiaDelPlan;
-      orden: number;
-      ejercicios: EjercicioPlanificado[];
-    }[] = [];
-    const diasNuevos: DiaDelPlan[] = [];
-
-    dias.forEach((dia, indice) => {
-      const orden = indice + 1;
-      if (dia.id !== undefined) {
-        const existente = diasPorId.get(dia.id);
-        if (existente === undefined) {
-          throw new ErrorSemantico(
-            'entrada_invalida',
-            'DIA_NO_PERTENECE_AL_PLAN',
-            'El día indicado no pertenece al plan.',
-          );
-        }
-        if (idsUsados.has(dia.id)) {
-          throw new ErrorSemantico(
-            'entrada_invalida',
-            'DIA_REPETIDO',
-            'Un día no puede repetirse en el plan.',
-          );
-        }
-        idsUsados.add(dia.id);
-        diasConservados.push({
-          dia: existente,
-          orden,
-          ejercicios: dia.fuerza.map((ejercicio, posicion) =>
-            EjercicioPlanificado.crear({
-              ejercicio,
-              orden: posicion + 1,
-              ...auditoria,
-            }),
-          ),
-        });
-        return;
-      }
-
-      diasNuevos.push(
-        DiaDelPlan.crear({
-          plan: this,
-          orden,
-          fuerza: dia.fuerza,
-          ...auditoria,
-        }),
-      );
-    });
-
-    const nuevasPrescripciones = prescripciones.map(
-      (prescripcion, indice) =>
-        PrescripcionSemanal.crear({
-          plan: this,
-          nroSemana: indice + 1,
-          ...prescripcion,
-          ...auditoria,
-        }),
-    );
-
-    const removidos: HijosDelPlanRemovidos = {
-      ejercicios: [
-        ...this.movilidad.getItems(),
-        ...this.core.getItems(),
-        ...diasConservados.flatMap(({ dia }) => dia.ejercicios.getItems()),
-      ],
-      dias: diasActuales.filter((dia) => !idsUsados.has(dia.id)),
-      prescripcionesSemanales: [...this.prescripcionesSemanales.getItems()],
-    };
-    for (const dia of removidos.dias) {
-      removidos.ejercicios.push(...dia.ejercicios.getItems());
-    }
+    const { diasConservados, ...edicion } = PlanReconciler.preparar(this, datos);
 
     // Recién ahora se aplica, con todos los valores ya validados.
-    this.objetivo = datos.objetivo;
-    this.fechaDesde = fechaDesde;
-    this.fechaHasta = fechaHasta;
-    this.comentario = comentario;
-    this.movilidad.set(nuevasMovilidad);
-    this.core.set(nuevoCore);
+    this.objetivo = edicion.objetivo;
+    this.fechaDesde = edicion.fechaDesde;
+    this.fechaHasta = edicion.fechaHasta;
+    this.comentario = edicion.comentario;
+    this.movilidad.set(edicion.movilidad);
+    this.core.set(edicion.core);
     this.diasPlan.set([
       ...diasConservados.map(({ dia, orden, ejercicios }) => {
         dia.orden = orden;
         dia.ejercicios.set(ejercicios);
         return dia;
       }),
-      ...diasNuevos,
+      ...edicion.diasNuevos,
     ]);
-    this.prescripcionesSemanales.set(nuevasPrescripciones);
+    this.prescripcionesSemanales.set(edicion.prescripcionesSemanales);
 
-    return removidos;
+    return edicion.removidos;
   }
 }

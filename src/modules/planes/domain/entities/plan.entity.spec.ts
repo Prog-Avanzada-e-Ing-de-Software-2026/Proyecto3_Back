@@ -7,7 +7,7 @@ import { ObjetivoPlan } from '../../../catalogo/objetivos-plan/domain/entities/o
 import { Profesor } from '../../../profesores/domain/entities/profesor.entity.js';
 import { PlanFactory } from '../factories/plan.factory.js';
 import type {
-  ActualizarPlanDatos,
+  ActualizarPlanInput,
   CrearPlanInput,
   CrearPrescripcionSemanal,
 } from '../interfaces/plan.input.js';
@@ -421,8 +421,8 @@ describe('Plan.actualizar', () => {
   }
 
   function datosBase(
-    overrides: Partial<ActualizarPlanDatos> = {},
-  ): ActualizarPlanDatos {
+    overrides: Partial<ActualizarPlanInput> = {},
+  ): ActualizarPlanInput {
     return {
       objetivo: Object.assign(new ObjetivoPlan(), {
         id: 30,
@@ -440,9 +440,9 @@ describe('Plan.actualizar', () => {
         rir: 2,
         segundosDeDescanso: 90,
       })),
-      hoy: '2026-01-20',
+      fechaDeNegocio: '2026-01-20',
       actorId: 99,
-      ahora: new Date('2026-01-15T10:00:00Z'),
+      instanteDeEdicion: new Date('2026-01-15T10:00:00Z'),
       ...overrides,
     };
   }
@@ -526,7 +526,7 @@ describe('Plan.actualizar', () => {
     const plan = planConDosDias();
 
     expect(
-      codigo(() => plan.actualizar(datosBase({ hoy: '2026-03-01' }))),
+      codigo(() => plan.actualizar(datosBase({ fechaDeNegocio: '2026-03-01' }))),
     ).toBe('PLAN_FINALIZADO');
   });
 
