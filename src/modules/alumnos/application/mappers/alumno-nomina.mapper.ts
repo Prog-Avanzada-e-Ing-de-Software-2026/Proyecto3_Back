@@ -1,4 +1,4 @@
-import type { AlumnoNominaData } from '../../domain/interfaces/alumno-nomina-data.interface.js';
+import type { AlumnoNominaData } from '../results/alumno-nomina-data.interface.js';
 import type { AlumnoNominaResult } from '../results/alumno-nomina.result.js';
 
 export function toAlumnoNomina(data: AlumnoNominaData): AlumnoNominaResult {

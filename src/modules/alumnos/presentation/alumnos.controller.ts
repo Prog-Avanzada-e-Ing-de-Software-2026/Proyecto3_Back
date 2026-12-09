@@ -33,6 +33,7 @@ import { ReadMiPerfilAlumnoUseCase } from '../application/use-cases/read-mi-perf
 import { AlumnoIdParamsDto } from './dto/alumno-id-params.dto.js';
 import { ListAlumnosAsignadosDto } from './dto/list-alumnos-asignados.dto.js';
 import { ListAlumnosNominaDto } from './dto/list-alumnos-nomina.dto.js';
+import { ListAlumnosNominaQueryFactory } from './factories/list-alumnos-nomina-query.factory.js';
 import { PageAlumnosNominaResponse } from './swagger/alumno-nomina.response.js';
 import { PageAlumnosAsignadosResponse } from './swagger/alumno-asignado.response.js';
 import { PerfilAlumnoResponse } from './swagger/perfil-alumno.response.js';
@@ -99,7 +100,8 @@ export class AlumnosController {
   listarNomina(
     @Query() dto: ListAlumnosNominaDto,
   ): Promise<Page<AlumnoNominaResult>> {
-    return this.listNomina.execute(dto);
+    const query = ListAlumnosNominaQueryFactory.fromDto(dto);
+    return this.listNomina.execute(query);
   }
 
   @Get('me')
