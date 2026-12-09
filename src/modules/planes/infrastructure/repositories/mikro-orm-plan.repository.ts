@@ -1,11 +1,14 @@
 import { TransactionContext } from '@mikro-orm/core';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { Transactional } from '@mikro-orm/decorators/legacy';
+import { sql } from '@mikro-orm/postgresql';
 import type { EntityRepository } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import { ErrorSemantico } from '../../../../common/domain/errors/error-semantico.js';
 import { PaginationQueryHelper } from '../../../../common/infrastructure/queries/pagination-query-helper.js';
+import { Alumno } from '../../../alumnos/domain/entities/alumno.entity.js';
 import { Plan } from '../../domain/entities/plan.entity.js';
+import type { FilaAlumnoSeguimiento } from '../../domain/interfaces/alumnos-seguimiento.interface.js';
 import type {
   ListPlanesQuery,
   PlanesListados,
@@ -132,6 +135,63 @@ export class MikroOrmPlanRepository implements IPlanRepository {
     );
 
     return { items, total, cantidades };
+  }
+
+  async buscarSeguimiento(
+    profesorId: number,
+    hoy: string,
+  ): Promise<FilaAlumnoSeguimiento[]> {
+    const em = this.repositorio.getEntityManager();
+
+    // El plan vigente se resuelve con un subquery escalar porque el QueryBuilder
+    // no admite varias condiciones en el ON de un LEFT JOIN por la API de
+    // condiciones. El orden determinista desempata por la fecha de fin mayor.
+    const filasBase = await em
+      .createQueryBuilder(Alumno, 'a')
+      .select(['a.id', 'a.nombre'])
+      .addSelect(
+        sql`(select pv.fecha_hasta from plan pv
+           where pv.alumno_id = a.id
+             and pv.deleted_at is null
+             and pv.fecha_desde <= ${hoy}
+             and pv.fecha_hasta >= ${hoy}
+           order by pv.fecha_hasta desc
+           limit 1)`.as('fechaFinVigente'),
+      )
+      .where({ 'a.profesorAsignado': profesorId })
+      .andWhere({ 'a.activo': true })
+      .andWhere({ 'a.deletedAt': null })
+      .orderBy({ 'a.nombre': 'asc', 'a.id': 'asc' })
+      .execute<
+        { id: number; nombre: string; fechaFinVigente: string | null }[]
+      >();
+
+    if (filasBase.length === 0) return [];
+
+    const ids = filasBase.map((fila) => fila.id);
+
+    const proximos = await em
+      .createQueryBuilder(Plan, 'p')
+      .select([
+        sql`p.alumno_id`.as('alumnoId'),
+        sql`min(p.fecha_desde)`.as('fechaInicioSiguientePlan'),
+      ])
+      .where({ 'p.deletedAt': null })
+      .andWhere({ 'p.fechaDesde': { $gt: hoy } })
+      .andWhere({ 'p.alumno': { $in: ids } })
+      .groupBy('p.alumno')
+      .execute<{ alumnoId: number; fechaInicioSiguientePlan: string }[]>();
+
+    const proximosMap = new Map(
+      proximos.map((fila) => [fila.alumnoId, fila.fechaInicioSiguientePlan]),
+    );
+
+    return filasBase.map((fila) => ({
+      alumnoId: fila.id,
+      alumnoNombre: fila.nombre,
+      fechaFinVigente: fila.fechaFinVigente ?? null,
+      fechaInicioSiguientePlan: proximosMap.get(fila.id) ?? null,
+    }));
   }
 
   findVigenteByAlumno(alumnoId: number, hoy: string): Promise<Plan | null> {

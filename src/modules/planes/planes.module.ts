@@ -13,9 +13,8 @@ import { GetPlanVigenteUseCase } from './application/use-cases/get-plan-vigente.
 import { ListPlanesUseCase } from './application/use-cases/list-planes.use-case.js';
 import { Plan } from './domain/entities/plan.entity.js';
 import { ConsultaPlanesValidator } from './domain/services/consulta-planes.validator.js';
-import { MikroOrmAlumnosSeguimientoReader } from './infrastructure/queries/mikro-orm-alumnos-seguimiento.reader.js';
 import { MikroOrmPlanRepository } from './infrastructure/repositories/mikro-orm-plan.repository.js';
-import { ALUMNOS_SEGUIMIENTO_READER, PLAN_REPOSITORY } from './planes.repository-tokens.js';
+import { PLAN_REPOSITORY } from './planes.repository-tokens.js';
 import { PlanesController } from './presentation/planes.controller.js';
 
 @Module({
@@ -37,7 +36,6 @@ import { PlanesController } from './presentation/planes.controller.js';
     GetPlanDetalleUseCase,
     ListAlumnosSeguimientoUseCase,
     { provide: PLAN_REPOSITORY, useClass: MikroOrmPlanRepository },
-    { provide: ALUMNOS_SEGUIMIENTO_READER, useClass: MikroOrmAlumnosSeguimientoReader },
   ],
 })
 export class PlanesModule {}

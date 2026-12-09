@@ -3,27 +3,22 @@ import { fechaHoyArgentina } from '../../../../common/application/tiempo/fecha-h
 import { ErrorSemantico } from '../../../../common/domain/errors/error-semantico.js';
 import { FindProfesorActivoByUsuarioIdUseCase } from '../../../profesores/application/use-cases/find-profesor-activo-by-usuario-id.use-case.js';
 import { clasificarAlumnoSeguimiento } from '../../domain/services/clasificar-alumno-seguimiento.js';
+import { sumarDiasISO } from '../../domain/services/fecha-iso.js';
+import type { IPlanRepository } from '../../domain/interfaces/plan.repository.interface.js';
 import type {
   AlumnosSeguimientoResult,
   ItemAlumnoSeguimiento,
 } from '../results/alumnos-seguimiento.result.js';
-import type { IAlumnosSeguimientoReader } from './alumnos-seguimiento.query.interface.js';
 import type { SeguimientoQueryDto } from '../../presentation/dto/seguimiento-query.dto.js';
-import { ALUMNOS_SEGUIMIENTO_READER } from '../../planes.repository-tokens.js';
-
-function sumarDiasISO(fecha: string, dias: number): string {
-  const [a, m, d] = fecha.split('-').map(Number);
-  const f = new Date(Date.UTC(a, m - 1, d));
-  f.setUTCDate(f.getUTCDate() + dias);
-  return f.toISOString().slice(0, 10);
-}
+import { PLAN_REPOSITORY } from '../../planes.repository-tokens.js';
+import { toItemAlumnoSeguimiento } from '../mappers/alumno-seguimiento.mapper.js';
 
 @Injectable()
 export class ListAlumnosSeguimientoUseCase {
   constructor(
     private readonly profesorActivo: FindProfesorActivoByUsuarioIdUseCase,
-    @Inject(ALUMNOS_SEGUIMIENTO_READER)
-    private readonly reader: IAlumnosSeguimientoReader,
+    @Inject(PLAN_REPOSITORY)
+    private readonly planes: IPlanRepository,
   ) {}
 
   async execute(
@@ -41,7 +36,7 @@ export class ListAlumnosSeguimientoUseCase {
 
     const hoy = fechaHoyArgentina();
     const fechaLimite = sumarDiasISO(hoy, dto.dias);
-    const filas = await this.reader.buscar(profesor.id, hoy);
+    const filas = await this.planes.buscarSeguimiento(profesor.id, hoy);
 
     const items: ItemAlumnoSeguimiento[] = [];
     for (const fila of filas) {
@@ -53,11 +48,7 @@ export class ListAlumnosSeguimientoUseCase {
         fechaLimite,
       );
       if (clasificacion !== null) {
-        items.push({
-          alumno: { id: fila.alumnoId, nombre: fila.alumnoNombre },
-          estado: clasificacion.estado,
-          fechaFin: clasificacion.fechaFin,
-        });
+        items.push(toItemAlumnoSeguimiento(fila, clasificacion));
       }
     }
 

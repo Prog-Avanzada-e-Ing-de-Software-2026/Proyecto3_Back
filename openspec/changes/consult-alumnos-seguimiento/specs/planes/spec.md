@@ -4,7 +4,7 @@
 
 ### Requirement: Listar alumnos sin plan o plan por terminar
 
-El sistema SHALL exponer `GET /api/planes/seguimiento?dias=N`, sin paginación, y responder `200` con `{ items: [{ alumno: { id, nombre }, estado: 'sin_plan' | 'por_terminar', fechaFin: string | null }] }`. Un alumno sin plan vigente SHALL figurar `sin_plan` con `fechaFin: null`, aun teniendo un plan futuro; con plan vigente que termina dentro de N días SHALL figurar `por_terminar` con `fechaFin` en su fecha de fin (HU 5 y RN-08).
+El sistema SHALL exponer `GET /api/planes/seguimiento?dias=N`, sin paginación, y responder `200` con `{ items: [{ alumno: { id, nombre }, estado: 'sin_plan' | 'por_terminar', fechaFin: string | null }] }`. Un alumno sin plan vigente hoy SHALL figurar `sin_plan` con `fechaFin: null`, aun teniendo un plan futuro o finalizado; con plan vigente que termina dentro de la ventana inclusiva `hoy..hoy+N` SHALL figurar `por_terminar` con `fechaFin` en su fecha de fin (HU 5 y RN-08).
 
 #### Scenario: Alumno sin plan vigente
 
@@ -42,7 +42,7 @@ El sistema SHALL aceptar `dias` como entero mayor o igual a 1, por defecto 7. Un
 
 ### Requirement: Excluir alumnos con plan posterior en la semana próxima
 
-El sistema SHALL excluir de `por_terminar` al alumno con un plan posterior que inicia en la semana calendario lunes-domingo inmediatamente siguiente a la finalización de su plan vigente. Un plan por terminar sin plan posterior en esa semana SHALL figurar `por_terminar` (HU 5, RN-09 y RN-40).
+El sistema SHALL excluir de `por_terminar` al alumno con un plan posterior que inicia en la semana calendario lunes-domingo inmediatamente siguiente a la finalización de su plan vigente. La exclusión aplica únicamente a `por_terminar`, no a `sin_plan`. Un plan por terminar sin plan posterior en esa semana SHALL figurar `por_terminar` (HU 5, RN-09 y RN-40).
 
 #### Scenario: Plan posterior en la semana próxima
 

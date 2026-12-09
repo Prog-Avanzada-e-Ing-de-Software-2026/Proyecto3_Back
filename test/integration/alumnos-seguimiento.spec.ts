@@ -6,7 +6,7 @@ import { CategoriaEjercicio } from '../../src/modules/catalogo/categorias-ejerci
 import { Ejercicio } from '../../src/modules/catalogo/ejercicios/domain/entities/ejercicio.entity.js';
 import { ObjetivoPlan } from '../../src/modules/catalogo/objetivos-plan/domain/entities/objetivo-plan.entity.js';
 import { Unidad } from '../../src/modules/catalogo/unidades/domain/entities/unidad.entity.js';
-import { MikroOrmAlumnosSeguimientoReader } from '../../src/modules/planes/infrastructure/queries/mikro-orm-alumnos-seguimiento.reader.js';
+import { MikroOrmPlanRepository } from '../../src/modules/planes/infrastructure/repositories/mikro-orm-plan.repository.js';
 import { Profesor } from '../../src/modules/profesores/domain/entities/profesor.entity.js';
 import { Plan } from '../../src/modules/planes/domain/entities/plan.entity.js';
 import {
@@ -189,13 +189,13 @@ afterAll(async () => {
   if (entorno) await cerrarPostgres(entorno);
 });
 
-describe('MikroOrmAlumnosSeguimientoReader', () => {
+describe('MikroOrmPlanRepository.buscarSeguimiento', () => {
   it('[RN-26][RN-35] excluye alumnos dados de baja y no asignados', async () => {
     const semilla = await seed();
     const em = entorno.orm.em.fork();
-    const reader = new MikroOrmAlumnosSeguimientoReader(em.getRepository(Plan));
+    const repo = new MikroOrmPlanRepository(em.getRepository(Plan));
 
-    const filas = await reader.buscar(semilla.profesor1Id, '2026-03-01');
+    const filas = await repo.buscarSeguimiento(semilla.profesor1Id, '2026-03-01');
 
     const ids = filas.map((f) => f.alumnoId);
     expect(ids).not.toContain(semilla.alumnoBajaId);
@@ -205,9 +205,9 @@ describe('MikroOrmAlumnosSeguimientoReader', () => {
   it('[RN-08] LEFT JOIN deja fechaFinVigente null sin plan vigente', async () => {
     const semilla = await seed();
     const em = entorno.orm.em.fork();
-    const reader = new MikroOrmAlumnosSeguimientoReader(em.getRepository(Plan));
+    const repo = new MikroOrmPlanRepository(em.getRepository(Plan));
 
-    const filas = await reader.buscar(semilla.profesor1Id, '2026-03-01');
+    const filas = await repo.buscarSeguimiento(semilla.profesor1Id, '2026-03-01');
 
     const alumno1 = filas.find((f) => f.alumnoId === semilla.alumno1Id);
     expect(alumno1).toBeDefined();
@@ -218,9 +218,9 @@ describe('MikroOrmAlumnosSeguimientoReader', () => {
     const semilla = await seed();
     await insertarPlan(semilla, semilla.alumno1Id, '2026-02-20');
     const em = entorno.orm.em.fork();
-    const reader = new MikroOrmAlumnosSeguimientoReader(em.getRepository(Plan));
+    const repo = new MikroOrmPlanRepository(em.getRepository(Plan));
 
-    const filas = await reader.buscar(semilla.profesor1Id, '2026-03-01');
+    const filas = await repo.buscarSeguimiento(semilla.profesor1Id, '2026-03-01');
 
     const alumno1 = filas.find((f) => f.alumnoId === semilla.alumno1Id);
     expect(alumno1).toBeDefined();
@@ -232,9 +232,9 @@ describe('MikroOrmAlumnosSeguimientoReader', () => {
     await insertarPlan(semilla, semilla.alumno1Id, '2026-02-20');
     await insertarPlan(semilla, semilla.alumno1Id, '2026-04-01');
     const em = entorno.orm.em.fork();
-    const reader = new MikroOrmAlumnosSeguimientoReader(em.getRepository(Plan));
+    const repo = new MikroOrmPlanRepository(em.getRepository(Plan));
 
-    const filas = await reader.buscar(semilla.profesor1Id, '2026-03-01');
+    const filas = await repo.buscarSeguimiento(semilla.profesor1Id, '2026-03-01');
 
     const alumno1 = filas.find((f) => f.alumnoId === semilla.alumno1Id);
     expect(alumno1).toBeDefined();
@@ -244,9 +244,9 @@ describe('MikroOrmAlumnosSeguimientoReader', () => {
   it('orden estable por nombre e id', async () => {
     const semilla = await seed();
     const em = entorno.orm.em.fork();
-    const reader = new MikroOrmAlumnosSeguimientoReader(em.getRepository(Plan));
+    const repo = new MikroOrmPlanRepository(em.getRepository(Plan));
 
-    const filas = await reader.buscar(semilla.profesor1Id, '2026-03-01');
+    const filas = await repo.buscarSeguimiento(semilla.profesor1Id, '2026-03-01');
 
     expect(filas.map((f) => f.alumnoNombre)).toEqual(['Alumno Dos', 'Alumno Uno']);
   });

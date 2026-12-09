@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { clasificarAlumnoSeguimiento } from './clasificar-alumno-seguimiento.js';
-import type { EntradaClasificacionSeguimiento } from './seguimiento.types.js';
+import type { EntradaClasificacionSeguimiento } from '../interfaces/clasificacion-seguimiento.interface.js';
 
 function entrada(
   overrides: Partial<EntradaClasificacionSeguimiento> = {},

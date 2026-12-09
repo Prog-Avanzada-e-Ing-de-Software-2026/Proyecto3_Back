@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ErrorSemantico } from '../../../../common/domain/errors/error-semantico.js';
 import type { FindProfesorActivoByUsuarioIdUseCase } from '../../../profesores/application/use-cases/find-profesor-activo-by-usuario-id.use-case.js';
-import type { IAlumnosSeguimientoReader } from './alumnos-seguimiento.query.interface.js';
-import type { FilaAlumnoSeguimiento } from './alumnos-seguimiento.query.interface.js';
+import type { FilaAlumnoSeguimiento } from '../../domain/interfaces/alumnos-seguimiento.interface.js';
+import type { IPlanRepository } from '../../domain/interfaces/plan.repository.interface.js';
 import { ListAlumnosSeguimientoUseCase } from './list-alumnos-seguimiento.use-case.js';
 
 function fila(
@@ -19,9 +19,9 @@ function fila(
 
 function construir(
   profesor: FindProfesorActivoByUsuarioIdUseCase,
-  reader: IAlumnosSeguimientoReader,
+  repo: IPlanRepository,
 ) {
-  return new ListAlumnosSeguimientoUseCase(profesor, reader);
+  return new ListAlumnosSeguimientoUseCase(profesor, repo);
 }
 
 describe('ListAlumnosSeguimientoUseCase', () => {
@@ -29,29 +29,28 @@ describe('ListAlumnosSeguimientoUseCase', () => {
     const profesor = {
       execute: vi.fn().mockResolvedValue(null),
     } as unknown as FindProfesorActivoByUsuarioIdUseCase;
-    const reader = {
-      buscar: vi.fn(),
-    } as unknown as IAlumnosSeguimientoReader;
+    const buscarSeguimiento = vi.fn();
+    const repo = { buscarSeguimiento } as unknown as IPlanRepository;
 
     await expect(
-      construir(profesor, reader).execute({ dias: 7 }, 99),
+      construir(profesor, repo).execute({ dias: 7 }, 99),
     ).rejects.toMatchObject({
       constructor: ErrorSemantico,
       codigo: 'PROFESOR_NO_ACTIVO',
       categoria: 'prohibido',
     });
-    expect(reader.buscar).not.toHaveBeenCalled();
+    expect(buscarSeguimiento).not.toHaveBeenCalled();
   });
 
   it('vacío → { items: [] }', async () => {
     const profesor = {
       execute: vi.fn().mockResolvedValue({ id: 10 }),
     } as unknown as FindProfesorActivoByUsuarioIdUseCase;
-    const reader = {
-      buscar: vi.fn().mockResolvedValue([]),
-    } as unknown as IAlumnosSeguimientoReader;
+    const repo = {
+      buscarSeguimiento: vi.fn().mockResolvedValue([]),
+    } as unknown as IPlanRepository;
 
-    const resultado = await construir(profesor, reader).execute(
+    const resultado = await construir(profesor, repo).execute(
       { dias: 7 },
       99,
     );
@@ -63,13 +62,12 @@ describe('ListAlumnosSeguimientoUseCase', () => {
     const profesor = {
       execute: vi.fn().mockResolvedValue({ id: 10 }),
     } as unknown as FindProfesorActivoByUsuarioIdUseCase;
-    const reader = {
-      buscar: vi.fn().mockResolvedValue([]),
-    } as unknown as IAlumnosSeguimientoReader;
+    const buscarSeguimiento = vi.fn().mockResolvedValue([]);
+    const repo = { buscarSeguimiento } as unknown as IPlanRepository;
 
-    await construir(profesor, reader).execute({ dias: 7 }, 99);
+    await construir(profesor, repo).execute({ dias: 7 }, 99);
 
-    expect(reader.buscar).toHaveBeenCalledWith(
+    expect(buscarSeguimiento).toHaveBeenCalledWith(
       10,
       expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
     );
@@ -79,8 +77,8 @@ describe('ListAlumnosSeguimientoUseCase', () => {
     const profesor = {
       execute: vi.fn().mockResolvedValue({ id: 10 }),
     } as unknown as FindProfesorActivoByUsuarioIdUseCase;
-    const reader = {
-      buscar: vi.fn().mockResolvedValue([
+    const repo = {
+      buscarSeguimiento: vi.fn().mockResolvedValue([
         fila({ alumnoId: 1, alumnoNombre: 'Sin Plan', fechaFinVigente: null }),
         fila({
           alumnoId: 2,
@@ -88,9 +86,9 @@ describe('ListAlumnosSeguimientoUseCase', () => {
           fechaFinVigente: '2026-03-10',
         }),
       ]),
-    } as unknown as IAlumnosSeguimientoReader;
+    } as unknown as IPlanRepository;
 
-    const resultado = await construir(profesor, reader).execute(
+    const resultado = await construir(profesor, repo).execute(
       { dias: 7 },
       99,
     );
@@ -109,8 +107,8 @@ describe('ListAlumnosSeguimientoUseCase', () => {
     const profesor = {
       execute: vi.fn().mockResolvedValue({ id: 10 }),
     } as unknown as FindProfesorActivoByUsuarioIdUseCase;
-    const reader = {
-      buscar: vi.fn().mockResolvedValue([
+    const repo = {
+      buscarSeguimiento: vi.fn().mockResolvedValue([
         fila({
           alumnoId: 1,
           alumnoNombre: 'Con Plan Posterior',
@@ -118,9 +116,9 @@ describe('ListAlumnosSeguimientoUseCase', () => {
           fechaInicioSiguientePlan: '2026-03-10',
         }),
       ]),
-    } as unknown as IAlumnosSeguimientoReader;
+    } as unknown as IPlanRepository;
 
-    const resultado = await construir(profesor, reader).execute(
+    const resultado = await construir(profesor, repo).execute(
       { dias: 7 },
       99,
     );
@@ -132,17 +130,17 @@ describe('ListAlumnosSeguimientoUseCase', () => {
     const profesor = {
       execute: vi.fn().mockResolvedValue({ id: 10 }),
     } as unknown as FindProfesorActivoByUsuarioIdUseCase;
-    const reader = {
-      buscar: vi.fn().mockResolvedValue([
+    const repo = {
+      buscarSeguimiento: vi.fn().mockResolvedValue([
         fila({
           alumnoId: 1,
           alumnoNombre: 'Fuera de Rango',
           fechaFinVigente: '2099-12-31',
         }),
       ]),
-    } as unknown as IAlumnosSeguimientoReader;
+    } as unknown as IPlanRepository;
 
-    const resultado = await construir(profesor, reader).execute(
+    const resultado = await construir(profesor, repo).execute(
       { dias: 7 },
       99,
     );

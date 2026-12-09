@@ -1,8 +1,8 @@
 import type {
   EntradaClasificacionSeguimiento,
   ResultadoClasificacionSeguimiento,
-} from './seguimiento.types.js';
-import { inicioSemanaProxima } from './semana-proxima.js';
+} from '../interfaces/clasificacion-seguimiento.interface.js';
+import { rangoSemanaProxima } from './semana-proxima.js';
 
 /**
  * Clasifica una entrada de seguimiento en un resultado de dominio o la descarta.
@@ -24,7 +24,7 @@ export function clasificarAlumnoSeguimiento(
   }
 
   if (entrada.fechaInicioSiguientePlan !== null) {
-    const semana = inicioSemanaProxima(entrada.fechaFinVigente);
+    const semana = rangoSemanaProxima(entrada.fechaFinVigente);
     if (
       entrada.fechaInicioSiguientePlan >= semana.desde &&
       entrada.fechaInicioSiguientePlan <= semana.hasta

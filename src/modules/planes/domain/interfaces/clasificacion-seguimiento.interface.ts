@@ -1,8 +1,7 @@
 /**
- * Domain types for the alumno seguimiento classification (RN-08, RN-40).
- * These types are independent of application-layer contracts.
+ * Tipos del dominio para clasificar el seguimiento de un alumno. Son
+ * independientes de los contratos de aplicación.
  */
-
 export interface EntradaClasificacionSeguimiento {
   fechaFinVigente: string | null;
   fechaInicioSiguientePlan: string | null;
