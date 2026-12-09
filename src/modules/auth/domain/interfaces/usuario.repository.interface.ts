@@ -4,9 +4,8 @@ import type { Usuario } from '../entities/usuario.entity.js';
  * Puerto de persistencia de `Usuario` para autenticación.
  *
  * Las lecturas habituales excluyen los usuarios dados de baja: el filtro lo
- * aplica esta implementación y no cada consulta. La única excepción es la
- * unicidad del email, que no se libera con la baja y por eso pide la variante
- * explícita.
+ * aplica esta implementación. La unicidad del email y la reactivación usan
+ * lecturas explícitas que incluyen las bajas.
  */
 export interface IUsuarioRepository {
   save(usuario: Usuario): Promise<void>;
@@ -16,6 +15,7 @@ export interface IUsuarioRepository {
   findByEmailIncluyendoBaja(email: string): Promise<Usuario | null>;
 
   findById(id: number, lecturaAislada?: boolean): Promise<Usuario | null>;
+  findByIdIncluyendoBaja(id: number): Promise<Usuario | null>;
 
   issuePasswordReset(
     email: string,

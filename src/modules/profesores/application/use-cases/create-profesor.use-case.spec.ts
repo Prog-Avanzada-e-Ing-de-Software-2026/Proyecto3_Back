@@ -42,6 +42,9 @@ function armar(existeProfesor = false) {
       findActivoByUsuarioId: async () => null,
       existsByNumeroDocumentoIncluyendoBaja: async () => existeProfesor,
       createWithUsuario,
+      updateWithUsuario: async () => false,
+      reactivateWithUsuario: async () => undefined,
+      listProfesores: async () => ({ items: [], total: 0 }),
     },
     createUsuario,
   );

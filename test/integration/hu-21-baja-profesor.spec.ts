@@ -38,8 +38,7 @@ import type { EntornoPostgres } from '../support/postgres.js';
  *
  * Los casos con tipo «Sistema» (PROF-BAJA-01 y 02) son manuales: el diálogo de
  * confirmación y su cancelación pertenecen al cliente. PROF-BAJA-10 verifica la
- * continuidad observable; la reasignación de alumnos y la nómina de profesores
- * todavía no tienen endpoint en el backend y quedan pendientes.
+ * continuidad observable del alumno.
  */
 describe('HU 21 — Dar de baja profesor', () => {
   let entorno: EntornoPostgres;
@@ -72,6 +71,73 @@ describe('HU 21 — Dar de baja profesor', () => {
     await app?.close();
     if (entorno) await cerrarPostgres(entorno);
     vi.unstubAllEnvs();
+  });
+
+  it('[HU-21] [HU-30] [HU-31] [RN-27] cuenta alumnos activos asignados y reactiva la misma cuenta sin alumnos', async () => {
+    const escenario = await crearEscenarioBaja(baseDeDatos().em.fork());
+    const acceso = await cookieDe(escenario.admin);
+    const path = ruta(escenario.profesor.id);
+    const nomina = () =>
+      cliente().get('/api/profesores').set('Cookie', acceso).expect(200);
+
+    expect((await nomina()).body.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: escenario.profesor.id,
+          estado: 'activo',
+          cantidadAlumnos: 2,
+        }),
+        expect.objectContaining({
+          id: escenario.otroProfesor.id,
+          cantidadAlumnos: 1,
+        }),
+      ]),
+    );
+    await cliente().delete(path).set('Cookie', acceso).expect(204);
+    expect((await nomina()).body.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: escenario.profesor.id,
+          estado: 'baja',
+          cantidadAlumnos: 0,
+        }),
+      ]),
+    );
+
+    await cliente()
+      .post(path + '/reactivar')
+      .set('Cookie', acceso)
+      .expect(200);
+    expect((await nomina()).body.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: escenario.profesor.id,
+          estado: 'activo',
+          cantidadAlumnos: 0,
+        }),
+      ]),
+    );
+    const lector = baseDeDatos().em.fork();
+    const profesor = await lector.findOneOrFail(
+      Profesor,
+      escenario.profesor.id,
+    );
+    expect(profesor.usuarioId).toBe(escenario.profesor.usuarioId);
+    const usuario = await lector.findOneOrFail(Usuario, profesor.usuarioId, {
+      filters: false,
+    });
+    expect(usuario.estaActivo()).toBe(true);
+
+    for (const asignado of [
+      escenario.alumno,
+      escenario.alumnoInactivo,
+      escenario.alumnoSinPermiso,
+    ]) {
+      const alumno = await lector.findOneOrFail(Alumno, asignado.id, {
+        populate: ['profesorAsignado'],
+      });
+      expect(alumno.profesorAsignadoId).toBeNull();
+    }
   });
 
   it('[PROF-BAJA-03] [HU-21] [RN-27] da de baja, desasigna a sus alumnos y no altera al otro profesor', async () => {

@@ -11,6 +11,9 @@ function armarRepositorio(documentoOcupado: boolean) {
     findActivoByUsuarioId: async () => null,
     existsByNumeroDocumentoIncluyendoBaja: vi.fn(async () => documentoOcupado),
     createWithUsuario: async () => undefined,
+    updateWithUsuario: async () => false,
+    reactivateWithUsuario: async () => undefined,
+    listProfesores: async () => ({ items: [], total: 0 }),
   } satisfies IProfesorRepository;
 }
 

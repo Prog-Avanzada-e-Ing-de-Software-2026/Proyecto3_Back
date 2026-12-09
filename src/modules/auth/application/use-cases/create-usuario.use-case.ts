@@ -9,6 +9,7 @@ import { Usuario } from '../../domain/entities/usuario.entity.js';
 import type { IPasswordHasher } from '../../domain/interfaces/password-hasher.interface.js';
 import type { IUsuarioRepository } from '../../domain/interfaces/usuario.repository.interface.js';
 import type { CreateUsuarioDto } from '../../presentation/dto/create-usuario.dto.js';
+import { exigirEmailDisponible } from '../services/exigir-email-disponible.js';
 import { FindRolByNombreUseCase } from './find-rol-by-nombre.use-case.js';
 
 @Injectable()
@@ -32,14 +33,7 @@ export class CreateUsuarioUseCase {
       );
     }
 
-    // La unicidad del email se comprueba acá para todas las altas. La baja lógica no libera el email.
-    if ((await this.usuarios.findByEmailIncluyendoBaja(email)) !== null) {
-      throw new ErrorSemantico(
-        'conflicto',
-        'USUARIO_DUPLICADO',
-        'El email ya pertenece a otro usuario.',
-      );
-    }
+    await exigirEmailDisponible(email, this.usuarios);
 
     const rol = await this.buscarRol.execute(dto.rolNombre);
 

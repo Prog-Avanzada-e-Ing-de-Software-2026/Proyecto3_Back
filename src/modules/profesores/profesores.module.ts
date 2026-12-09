@@ -6,6 +6,9 @@ import { AuthModule } from '../auth/auth.module.js';
 import { CreateProfesorUseCase } from './application/use-cases/create-profesor.use-case.js';
 import { DeactivateProfesorUseCase } from './application/use-cases/deactivate-profesor.use-case.js';
 import { FindProfesorActivoByUsuarioIdUseCase } from './application/use-cases/find-profesor-activo-by-usuario-id.use-case.js';
+import { ListProfesoresUseCase } from './application/use-cases/list-profesores.use-case.js';
+import { ReactivateProfesorUseCase } from './application/use-cases/reactivate-profesor.use-case.js';
+import { UpdateProfesorUseCase } from './application/use-cases/update-profesor.use-case.js';
 import { Profesor } from './domain/entities/profesor.entity.js';
 import { MikroOrmProfesorRepository } from './infrastructure/repositories/mikro-orm-profesor.repository.js';
 import { ProfesoresController } from './presentation/profesores.controller.js';
@@ -22,6 +25,9 @@ import { PROFESOR_REPOSITORY } from './profesores.repository-tokens.js';
     CreateProfesorUseCase,
     DeactivateProfesorUseCase,
     FindProfesorActivoByUsuarioIdUseCase,
+    ListProfesoresUseCase,
+    ReactivateProfesorUseCase,
+    UpdateProfesorUseCase,
     { provide: PROFESOR_REPOSITORY, useClass: MikroOrmProfesorRepository },
   ],
   exports: [FindProfesorActivoByUsuarioIdUseCase],

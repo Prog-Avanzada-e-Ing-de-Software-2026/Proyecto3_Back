@@ -13,9 +13,8 @@ const RESTAURACION_LOG_CONTEXT = { enabled: false };
 /**
  * Adaptador MikroORM del puerto de `Usuario`.
  *
- * Las lecturas habituales aplican el filtro de baja lógica del ORM. La variante
- * explícita lo desactiva para la unicidad del email, y el rol con sus permisos
- * se traen en la misma consulta para no depender de una carga diferida fuera de
+ * Las lecturas habituales aplican el filtro de baja lógica del ORM. Cargan el
+ * rol con sus permisos para que las reglas de acceso puedan evaluarse fuera de
  * la unidad de trabajo.
  */
 @Injectable()
@@ -57,6 +56,13 @@ export class MikroOrmUsuarioRepository implements IUsuarioRepository {
         }),
       },
     );
+  }
+
+  findByIdIncluyendoBaja(id: number): Promise<Usuario | null> {
+    return this.repositorio.findOne(id, {
+      filters: false,
+      disableIdentityMap: true,
+    });
   }
 
   async issuePasswordReset(

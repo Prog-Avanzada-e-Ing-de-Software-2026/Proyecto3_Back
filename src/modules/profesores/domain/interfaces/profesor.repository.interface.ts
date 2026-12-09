@@ -6,6 +6,8 @@ import type {
 import type { Alumno } from '../../../alumnos/domain/entities/alumno.entity.js';
 import type { EstadoAlumnoParaBaja } from '../../../alumnos/domain/interfaces/estado-alumno-para-baja.js';
 import type { Profesor } from '../entities/profesor.entity.js';
+import type { ListProfesoresQuery } from './list-profesores.query.js';
+import type { ProfesorNominaData } from './profesor-nomina.js';
 
 export interface IProfesorRepository {
   findByIdParaBaja(id: number): Promise<Profesor | null>;
@@ -32,4 +34,14 @@ export interface IProfesorRepository {
     exceptoId?: number,
   ): Promise<boolean>;
   createWithUsuario(profesor: Profesor): Promise<void>;
+  updateWithUsuario(
+    profesor: Profesor,
+    email: string,
+    actualizarFechaIngreso: boolean,
+  ): Promise<boolean>;
+  reactivateWithUsuario(profesor: Profesor, usuario: Usuario): Promise<void>;
+  listProfesores(
+    query: ListProfesoresQuery,
+  ): Promise<{ items: ProfesorNominaData[]; total: number }>;
+  //el repositorio realiza un mapeo inicial, para evitar tener que traer todos los alumnos a fin de obtener su cantidad
 }

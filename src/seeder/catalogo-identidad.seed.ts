@@ -122,6 +122,10 @@ const PERMISOS_INICIALES: readonly PermisoInicial[] = [
     descripcion: 'Eliminar profesores.',
   },
   {
+    nombre: NOMBRES_PERMISO.PROFESOR_REACTIVAR,
+    descripcion: 'Reactivar profesores.',
+  },
+  {
     nombre: NOMBRES_PERMISO.EJERCICIO_CREAR,
     descripcion: 'Dar de alta ejercicios.',
   },
@@ -214,6 +218,7 @@ const ROLES_INICIALES: readonly RolInicial[] = [
       NOMBRES_PERMISO.PERMISO_CONSULTAR,
       NOMBRES_PERMISO.PERMISO_CREAR,
       NOMBRES_PERMISO.PERMISO_EDITAR,
+      NOMBRES_PERMISO.PROFESOR_REACTIVAR,
     ],
   },
   {
