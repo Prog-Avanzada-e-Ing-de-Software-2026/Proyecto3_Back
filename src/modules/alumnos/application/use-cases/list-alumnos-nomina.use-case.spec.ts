@@ -1,6 +1,21 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { IAlumnoNominaReader } from './alumno-nomina-reader.interface.js';
+import type { IAlumnoRepository } from '../../domain/interfaces/alumno.repository.interface.js';
 import { ListAlumnosNominaUseCase } from './list-alumnos-nomina.use-case.js';
+
+function crearCasoDeUso(
+  listAlumnosNomina: IAlumnoRepository['listAlumnosNomina'],
+): ListAlumnosNominaUseCase {
+  return new ListAlumnosNominaUseCase({
+    findByIdParaBaja: vi.fn(),
+    findAllAsignadosIncluyendoBaja: vi.fn(),
+    deactivateWithUsuario: vi.fn(),
+    findById: vi.fn(),
+    listarAsignados: vi.fn(),
+    findByIdIncluyendoBaja: vi.fn(),
+    findActivoByUsuarioId: vi.fn(),
+    listAlumnosNomina,
+  });
+}
 
 describe('ListAlumnosNominaUseCase', () => {
   it('[HU-25] proyecta las filas usando los criterios y el total filtrado', async () => {
@@ -19,14 +34,16 @@ describe('ListAlumnosNominaUseCase', () => {
       numeroDocumento: '201',
       email: 'ag@gym.test',
     };
-    const find = vi.fn<IAlumnoNominaReader['find']>().mockResolvedValue({
-      items: [
-        { ...conProfesor, profesorId: 8, profesorNombre: 'Martín Pérez' },
-        { ...sinProfesor, profesorId: null, profesorNombre: null },
-      ],
-      total: 7,
-    });
-    const useCase = new ListAlumnosNominaUseCase({ find });
+    const listAlumnosNomina = vi
+      .fn<IAlumnoRepository['listAlumnosNomina']>()
+      .mockResolvedValue({
+        items: [
+          { ...conProfesor, profesorId: 8, profesorNombre: 'Martín Pérez' },
+          { ...sinProfesor, profesorId: null, profesorNombre: null },
+        ],
+        total: 7,
+      });
+    const useCase = crearCasoDeUso(listAlumnosNomina);
     const criterios = {
       page: 2,
       limit: 2,
@@ -44,7 +61,7 @@ describe('ListAlumnosNominaUseCase', () => {
       limit: 2,
       totalPages: 4,
     });
-    expect(find).toHaveBeenCalledExactlyOnceWith(criterios);
+    expect(listAlumnosNomina).toHaveBeenCalledExactlyOnceWith(criterios);
   });
 
   it.each([
@@ -53,11 +70,13 @@ describe('ListAlumnosNominaUseCase', () => {
   ])(
     '[HU-25] conserva el total de páginas con una página vacía y %i coincidencias',
     async (total, totalPages) => {
-      const find = vi.fn<IAlumnoNominaReader['find']>().mockResolvedValue({
-        items: [],
-        total,
-      });
-      const useCase = new ListAlumnosNominaUseCase({ find });
+      const listAlumnosNomina = vi
+        .fn<IAlumnoRepository['listAlumnosNomina']>()
+        .mockResolvedValue({
+          items: [],
+          total,
+        });
+      const useCase = crearCasoDeUso(listAlumnosNomina);
       const criterios = { page: 5, limit: 2, conProfesor: false };
 
       await expect(useCase.execute(criterios)).resolves.toEqual({
@@ -66,7 +85,7 @@ describe('ListAlumnosNominaUseCase', () => {
         limit: 2,
         totalPages,
       });
-      expect(find).toHaveBeenCalledExactlyOnceWith(criterios);
+      expect(listAlumnosNomina).toHaveBeenCalledExactlyOnceWith(criterios);
     },
   );
 });

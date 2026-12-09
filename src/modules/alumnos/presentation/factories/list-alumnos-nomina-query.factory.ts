@@ -1,4 +1,4 @@
-import type { ListAlumnosNominaQuery } from '../../application/use-cases/list-alumnos-nomina.query.interface.js';
+import type { ListAlumnosNominaQuery } from '../../domain/interfaces/list-alumnos-nomina.query.interface.js';
 import type { ListAlumnosNominaDto } from '../dto/list-alumnos-nomina.dto.js';
 
 export class ListAlumnosNominaQueryFactory {
