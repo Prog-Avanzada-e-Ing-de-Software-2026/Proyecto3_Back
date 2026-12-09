@@ -24,12 +24,16 @@ import { RequierePermiso } from '../../../common/presentation/auth/requiere-perm
 import { ApiSolicitudInvalida } from '../../../common/presentation/swagger/solicitud-invalida.decorator.js';
 import { NOMBRES_PERMISO } from '../../auth/domain/catalogos.js';
 import type { AlumnoAsignadoResult } from '../application/results/alumno-asignado.result.js';
+import type { AlumnoNominaResult } from '../application/results/alumno-nomina.result.js';
 import type { PerfilAlumnoResult } from '../application/results/perfil-alumno.result.js';
 import { DeactivateAlumnoUseCase } from '../application/use-cases/deactivate-alumno.use-case.js';
 import { ListAlumnosAsignadosUseCase } from '../application/use-cases/list-alumnos-asignados.use-case.js';
+import { ListAlumnosNominaUseCase } from '../application/use-cases/list-alumnos-nomina.use-case.js';
 import { ReadMiPerfilAlumnoUseCase } from '../application/use-cases/read-mi-perfil-alumno.use-case.js';
 import { AlumnoIdParamsDto } from './dto/alumno-id-params.dto.js';
 import { ListAlumnosAsignadosDto } from './dto/list-alumnos-asignados.dto.js';
+import { ListAlumnosNominaDto } from './dto/list-alumnos-nomina.dto.js';
+import { PageAlumnosNominaResponse } from './swagger/alumno-nomina.response.js';
 import { PageAlumnosAsignadosResponse } from './swagger/alumno-asignado.response.js';
 import { PerfilAlumnoResponse } from './swagger/perfil-alumno.response.js';
 
@@ -40,6 +44,7 @@ export class AlumnosController {
   constructor(
     private readonly readPerfil: ReadMiPerfilAlumnoUseCase,
     private readonly listAsignados: ListAlumnosAsignadosUseCase,
+    private readonly listNomina: ListAlumnosNominaUseCase,
     private readonly deactivateAlumno: DeactivateAlumnoUseCase,
   ) {}
 
@@ -80,6 +85,21 @@ export class AlumnosController {
     @ActorActual() actorId: number,
   ): Promise<Page<AlumnoAsignadoResult>> {
     return await this.listAsignados.execute(dto, actorId);
+  }
+
+  @Get('nomina')
+  @RequierePermiso(NOMBRES_PERMISO.ALUMNO_CONSULTAR_NOMINA)
+  @ApiOperation({ summary: 'Consulta la nómina general de alumnos' })
+  @ApiOkResponse({ type: PageAlumnosNominaResponse })
+  @ApiSolicitudInvalida()
+  @ApiUnauthorizedResponse({ description: 'La sesión no es válida.' })
+  @ApiForbiddenResponse({
+    description: 'Falta el permiso para consultar la nómina.',
+  })
+  listarNomina(
+    @Query() dto: ListAlumnosNominaDto,
+  ): Promise<Page<AlumnoNominaResult>> {
+    return this.listNomina.execute(dto);
   }
 
   @Get('me')

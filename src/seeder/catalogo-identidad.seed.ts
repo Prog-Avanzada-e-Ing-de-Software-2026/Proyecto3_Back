@@ -90,6 +90,10 @@ const PERMISOS_INICIALES: readonly PermisoInicial[] = [
     descripcion: 'Consultar alumnos.',
   },
   {
+    nombre: NOMBRES_PERMISO.ALUMNO_CONSULTAR_NOMINA,
+    descripcion: 'Consultar la nómina general de alumnos.',
+  },
+  {
     nombre: NOMBRES_PERMISO.ALUMNO_EDITAR,
     descripcion: 'Editar alumnos.',
   },
@@ -211,6 +215,7 @@ const ROLES_INICIALES: readonly RolInicial[] = [
   {
     nombre: NOMBRES_ROL.ADMINISTRADOR,
     permisos: [
+      NOMBRES_PERMISO.ALUMNO_CONSULTAR_NOMINA,
       NOMBRES_PERMISO.ROL_CONSULTAR,
       NOMBRES_PERMISO.ROL_CREAR,
       NOMBRES_PERMISO.ROL_EDITAR,

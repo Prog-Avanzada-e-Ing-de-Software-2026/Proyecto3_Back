@@ -1,6 +1,6 @@
 import { getEstadoAlumnoParaBaja } from '../../domain/interfaces/estado-alumno-para-baja.js';
 import { isDeepStrictEqual } from 'node:util';
-import { FlushMode, LockMode, TransactionContext } from '@mikro-orm/core';
+import { FlushMode, LockMode, raw, TransactionContext } from '@mikro-orm/core';
 import { Transactional } from '@mikro-orm/decorators/legacy';
 import { getAuditoriaBaja } from '../../../../common/domain/auditoria/auditoria-baja.js';
 import { Usuario } from '../../../auth/domain/entities/usuario.entity.js';
@@ -12,6 +12,8 @@ import { toPage } from '../../../../common/application/pagination/pagination.map
 import { PaginationQueryHelper } from '../../../../common/infrastructure/queries/pagination-query-helper.js';
 import { PartialMatchQueryHelper } from '../../../../common/infrastructure/queries/partial-match-query-helper.js';
 import { Alumno } from '../../domain/entities/alumno.entity.js';
+import type { AlumnoNominaData } from '../../domain/interfaces/alumno-nomina-data.interface.js';
+import type { AlumnosNominaQuery } from '../../domain/interfaces/alumnos-nomina.query.interface.js';
 import type { IAlumnoRepository } from '../../domain/interfaces/alumno.repository.interface.js';
 import type { BuscarAlumnosAsignadosQuery } from '../../domain/interfaces/alumnos-asignados.query.interface.js';
 
@@ -59,6 +61,49 @@ export class MikroOrmAlumnoRepository implements IAlumnoRepository {
     PaginationQueryHelper.applyPagination(qb, query);
     const [items, total] = await qb.getResultAndCount();
 
+    return toPage(items, total, query);
+  }
+
+  async listAlumnosNomina(
+    query: AlumnosNominaQuery,
+  ): Promise<Page<AlumnoNominaData>> {
+    const qb = this.alumnos
+      .createQueryBuilder('alumno')
+      .innerJoin('alumno.usuario', 'usuario')
+      .leftJoin('alumno.profesorAsignado', 'profesor')
+      .where(
+        PartialMatchQueryHelper.buildPartialMatchCondition<Alumno>(
+          query.nombre,
+          ['nombre'],
+        ),
+      )
+      .select([
+        'alumno.id',
+        'alumno.nombre',
+        'alumno.activo',
+        raw('??', ['alumno.numero_documento']).as('numeroDocumento'),
+        raw('??', ['alumno.numero_telefono']).as('numeroTelefono'),
+        raw("to_char(??, 'YYYY-MM-DD')", ['alumno.fecha_nacimiento']).as(
+          'fechaNacimiento',
+        ),
+        'usuario.email',
+        raw('??', ['profesor.id']).as('profesorId'),
+        raw('??', ['profesor.nombre']).as('profesorNombre'),
+      ])
+      .orderBy({ 'alumno.nombre': 'asc', 'alumno.id': 'asc' });
+
+    if (query.activo !== undefined) {
+      qb.andWhere({ activo: query.activo });
+    }
+    if (query.conProfesor !== undefined) {
+      qb.andWhere({
+        profesorAsignado: query.conProfesor ? { $ne: null } : null,
+      });
+    }
+
+    PaginationQueryHelper.applyPagination(qb, query);
+    const items = await qb.execute<AlumnoNominaData[]>('all', false);
+    const total = await qb.getCount();
     return toPage(items, total, query);
   }
 
