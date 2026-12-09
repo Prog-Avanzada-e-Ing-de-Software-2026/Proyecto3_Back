@@ -28,6 +28,7 @@ export const NOMBRES_PERMISO = {
   ENTRENAMIENTO_CONSULTAR: 'entrenamiento:consultar',
   ALUMNO_CREAR: 'alumno:crear',
   ALUMNO_CONSULTAR: 'alumno:consultar',
+  ALUMNO_CONSULTAR_NOMINA: 'alumno:consultar-nomina',
   ALUMNO_EDITAR: 'alumno:editar',
   ALUMNO_ELIMINAR: 'alumno:eliminar',
   ALUMNO_ASIGNAR: 'alumno:asignar',

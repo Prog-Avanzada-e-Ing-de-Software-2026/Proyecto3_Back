@@ -431,7 +431,7 @@ Como administrador, quiero consultar el listado de alumnos con su estado y profe
 
 #### Criterios de aceptación
 
-- El sistema debe listar los alumnos mostrando nombre, estado (activo o de baja) y el profesor asignado.
+- El sistema debe listar los alumnos mostrando sus datos (nombre, número de documento, número de teléfono, fecha de nacimiento e email), profesor asignado y estado (activo o de baja).
 - El sistema debe permitir filtrar por estado, por si tiene o no profesor asignado, y buscar por nombre.
 - El sistema debe permitir seleccionar desde el listado al alumno para modificarlo, darlo de baja, reactivarlo o asignarle/reasignarle un profesor.
 - Si no hay resultados, el sistema debe informarlo.
