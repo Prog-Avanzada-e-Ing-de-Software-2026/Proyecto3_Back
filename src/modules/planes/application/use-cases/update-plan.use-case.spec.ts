@@ -180,7 +180,7 @@ describe('UpdatePlanUseCase', () => {
     expect(actualizar).not.toHaveBeenCalled();
   });
 
-  it('[RN-12] autoriza antes de revelar que el plan está finalizado', async () => {
+  it('[RN-12][RN-14] deniega a un profesor ajeno antes de revelar que el plan está finalizado', async () => {
     const { useCase, actualizar } = construir({
       alumno: alumnoAsignado({ id: 11 }),
       plan: plan('2026-10-05'),
