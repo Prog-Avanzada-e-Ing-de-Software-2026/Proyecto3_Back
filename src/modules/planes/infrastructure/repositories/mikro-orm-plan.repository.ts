@@ -6,7 +6,7 @@ import { Injectable } from '@nestjs/common';
 import { ErrorSemantico } from '../../../../common/domain/errors/error-semantico.js';
 import { PaginationQueryHelper } from '../../../../common/infrastructure/queries/pagination-query-helper.js';
 import { Plan } from '../../domain/entities/plan.entity.js';
-import type { HijosDelPlanRemovidos } from '../../domain/entities/plan.entity.js';
+import type { HijosDelPlanRemovidos } from '../../domain/interfaces/plan-edicion.interface.js';
 import { PrescripcionSemanal } from '../../domain/value-objects/prescripcion-semanal.vo.js';
 import type {
   ListPlanesQuery,
@@ -64,12 +64,7 @@ export class MikroOrmPlanRepository implements IPlanRepository {
     const connection = em.getConnection() as unknown as RawConnection;
     const alumnoId = plan.alumno.id;
 
-    await connection.execute(
-      'select pg_advisory_xact_lock(?, ?)',
-      [NAMESPACE_LOCK_PLANES, alumnoId],
-      'all',
-      ctx,
-    );
+    await this.adquirirLockPorAlumno(connection, ctx, alumnoId);
 
     const [filaNumero] = await connection.execute<{ maximo: string | null }[]>(
       'select max(numero_plan)::text as maximo from plan where alumno_id = ?',
@@ -79,21 +74,13 @@ export class MikroOrmPlanRepository implements IPlanRepository {
     );
     plan.asignarNumero(Number(filaNumero?.maximo ?? 0) + 1);
 
-    const [filaSolape] = await connection.execute<{ total: string }[]>(
-      `select count(*)::text as total from plan
-       where alumno_id = ? and deleted_at is null
-         and fecha_desde <= ? and fecha_hasta >= ?`,
-      [alumnoId, plan.fechaHasta, plan.fechaDesde],
-      'all',
+    await this.asegurarSinSolapamiento(
+      connection,
       ctx,
+      alumnoId,
+      plan.fechaDesde,
+      plan.fechaHasta,
     );
-    if (Number(filaSolape.total) > 0) {
-      throw new ErrorSemantico(
-        'conflicto',
-        'PLAN_SOLAPADO',
-        'El período del plan se solapa con otro plan vigente del alumno.',
-      );
-    }
 
     em.persist(plan);
     await em.flush();
@@ -122,18 +109,73 @@ export class MikroOrmPlanRepository implements IPlanRepository {
     const connection = em.getConnection() as unknown as RawConnection;
     const alumnoId = plan.alumno.id;
 
+    await this.adquirirLockPorAlumno(connection, ctx, alumnoId);
+
+    await this.asegurarSinSolapamiento(
+      connection,
+      ctx,
+      alumnoId,
+      plan.fechaDesde,
+      plan.fechaHasta,
+      plan.id,
+    );
+
+    const diasRemovidos = removidos.dias;
+    const ejerciciosRemovidos = removidos.ejercicios;
+
+    // Deuda: los hijos se reemplazan por valor y se borran filas existentes
+    // aunque no hayan cambiado; evitar ese borrado exige comparar VOs por valor.
+    // Ver design.md, "Deuda de borrado evitable de VOs".
+    await em.nativeDelete(PrescripcionSemanal, { plan: plan.id });
+    if (diasRemovidos.length > 0) em.remove(diasRemovidos);
+    if (ejerciciosRemovidos.length > 0) em.remove(ejerciciosRemovidos);
+
+    em.persist(plan);
+    await em.flush();
+
+    return plan;
+  }
+
+  /**
+   * Serializa las escrituras concurrentes de un mismo alumno dentro de la
+   * transacción. Debe reutilizarse en cualquier escritura futura sobre la
+   * numeración o el solapamiento de planes.
+   */
+  private async adquirirLockPorAlumno(
+    connection: RawConnection,
+    ctx: unknown,
+    alumnoId: number,
+  ): Promise<void> {
     await connection.execute(
       'select pg_advisory_xact_lock(?, ?)',
       [NAMESPACE_LOCK_PLANES, alumnoId],
       'all',
       ctx,
     );
+  }
+
+  /**
+   * Rechaza un plan del alumno cuyo período se solape, opcionalmente ignorando
+   * el propio plan que se edita.
+   */
+  private async asegurarSinSolapamiento(
+    connection: RawConnection,
+    ctx: unknown,
+    alumnoId: number,
+    fechaDesde: string,
+    fechaHasta: string,
+    planIdExcluido?: number,
+  ): Promise<void> {
+    const exclusion = planIdExcluido === undefined ? '' : ' and id <> ?';
+    const parametros: unknown[] = [alumnoId];
+    if (planIdExcluido !== undefined) parametros.push(planIdExcluido);
+    parametros.push(fechaHasta, fechaDesde);
 
     const [filaSolape] = await connection.execute<{ total: string }[]>(
       `select count(*)::text as total from plan
-       where alumno_id = ? and deleted_at is null and id <> ?
+       where alumno_id = ? and deleted_at is null${exclusion}
          and fecha_desde <= ? and fecha_hasta >= ?`,
-      [alumnoId, plan.id, plan.fechaHasta, plan.fechaDesde],
+      parametros,
       'all',
       ctx,
     );
@@ -144,18 +186,6 @@ export class MikroOrmPlanRepository implements IPlanRepository {
         'El período del plan se solapa con otro plan vigente del alumno.',
       );
     }
-
-    const diasRemovidos = removidos.dias;
-    const ejerciciosRemovidos = removidos.ejercicios;
-
-    await em.nativeDelete(PrescripcionSemanal, { plan: plan.id });
-    if (diasRemovidos.length > 0) em.remove(diasRemovidos);
-    if (ejerciciosRemovidos.length > 0) em.remove(ejerciciosRemovidos);
-
-    em.persist(plan);
-    await em.flush();
-
-    return plan;
   }
 
   async listar(query: ListPlanesQuery): Promise<PlanesListados> {

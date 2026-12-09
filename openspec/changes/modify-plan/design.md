@@ -69,7 +69,7 @@ la entidad nunca las escribe. Hoy no se cumple del todo en el dominio del plan.
   auditoría de **alta** (`createdAt`, `createdById`, con `updatedAt`/`updatedById`
   y `deletedAt`/`deletedById` en `null`) dentro de una regla de dominio. El actor
   y el instante son decisiones de aplicación (§6.2, regla 2), no del agregado.
-- El dominio recibe `actorId` y `ahora` en `CrearPlanInput`/`ActualizarPlanDatos`
+- El dominio recibe `actorId` y el instante en `CrearPlanInput`/`ActualizarPlanInput`
   y los propaga a los hijos, de modo que una entidad que debería limitarse a sus
   invariantes termina completando auditoría. La asimetría alta/edición refuerza
   el problema: al alta los campos de edición quedan en `null` y en la modificación
@@ -100,6 +100,27 @@ modificación) y merece su propio cambio transversal con pruebas propias.
 
 Mientras tanto, la implementación actual conserva el comportamiento aprobado por
 la revisión y esta deuda queda explícita para el refactor transversal.
+
+## Deuda de borrado evitable de VOs
+
+La reconciliación (`PlanReconciler.preparar`) reconstruye y reemplaza **todos**
+los value objects internos (`EjercicioPlanificado` de movilidad, core y días, y
+todas las `PrescripcionSemanal`) sin comparar si su valor cambió. Como los VO no
+tienen identidad propia, el puerto no puede distinguir los que se conservan de
+los que desaparecen: `nativeDelete`/`remove` borra físicamente las filas
+existentes y vuelve a insertar las nuevas, incluso cuando el contenido es el
+mismo.
+
+Consecuencias: se generan `DELETE`/`INSERT` innecesarios, se pierden las filas
+anteriores (y su auditoría de alta) de los VO que en realidad no cambiaron y
+crece el costo de cada edición.
+
+**Refactor propuesto (no incluido en este cambio):** comparar los VO por valor
+(ejercicio, orden, prescripción) y conservar las filas equivalentes, borrando
+solo las que ya no forman parte del plan. `DiaDelPlan` ya conserva su identidad
+reconciliando por `id`; el tratamiento de los VO es la parte pendiente. Se deja
+documentado como deuda porque requiere definir la igualdad por valor y sus
+pruebas de integración.
 
 ## Risks / Trade-offs
 

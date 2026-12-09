@@ -1,7 +1,5 @@
-import type {
-  HijosDelPlanRemovidos,
-  Plan,
-} from '../entities/plan.entity.js';
+import type { Plan } from '../entities/plan.entity.js';
+import type { HijosDelPlanRemovidos } from './plan-edicion.interface.js';
 import type {
   ListPlanesQuery,
   PlanesListados,

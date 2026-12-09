@@ -36,7 +36,7 @@ export interface CrearPrescripcionSemanal {
  * Datos de edición de un `Plan`. Conserva la identidad del agregado: no incluye
  * alumno ni número de plan, que la HU 6 prohíbe cambiar.
  */
-export interface ActualizarPlanDatos {
+export interface ActualizarPlanInput {
   objetivo: ObjetivoPlan;
   fechaDesde: string;
   cantidadSemanas: number;
@@ -45,9 +45,9 @@ export interface ActualizarPlanDatos {
   core: Ejercicio[];
   dias: ActualizarDiaDelPlan[];
   prescripcionesSemanales: CrearPrescripcionSemanal[];
-  hoy: string;
+  fechaDeNegocio: string;
   actorId: number;
-  ahora: Date;
+  instanteDeEdicion: Date;
 }
 
 /**

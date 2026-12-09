@@ -412,9 +412,9 @@ describe('edición persistente de planes', () => {
         rir: 1,
         segundosDeDescanso: 60,
       })),
-      hoy: '2026-01-15',
+      fechaDeNegocio: '2026-01-15',
       actorId: semilla.actorId,
-      ahora,
+      instanteDeEdicion: ahora,
     });
 
     cargado!.updatedAt = ahora;
@@ -486,9 +486,9 @@ describe('edición persistente de planes', () => {
         rir: 2,
         segundosDeDescanso: 90,
       })),
-      hoy: '2026-01-15',
+      fechaDeNegocio: '2026-01-15',
       actorId: semilla.actorId,
-      ahora: new Date('2026-01-15T10:00:00Z'),
+      instanteDeEdicion: new Date('2026-01-15T10:00:00Z'),
     });
 
     await expect(
