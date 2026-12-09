@@ -50,7 +50,7 @@ export class DeletePlanUseCase {
         'El alumno del plan no existe.',
       );
     }
-    if (!alumno.estaAsignadoA(profesor.id)) {
+    if (!alumno.puedeAlterarPlan(profesor)) {
       throw new ErrorSemantico(
         'prohibido',
         'ALUMNO_NO_ASIGNADO',

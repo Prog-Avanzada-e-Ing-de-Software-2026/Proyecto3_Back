@@ -196,3 +196,32 @@ describe('Alumno.puedeSerConsultadoPor', () => {
     expect(sujeto.puedeSerConsultadoPor(actor('profesor', 11))).toBe(false);
   });
 });
+
+describe('Alumno.puedeAlterarPlan', () => {
+  const profesor = (id: number) => Object.assign(crearProfesor(), { id });
+
+  it('[RN-12] permite al profesor asignado alterar el plan', () => {
+    const alumno = crearAlumno({ profesorAsignado: profesor(10) });
+
+    expect(alumno.puedeAlterarPlan(profesor(10))).toBe(true);
+  });
+
+  it('[RN-12] rechaza a un profesor que no es el asignado', () => {
+    const alumno = crearAlumno({ profesorAsignado: profesor(10) });
+
+    expect(alumno.puedeAlterarPlan(profesor(11))).toBe(false);
+  });
+
+  it('[RN-12] rechaza a cualquier profesor cuando el alumno no tiene profesor asignado', () => {
+    const alumno = crearAlumno();
+
+    expect(alumno.puedeAlterarPlan(profesor(10))).toBe(false);
+  });
+
+  it('[RN-12] conserva la autorización aunque el alumno esté inactivo', () => {
+    const alumno = crearAlumno({ profesorAsignado: profesor(10) });
+    alumno.darDeBaja();
+
+    expect(alumno.puedeAlterarPlan(profesor(10))).toBe(true);
+  });
+});
