@@ -45,8 +45,10 @@ export interface ActualizarPlanInput {
   core: Ejercicio[];
   dias: ActualizarDiaDelPlan[];
   prescripcionesSemanales: CrearPrescripcionSemanal[];
+  /** Fecha de negocio (`YYYY-MM-DD`) que decide si el plan está finalizado. */
   fechaDeNegocio: string;
   actorId: number;
+  /** Instante real de la edición para la auditoría de los hijos nuevos. */
   instanteDeEdicion: Date;
 }
 
