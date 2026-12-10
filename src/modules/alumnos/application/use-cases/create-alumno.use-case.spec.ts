@@ -11,7 +11,7 @@ import { Usuario } from '../../../auth/domain/entities/usuario.entity.js';
 import { FindProfesorByIdIncluyendoBajaUseCase } from '../../../profesores/application/use-cases/find-profesor-by-id-incluyendo-baja.use-case.js';
 import { Profesor } from '../../../profesores/domain/entities/profesor.entity.js';
 import type { Alumno } from '../../domain/entities/alumno.entity.js';
-import type { EstadoProfesorParaAltaAlumno } from '../../domain/helpers/estado-profesor-para-alta-alumno.helper.js';
+import type { EstadoProfesorParaAltaAlumno } from '../helpers/estado-profesor-para-alta-alumno.helper.js';
 import type { ResultadoPersistenciaAltaAlumno } from '../../domain/interfaces/alumno.repository.interface.js';
 import { CreateAlumnoUseCase } from './create-alumno.use-case.js';
 

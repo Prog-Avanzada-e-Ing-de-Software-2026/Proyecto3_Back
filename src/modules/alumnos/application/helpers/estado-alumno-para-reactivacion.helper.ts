@@ -1,4 +1,4 @@
-import type { Alumno } from '../entities/alumno.entity.js';
+import type { Alumno } from '../../domain/entities/alumno.entity.js';
 import type { EstadoCuentaParaBaja } from '../../../../common/domain/perfiles/estado-perfil-para-baja.js';
 import { getEstadoAlumnoParaBaja } from './estado-alumno-para-baja.helper.js';
 

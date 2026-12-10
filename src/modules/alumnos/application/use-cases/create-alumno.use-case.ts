@@ -6,7 +6,7 @@ import { NOMBRES_ROL } from '../../../auth/domain/catalogos.js';
 import { FindProfesorByIdIncluyendoBajaUseCase } from '../../../profesores/application/use-cases/find-profesor-by-id-incluyendo-baja.use-case.js';
 import { ALUMNO_REPOSITORY } from '../../alumnos.repository-tokens.js';
 import { Alumno } from '../../domain/entities/alumno.entity.js';
-import { getEstadoProfesorParaAltaAlumno } from '../../domain/helpers/estado-profesor-para-alta-alumno.helper.js';
+import { getEstadoProfesorParaAltaAlumno } from '../helpers/estado-profesor-para-alta-alumno.helper.js';
 import type { IAlumnoRepository } from '../../domain/interfaces/alumno.repository.interface.js';
 import { exigirDocumentoAlumnoDisponible } from '../../domain/services/exigir-documento-alumno-disponible.js';
 import type { CreateAlumnoDto } from '../../presentation/dto/create-alumno.dto.js';
