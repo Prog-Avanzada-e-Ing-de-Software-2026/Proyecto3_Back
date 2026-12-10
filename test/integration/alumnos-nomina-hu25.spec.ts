@@ -165,6 +165,8 @@ describe('HU 25 — Casos de aceptación de la nómina de alumnos', () => {
         numeroDocumento: alumno.numeroDocumento,
         numeroTelefono: alumno.numeroTelefono,
         fechaNacimiento: '2001-04-12',
+        fechaIngreso: ALTA.toISOString(),
+        observaciones: null,
         email: alumno.usuario.email,
         activo: indice === 1,
         profesorAsignado:

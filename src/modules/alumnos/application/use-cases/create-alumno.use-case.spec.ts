@@ -83,6 +83,8 @@ function armar(
   const caso = new CreateAlumnoUseCase(
     {
       findByIdParaBaja: async () => null,
+      findByIdParaEdicion: async () => null,
+      updateWithUsuario: async () => false,
       findAllAsignadosIncluyendoBaja: async () => [],
       deactivateWithUsuario: async () => false,
       findByIdParaReactivacion: async () => null,
@@ -139,7 +141,10 @@ it.each([undefined, '2025-12-07T19:00:00-03:00'])(
       id: 1,
       mensaje: 'El alumno fue registrado correctamente.',
     });
-    expect(existeDocumento).toHaveBeenCalledExactlyOnceWith('0123456');
+    expect(existeDocumento).toHaveBeenCalledExactlyOnceWith(
+      '0123456',
+      undefined,
+    );
     expect(buscarProfesor).toHaveBeenCalledExactlyOnceWith(dto.profesorId);
     const auditoria = {
       createdAt: momento,

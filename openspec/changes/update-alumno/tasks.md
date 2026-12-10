@@ -22,4 +22,7 @@
 
 ## 5. Verificación
 
-- [ ] 5.1 Ejecutar pruebas de dominio, aplicación, persistencia, HTTP y nómina, y actualizar las pruebas existentes que comparan la forma exacta de la fila de nómina o los dobles del puerto. Fuera del alcance de esta etapa por indicación del usuario.
+- [x] 5.1 Cubrir `Alumno.modificarDatos` y la unicidad de documento en pruebas unitarias de dominio (ALUM-MOD-04, ALUM-MOD-05, ALUM-MOD-07 y ALUM-MOD-10).
+- [x] 5.2 Cubrir la orquestación de `UpdateAlumnoUseCase` con dobles de los puertos, incluidos los campos opcionales y los errores semánticos (ALUM-MOD-02, ALUM-MOD-05, ALUM-MOD-06, ALUM-MOD-10 y ALUM-MOD-14).
+- [x] 5.3 Cubrir el contrato HTTP y la persistencia real en `test/integration/hu-18-modificar-alumno.spec.ts`: nómina, edición, obligatorios, profesor inmutable, bajas, autorización, auditoría y concurrencia (ALUM-MOD-01 a ALUM-MOD-14).
+- [x] 5.4 Actualizar los dobles del puerto y las expectativas de nómina y carga inicial afectadas por los nuevos campos y el permiso `alumno:editar`.

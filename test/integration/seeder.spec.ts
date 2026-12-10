@@ -136,11 +136,12 @@ describe('seed catalogo-identidad', () => {
     expect(nombres.every((fila) => fila.descripcion.trim().length > 0)).toBe(
       true,
     );
-    expect(await contar('rol_permiso')).toBe(18);
+    expect(await contar('rol_permiso')).toBe(19);
 
     expect(await permisosDeRol(NOMBRES_ROL.ADMINISTRADOR)).toEqual([
       PERMISO_NOMINA,
       NOMBRES_PERMISO.ALUMNO_CREAR,
+      NOMBRES_PERMISO.ALUMNO_EDITAR,
       NOMBRES_PERMISO.ALUMNO_REACTIVAR,
       NOMBRES_PERMISO.PERMISO_CONSULTAR,
       NOMBRES_PERMISO.PERMISO_CREAR,
@@ -262,6 +263,7 @@ describe('seed catalogo-identidad', () => {
         'especial:consultar',
         PERMISO_NOMINA,
         NOMBRES_PERMISO.ALUMNO_CREAR,
+        NOMBRES_PERMISO.ALUMNO_EDITAR,
         NOMBRES_PERMISO.ALUMNO_REACTIVAR,
         NOMBRES_PERMISO.PERMISO_CONSULTAR,
         NOMBRES_PERMISO.PERMISO_CREAR,
@@ -304,7 +306,7 @@ describe('seed catalogo-identidad', () => {
 
     expect(await contar('permiso')).toBe(45);
     expect(await contar('rol')).toBe(3);
-    expect(await contar('rol_permiso')).toBe(18);
+    expect(await contar('rol_permiso')).toBe(19);
   });
 });
 

@@ -38,4 +38,4 @@ El cambio usa el esquema, las restricciones y los permisos existentes. No hay mi
 
 ## Verification
 
-La verificación posterior cubre invariantes de dominio, contrato HTTP, unicidad concurrente y atomicidad contra PostgreSQL real. La escritura y ejecución de pruebas queda diferida por indicación del usuario y fuera del alcance de esta etapa.
+La verificación automatizada cubre las invariantes de `Alumno.modificarDatos`, la orquestación de `UpdateAlumnoUseCase`, el contrato HTTP completo, la persistencia transaccional con PostgreSQL real y la unicidad concurrente. Se ejecutaron las suites de dominio, aplicación, integración, nómina y carga inicial afectadas.
