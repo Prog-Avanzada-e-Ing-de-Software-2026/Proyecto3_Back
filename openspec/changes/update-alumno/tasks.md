@@ -1,0 +1,25 @@
+# Tasks
+
+## 1. Dominio
+
+- [x] 1.1 Separar `DatosAlumnoInput` de `CrearAlumnoInput` y extraer `Alumno.modificarDatos()`, reutilizado por `Alumno.crear()` sin cambiar su comportamiento de alta (HU 18, Datos editables y atributos protegidos). Verificación posterior de invariantes y de los tres estados de observaciones.
+- [x] 1.2 Extender `exigirDocumentoAlumnoDisponible()` y el puerto con el identificador a excluir, conservando la unicidad por tipo de perfil y los alumnos dados de baja (HU 18, Unicidad de documento y email al editar Alumno; RN-25). Verificación posterior de valores propios y duplicados.
+
+## 2. Persistencia
+
+- [x] 2.1 Incorporar `findByIdParaEdicion()` como lectura aislada y `updateWithUsuario()` como escritura transaccional con bloqueo Alumno → Usuario, escritura selectiva de fecha de ingreso y observaciones, auditoría y traducción de conflictos únicos (HU 18, Actualización atómica del Alumno y su Usuario; RN-25). Verificación posterior de atomicidad, rollback, campos omitidos y conflictos concurrentes.
+
+## 3. Aplicación y presentación
+
+- [x] 3.1 Crear `UpdateAlumnoUseCase` y `AlumnoModificadoResult` con el flujo de lectura, unicidad, preparación del email, modificación y auditoría (HU 18, Solicitud de edición de Alumno y Actualización atómica del Alumno y su Usuario).
+- [x] 3.2 Crear `UpdateAlumnoDto` reutilizando las validaciones y transformaciones del alta y excluyendo `profesorId` (HU 18, Solicitud de edición de Alumno).
+- [x] 3.3 Exponer y documentar `PUT /api/alumnos/{id}` con `alumno:editar`, registrar el caso de uso en el módulo y conservar los códigos de error vigentes (HU 18, Solicitud de edición de Alumno).
+- [x] 3.4 Asignar de forma aditiva `alumno:editar` a Administrador en la carga inicial, sin crear permisos ni ampliar otros roles (HU 18, Solicitud de edición de Alumno).
+
+## 4. Nómina
+
+- [x] 4.1 Ampliar la proyección de la nómina con `fechaIngreso` y `observaciones`, incluidos el tipo de proyección, el resultado, el mapper, la consulta, el contrato y Swagger, sin cambiar filtros, orden, paginación ni permiso (HU 18, Datos editables en la nómina de alumnos; HU 25).
+
+## 5. Verificación
+
+- [ ] 5.1 Ejecutar pruebas de dominio, aplicación, persistencia, HTTP y nómina, y actualizar las pruebas existentes que comparan la forma exacta de la fila de nómina o los dobles del puerto. Fuera del alcance de esta etapa por indicación del usuario.
