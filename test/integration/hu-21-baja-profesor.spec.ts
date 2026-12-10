@@ -33,13 +33,6 @@ import {
 } from '../support/postgres.js';
 import type { EntornoPostgres } from '../support/postgres.js';
 
-/**
- * Casos de prueba PROF-BAJA-01..10 de la HU 21.
- *
- * Los casos con tipo «Sistema» (PROF-BAJA-01 y 02) son manuales: el diálogo de
- * confirmación y su cancelación pertenecen al cliente. PROF-BAJA-10 verifica la
- * continuidad observable del alumno.
- */
 describe('HU 21 — Dar de baja profesor', () => {
   let entorno: EntornoPostgres;
   let app: INestApplication<App>;
@@ -140,7 +133,7 @@ describe('HU 21 — Dar de baja profesor', () => {
     }
   });
 
-  it('[PROF-BAJA-03] [HU-21] [RN-27] da de baja, desasigna a sus alumnos y no altera al otro profesor', async () => {
+  it('[PROF-BAJA-01] [HU-21] [RN-27] da de baja, desasigna a sus alumnos y no altera al otro profesor', async () => {
     const em = baseDeDatos().em.fork();
     const escenario = await crearEscenarioBaja(em);
     const acceso = await cookieDe(escenario.admin);
@@ -169,6 +162,8 @@ describe('HU 21 — Dar de baja profesor', () => {
     expect(cuenta).toMatchObject({
       deletedById: escenario.admin.id,
       updatedById: escenario.admin.id,
+      deletedAt: perfil.deletedAt,
+      updatedAt: perfil.updatedAt,
     });
 
     for (const asignado of [
@@ -180,6 +175,13 @@ describe('HU 21 — Dar de baja profesor', () => {
         populate: ['profesorAsignado'],
       });
       expect(alumno.profesorAsignadoId).toBeNull();
+      expect(alumno).toMatchObject({
+        activo: asignado.activo,
+        deletedAt: asignado.deletedAt,
+        deletedById: asignado.deletedById,
+        updatedAt: perfil.updatedAt,
+        updatedById: escenario.admin.id,
+      });
     }
     expect(
       await lector.findOneOrFail(Alumno, escenario.alumno.id),
@@ -202,32 +204,63 @@ describe('HU 21 — Dar de baja profesor', () => {
     ).toBe(1);
   });
 
-  it('[PROF-BAJA-04] [HU-21] da de baja a un profesor sin alumnos', async () => {
-    const em = baseDeDatos().em.fork();
-    const escenario = await crearEscenarioBaja(em);
-    const acceso = await cookieDe(escenario.admin);
+  it.each([false, true])(
+    '[PROF-BAJA-01] [HU-21] [RN-27] da de baja sin alumnos activos (hay un alumno de baja: %s)',
+    async (hayAlumnoDeBaja) => {
+      const em = baseDeDatos().em.fork();
+      const escenario = await crearEscenarioBaja(em);
+      const acceso = await cookieDe(escenario.admin);
+      const { profesorSinAlumnos, alumnoInactivo, admin } = escenario;
+      if (hayAlumnoDeBaja) {
+        alumnoInactivo.profesorAsignado = profesorSinAlumnos;
+        await em.flush();
+      }
 
-    await cliente()
-      .delete(ruta(escenario.profesorSinAlumnos.id))
-      .set('Cookie', acceso)
-      .expect(204);
+      await cliente()
+        .delete(ruta(escenario.profesorSinAlumnos.id))
+        .set('Cookie', acceso)
+        .expect(204);
 
-    const lector = baseDeDatos().em.fork();
-    expect(
-      await lector.findOneOrFail(Profesor, escenario.profesorSinAlumnos.id),
-    ).toMatchObject({
-      activo: false,
-      deletedById: escenario.admin.id,
-      deletedAt: expect.any(Date),
-    });
-    expect(
-      await lector.count(Alumno, {
-        profesorAsignado: escenario.profesorSinAlumnos.id,
-      }),
-    ).toBe(0);
-  });
+      const lector = baseDeDatos().em.fork();
+      const perfil = await lector.findOneOrFail(
+        Profesor,
+        profesorSinAlumnos.id,
+      );
+      expect(perfil).toMatchObject({
+        activo: false,
+        deletedById: admin.id,
+        deletedAt: expect.any(Date),
+      });
+      expect(
+        await lector.findOneOrFail(Usuario, profesorSinAlumnos.usuarioId, {
+          filters: false,
+        }),
+      ).toMatchObject({
+        deletedById: admin.id,
+        updatedById: admin.id,
+        deletedAt: perfil.deletedAt,
+        updatedAt: perfil.deletedAt,
+      });
+      expect(
+        await lector.count(Alumno, {
+          profesorAsignado: profesorSinAlumnos.id,
+        }),
+      ).toBe(0);
+      if (hayAlumnoDeBaja) {
+        const alumno = await lector.findOneOrFail(Alumno, alumnoInactivo.id);
+        expect(alumno.profesorAsignadoId).toBeNull();
+        expect(alumno).toMatchObject({
+          activo: false,
+          deletedAt: alumnoInactivo.deletedAt,
+          deletedById: alumnoInactivo.deletedById,
+          updatedAt: perfil.deletedAt,
+          updatedById: admin.id,
+        });
+      }
+    },
+  );
 
-  it('[PROF-BAJA-07] [HU-21] [RN-27] revierte la baja y las desasignaciones si falla la escritura de la cuenta', async () => {
+  it('[PROF-BAJA-04] [HU-21] [RN-27] revierte la baja y las desasignaciones si falla la escritura de la cuenta', async () => {
     const em = baseDeDatos().em.fork();
     const escenario = await crearEscenarioBaja(em);
     const acceso = await cookieDe(escenario.admin);
@@ -236,10 +269,11 @@ describe('HU 21 — Dar de baja profesor', () => {
       'alter table usuario add constraint prueba_rechaza_baja_profesor_hu21 check (deleted_at is null)',
     );
     try {
-      await cliente()
+      const respuesta = await cliente()
         .delete(ruta(escenario.profesor.id))
         .set('Cookie', acceso)
         .expect(500);
+      expect(respuesta.body.code).toBe('ERROR_INTERNO');
 
       const lector = baseDeDatos().em.fork();
       const sinCambios = {
@@ -266,6 +300,13 @@ describe('HU 21 — Dar de baja profesor', () => {
           populate: ['profesorAsignado'],
         });
         expect(alumno.profesorAsignadoId).toBe(escenario.profesor.id);
+        expect(alumno).toMatchObject({
+          activo: asignado.activo,
+          deletedAt: asignado.deletedAt,
+          deletedById: asignado.deletedById,
+          updatedAt: asignado.updatedAt,
+          updatedById: asignado.updatedById,
+        });
       }
     } finally {
       await conexion.execute(
@@ -274,39 +315,98 @@ describe('HU 21 — Dar de baja profesor', () => {
     }
   });
 
-  it('[PROF-BAJA-08] [HU-21] rechaza un profesor inexistente o ya inactivo sin alterar asignaciones ajenas', async () => {
-    const em = baseDeDatos().em.fork();
-    const escenario = await crearEscenarioBaja(em);
-    const acceso = await cookieDe(escenario.admin);
+  it.each([
+    [404, 'PROFESOR_NO_ENCONTRADO'],
+    [409, 'PROFESOR_YA_DADO_DE_BAJA'],
+  ] as const)(
+    '[PROF-BAJA-03] [HU-21] rechaza una baja inválida sin alterar el estado (%s)',
+    async (estado, codigo) => {
+      const em = baseDeDatos().em.fork();
+      const escenario = await crearEscenarioBaja(em);
+      const acceso = await cookieDe(escenario.admin);
+      const { profesorInactivo, admin } = escenario;
+      const auditoriaPrevia = {
+        deletedAt: ALTA,
+        deletedById: admin.id,
+        updatedAt: ALTA,
+        updatedById: admin.id,
+      };
+      Object.assign(profesorInactivo.usuario, auditoriaPrevia);
+      await em.flush();
 
-    const inexistente = await cliente()
-      .delete(ruta(2_147_483_647))
-      .set('Cookie', acceso)
-      .expect(404);
-    expect(inexistente.body.code).toBe('PROFESOR_NO_ENCONTRADO');
+      const id = estado === 404 ? 2_147_483_647 : profesorInactivo.id;
+      const respuesta = await cliente()
+        .delete(ruta(id))
+        .set('Cookie', acceso)
+        .expect(estado);
+      expect(respuesta.body.code).toBe(codigo);
 
-    const repetida = await cliente()
-      .delete(ruta(escenario.profesorInactivo.id))
-      .set('Cookie', acceso)
-      .expect(409);
-    expect(repetida.body.code).toBe('PROFESOR_YA_DADO_DE_BAJA');
+      const lector = baseDeDatos().em.fork();
+      expect(
+        await lector.findOneOrFail(Profesor, profesorInactivo.id),
+      ).toMatchObject({ ...auditoriaPrevia, activo: false });
+      expect(
+        await lector.findOneOrFail(Usuario, profesorInactivo.usuarioId, {
+          filters: false,
+        }),
+      ).toMatchObject(auditoriaPrevia);
 
-    const lector = baseDeDatos().em.fork();
-    expect(
-      await lector.findOneOrFail(Profesor, escenario.profesorInactivo.id),
-    ).toMatchObject({
-      activo: false,
-      deletedAt: ALTA,
-      deletedById: escenario.admin.id,
-    });
+      const ajeno = await lector.findOneOrFail(
+        Alumno,
+        escenario.alumnoAjeno.id,
+        {
+          populate: ['profesorAsignado'],
+        },
+      );
+      expect(ajeno.profesorAsignadoId).toBe(escenario.otroProfesor.id);
+    },
+  );
 
-    const ajeno = await lector.findOneOrFail(Alumno, escenario.alumnoAjeno.id, {
-      populate: ['profesorAsignado'],
-    });
-    expect(ajeno.profesorAsignadoId).toBe(escenario.otroProfesor.id);
-  });
+  it.each([401, 403])(
+    '[PROF-BAJA-05] [HU-21] impide la baja sin autorización (%s)',
+    async (estado) => {
+      const escenario = await crearEscenarioBaja(baseDeDatos().em.fork());
+      const solicitud = cliente().delete(ruta(escenario.profesor.id));
+      if (estado === 403)
+        solicitud.set(
+          'Cookie',
+          await cookieDe(escenario.alumnoSinPermiso.usuario),
+        );
 
-  it('[PROF-BAJA-09] [HU-21] [RN-34] niega la baja sin autorización y revoca la sesión previa del profesor dado de baja', async () => {
+      const respuesta = await solicitud.expect(estado);
+      if (estado === 403) expect(respuesta.body.code).toBe('SIN_PERMISO');
+      const lector = baseDeDatos().em.fork();
+      const perfil = await lector.findOneOrFail(
+        Profesor,
+        escenario.profesor.id,
+      );
+      const cuenta = await lector.findOneOrFail(Usuario, perfil.usuarioId, {
+        filters: false,
+      });
+      const sinCambios = {
+        deletedAt: null,
+        deletedById: null,
+        updatedAt: null,
+        updatedById: null,
+      };
+      expect(perfil).toMatchObject({ ...sinCambios, activo: true });
+      expect(cuenta).toMatchObject(sinCambios);
+      const asignados = await lector.find(
+        Alumno,
+        { profesorAsignado: perfil.id },
+        { orderBy: { id: 'asc' } },
+      );
+      expect(asignados.map(({ id }) => id)).toEqual(
+        [
+          escenario.alumno.id,
+          escenario.alumnoInactivo.id,
+          escenario.alumnoSinPermiso.id,
+        ].sort((primero, segundo) => primero - segundo),
+      );
+    },
+  );
+
+  it('[PROF-BAJA-01] [HU-21] [RN-34] rechaza el inicio, la renovación y el acceso con una sesión anterior a la baja', async () => {
     const em = baseDeDatos().em.fork();
     const escenario = await crearEscenarioBaja(em);
     const password = 'clave-prof-baja';
@@ -317,27 +417,37 @@ describe('HU 21 — Dar de baja profesor', () => {
       cliente()
         .post('/api/auth/login')
         .send({ email: escenario.profesor.usuario.email, password });
-    await login().expect(200);
-    const sesionPrevia = await cookieDe(escenario.profesor.usuario);
-
-    await cliente().delete(ruta(escenario.profesor.id)).expect(401);
-
-    const sinPermiso = await cliente()
-      .delete(ruta(escenario.profesor.id))
-      .set('Cookie', await cookieDe(escenario.alumnoSinPermiso.usuario))
-      .expect(403);
-    expect(sinPermiso.body.code).toBe('SIN_PERMISO');
+    const sesion = await login().expect(200);
+    const cabecera = sesion.headers['set-cookie'];
+    const cookies: string[] = Array.isArray(cabecera) ? cabecera : [];
+    const acceso = cookies
+      .find((cookie) => cookie.startsWith('access='))
+      ?.split(';')[0];
+    const refresh = cookies
+      .find((cookie) => cookie.startsWith('refresh='))
+      ?.split(';')[0];
+    if (!acceso || !refresh)
+      throw new Error('El login debe emitir ambas cookies.');
+    await cliente().get('/api/auth/me').set('Cookie', acceso).expect(200);
+    await cliente()
+      .post('/api/auth/refresh')
+      .set('Cookie', refresh)
+      .expect(200);
 
     await cliente()
       .delete(ruta(escenario.profesor.id))
       .set('Cookie', await cookieDe(escenario.admin))
       .expect(204);
 
-    await cliente().get('/api/auth/me').set('Cookie', sesionPrevia).expect(401);
+    await cliente().get('/api/auth/me').set('Cookie', acceso).expect(401);
+    await cliente()
+      .post('/api/auth/refresh')
+      .set('Cookie', refresh)
+      .expect(401);
     await login().expect(401);
   });
 
-  it('[PROF-BAJA-10] [HU-21] [RN-29] [RN-35] conserva el plan y el historial del alumno, que sigue consultándolos', async () => {
+  it('[PROF-BAJA-01] [HU-21] [RN-29] [RN-35] conserva el plan y el historial del alumno, que sigue consultándolos', async () => {
     const em = baseDeDatos().em.fork();
     const escenario = await crearEscenarioBaja(em);
     const acceso = await cookieDe(escenario.admin);
@@ -400,9 +510,16 @@ describe('HU 21 — Dar de baja profesor', () => {
       .expect(200);
     expect(historialActualizado.body.items).toHaveLength(2);
   });
-  it('[HU-21] [RN-34] conserva el 409 si la cuenta se da de baja entre ambas lecturas', async () => {
+  it('[PROF-BAJA-06] [HU-21] [RN-27] [RN-34] confirma una sola baja concurrente y conserva la auditoría ganadora', async () => {
     const em = baseDeDatos().em.fork();
-    const { profesor, admin, otroAdmin } = await crearEscenarioBaja(em);
+    const {
+      profesor,
+      admin,
+      otroAdmin,
+      alumno,
+      alumnoInactivo,
+      alumnoSinPermiso,
+    } = await crearEscenarioBaja(em);
     const primeraLectura = deferred();
     const continuar = deferred();
     const buscar = app.get(FindUsuarioByIdUseCase);
@@ -458,6 +575,17 @@ describe('HU 21 — Dar de baja profesor', () => {
       deletedAt: perfil.deletedAt,
       updatedAt: perfil.updatedAt,
     });
+    for (const asignado of [alumno, alumnoInactivo, alumnoSinPermiso]) {
+      const guardado = await lector.findOneOrFail(Alumno, asignado.id);
+      expect(guardado.profesorAsignadoId).toBeNull();
+      expect(guardado).toMatchObject({
+        activo: asignado.activo,
+        deletedAt: asignado.deletedAt,
+        deletedById: asignado.deletedById,
+        updatedAt: perfil.updatedAt,
+        updatedById: admin.id,
+      });
+    }
   });
 
   it('[HU-21] [RN-27] revalida el conjunto si cambia antes de bloquear las asignaciones', async () => {

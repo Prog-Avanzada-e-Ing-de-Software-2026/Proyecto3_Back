@@ -17,7 +17,7 @@ function armarRepositorio(documentoOcupado: boolean) {
   } satisfies IProfesorRepository;
 }
 
-it('[PROF-ALTA-04][RN-25] consulta el documento normalizado incluyendo bajas y rechaza duplicados', async () => {
+it('[PROF-ALTA-04] [PROF-MOD-05] [HU-19] [RN-25] consulta el documento normalizado incluyendo bajas y rechaza duplicados', async () => {
   const profesores = armarRepositorio(true);
   await expect(
     exigirDocumentoProfesorDisponible(' 0123456 ', profesores),
