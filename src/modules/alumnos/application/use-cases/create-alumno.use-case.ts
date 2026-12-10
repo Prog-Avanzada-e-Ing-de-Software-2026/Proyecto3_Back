@@ -38,6 +38,9 @@ export class CreateAlumnoUseCase {
         'El profesor no existe.',
       );
     }
+    // Corta antes de crear el usuario y hashear la contraseña cuando el
+    // profesor no puede recibir alumnos. La invariante se repite en
+    // Alumno.crear(), que es su dueño, y ambas comparten el mismo método.
     profesor.asegurarPuedeRecibirAlumnos();
     const esperado = getEstadoProfesorParaAltaAlumno(profesor);
 
