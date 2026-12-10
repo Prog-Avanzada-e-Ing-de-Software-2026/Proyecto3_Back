@@ -30,6 +30,9 @@ export class ReactivateAlumnoUseCase {
     const edicion = { updatedAt: instante, updatedById: actor };
     const sinBaja = { deletedAt: null, deletedById: null };
 
+    // Reintenta una vez si el estado de las entidades
+    // cambia entre la lectura y la persistencia.
+    // Cada intento vuelve a evaluar las reglas de dominio.
     for (let intento = 0; intento < 2; ++intento) {
       const alumno = await this.findPerfilParaReactivar(id);
       const esperadoAlumno = getEstadoAlumnoParaReactivacion(alumno);
