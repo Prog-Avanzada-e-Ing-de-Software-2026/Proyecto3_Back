@@ -14,6 +14,7 @@ import { FindAlumnosAsignadosIncluyendoBajaUseCase } from './application/use-cas
 import { ListAlumnosAsignadosUseCase } from './application/use-cases/list-alumnos-asignados.use-case.js';
 import { ListAlumnosNominaUseCase } from './application/use-cases/list-alumnos-nomina.use-case.js';
 import { ReactivateAlumnoUseCase } from './application/use-cases/reactivate-alumno.use-case.js';
+import { UpdateAlumnoUseCase } from './application/use-cases/update-alumno.use-case.js';
 import { Alumno } from './domain/entities/alumno.entity.js';
 import { MikroOrmAlumnoRepository } from './infrastructure/repositories/mikro-orm-alumno.repository.js';
 import { AlumnosController } from './presentation/alumnos.controller.js';
@@ -36,6 +37,7 @@ import { AlumnosController } from './presentation/alumnos.controller.js';
     ListAlumnosAsignadosUseCase,
     ListAlumnosNominaUseCase,
     ReactivateAlumnoUseCase,
+    UpdateAlumnoUseCase,
     { provide: ALUMNO_REPOSITORY, useClass: MikroOrmAlumnoRepository },
   ],
   exports: [

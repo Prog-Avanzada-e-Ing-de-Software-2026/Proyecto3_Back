@@ -39,9 +39,18 @@ export class MikroOrmAlumnoRepository implements IAlumnoRepository {
 
   async existsByNumeroDocumentoIncluyendoBaja(
     numeroDocumento: string,
+    excluirAlumnoId?: number,
   ): Promise<boolean> {
     return (
-      (await this.alumnos.count({ numeroDocumento }, { filters: false })) > 0
+      (await this.alumnos.count(
+        {
+          numeroDocumento,
+          ...(excluirAlumnoId === undefined
+            ? {}
+            : { id: { $ne: excluirAlumnoId } }),
+        },
+        { filters: false },
+      )) > 0
     );
   }
 
@@ -49,8 +58,32 @@ export class MikroOrmAlumnoRepository implements IAlumnoRepository {
     alumno: Alumno,
     esperado: Parameters<IAlumnoRepository['createWithUsuario']>[1],
   ): Promise<ResultadoPersistenciaAltaAlumno> {
+    return this.translateIdentityConflict(() =>
+      this.persistAlta(alumno, esperado),
+    );
+  }
+
+  async updateWithUsuario(
+    alumno: Alumno,
+    email: string,
+    actualizarFechaIngreso: boolean,
+    actualizarObservaciones: boolean,
+  ): Promise<boolean> {
+    return this.translateIdentityConflict(() =>
+      this.persistEdicion(
+        alumno,
+        email,
+        actualizarFechaIngreso,
+        actualizarObservaciones,
+      ),
+    );
+  }
+
+  private async translateIdentityConflict<T>(
+    operation: () => Promise<T>,
+  ): Promise<T> {
     try {
-      return await this.persistAlta(alumno, esperado);
+      return await operation();
     } catch (error) {
       if (
         error instanceof UniqueConstraintViolationException &&
@@ -69,6 +102,66 @@ export class MikroOrmAlumnoRepository implements IAlumnoRepository {
       }
       throw error;
     }
+  }
+
+  @Transactional({
+    context: (self: MikroOrmAlumnoRepository) =>
+      self.alumnos.getEntityManager().fork().getRepository(Alumno),
+    clear: true,
+    flushMode: FlushMode.COMMIT,
+  })
+  private async persistEdicion(
+    alumno: Alumno,
+    email: string,
+    actualizarFechaIngreso: boolean,
+    actualizarObservaciones: boolean,
+  ): Promise<boolean> {
+    const em = TransactionContext.getEntityManager(
+      this.alumnos.getEntityManager().name,
+    );
+    if (!em)
+      throw new Error('Falta el contexto transaccional de edición de alumno.');
+
+    const lock = {
+      filters: false,
+      lockMode: LockMode.PESSIMISTIC_WRITE,
+    } as const;
+    const vigente = await em.findOne(Alumno, alumno.id, lock);
+    if (vigente === null) {
+      return false;
+    }
+
+    const usuario = await em.findOne(Usuario, vigente.usuarioId, lock);
+    if (usuario === null) {
+      throw new ErrorSemantico(
+        'no_encontrado',
+        'USUARIO_NO_ENCONTRADO',
+        'El usuario no existe.',
+      );
+    }
+
+    em.assign(vigente, {
+      nombre: alumno.nombre,
+      fechaNacimiento: alumno.fechaNacimiento,
+      numeroDocumento: alumno.numeroDocumento,
+      numeroTelefono: alumno.numeroTelefono,
+      ...(actualizarFechaIngreso ? { fechaIngreso: alumno.fechaIngreso } : {}),
+      ...(actualizarObservaciones
+        ? { observaciones: alumno.observaciones }
+        : {}),
+      updatedAt: alumno.updatedAt,
+      updatedById: alumno.updatedById,
+    });
+
+    if (usuario.email !== email) {
+      em.assign(usuario, {
+        email,
+        updatedAt: alumno.updatedAt,
+        updatedById: alumno.updatedById,
+      });
+    }
+
+    return true;
   }
 
   @Transactional({
@@ -198,6 +291,14 @@ export class MikroOrmAlumnoRepository implements IAlumnoRepository {
     );
   }
   findByIdParaBaja(id: number): Promise<Alumno | null> {
+    return this.alumnos.findOne(id, {
+      filters: false,
+      disableIdentityMap: true,
+      flushMode: FlushMode.COMMIT,
+    });
+  }
+
+  findByIdParaEdicion(id: number): Promise<Alumno | null> {
     return this.alumnos.findOne(id, {
       filters: false,
       disableIdentityMap: true,

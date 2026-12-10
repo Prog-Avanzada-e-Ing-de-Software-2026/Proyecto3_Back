@@ -15,13 +15,23 @@ export type ResultadoPersistenciaAltaAlumno =
 export interface IAlumnoRepository {
   existsByNumeroDocumentoIncluyendoBaja(
     numeroDocumento: string,
+    excluirAlumnoId?: number,
   ): Promise<boolean>;
   createWithUsuario(
     alumno: Alumno,
     esperado: EstadoProfesorParaAltaAlumno,
   ): Promise<ResultadoPersistenciaAltaAlumno>;
 
+  updateWithUsuario(
+    alumno: Alumno,
+    email: string,
+    actualizarFechaIngreso: boolean,
+    actualizarObservaciones: boolean,
+  ): Promise<boolean>;
+
   findByIdParaBaja(id: number): Promise<Alumno | null>;
+
+  findByIdParaEdicion(id: number): Promise<Alumno | null>;
 
   findByIdParaReactivacion(id: number): Promise<Alumno | null>;
 
@@ -31,7 +41,10 @@ export interface IAlumnoRepository {
   deactivateWithUsuario(
     alumno: Alumno,
     usuario: Usuario,
-    esperado: { alumno: EstadoAlumnoParaBajaHelper; usuario: EstadoCuentaParaBaja },
+    esperado: {
+      alumno: EstadoAlumnoParaBajaHelper;
+      usuario: EstadoCuentaParaBaja;
+    },
   ): Promise<boolean>;
 
   reactivateWithUsuario(

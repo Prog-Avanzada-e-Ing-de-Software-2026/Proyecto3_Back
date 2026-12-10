@@ -1,6 +1,15 @@
 import type { Usuario } from '../../../auth/domain/entities/usuario.entity.js';
 import type { Profesor } from '../../../profesores/domain/entities/profesor.entity.js';
 
+export interface DatosAlumnoInput {
+  nombre: string;
+  fechaNacimiento: string;
+  numeroDocumento: string;
+  numeroTelefono: string;
+  fechaIngreso: Date;
+  observaciones?: string | null;
+}
+
 /**
  * Datos de construcción de un `Alumno`.
  *
@@ -8,13 +17,7 @@ import type { Profesor } from '../../../profesores/domain/entities/profesor.enti
  * invariantes las aplica la raíz del agregado. La auditoría del alta la completa
  * el caso de uso.
  */
-export interface CrearAlumno {
-  nombre: string;
-  fechaNacimiento: string;
-  numeroDocumento: string;
-  numeroTelefono: string;
-  fechaIngreso: Date;
-  observaciones?: string | null;
+export interface CrearAlumnoInput extends DatosAlumnoInput {
   profesorAsignado?: Profesor | null;
   usuario: Usuario;
 }
