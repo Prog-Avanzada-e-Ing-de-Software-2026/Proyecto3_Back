@@ -7,7 +7,7 @@ import { DeactivateProfesorDomainService } from './deactivate-profesor.domain-se
 beforeAll(initOrmMetadata);
 
 describe('DeactivateProfesorDomainService', () => {
-  it('[RN-27] desasigna únicamente a sus alumnos sin alterar su estado ni auditoría', () => {
+  it('[PROF-BAJA-01] [HU-21] [RN-27] desasigna únicamente a sus alumnos sin alterar su estado ni auditoría', () => {
     const profesor = Object.assign(new Profesor(), { id: 1 });
     const otroProfesor = Object.assign(new Profesor(), { id: 2 });
     const fecha = new Date('2026-01-01T00:00:00Z');
@@ -55,7 +55,7 @@ describe('DeactivateProfesorDomainService', () => {
     expect(ajeno.profesorAsignado).toBe(otroProfesor);
   });
 
-  it('[HU-21] permite dar de baja a un profesor sin alumnos', () => {
+  it('[PROF-BAJA-01] [HU-21] permite dar de baja a un profesor sin alumnos', () => {
     const profesor = new Profesor();
 
     expect(DeactivateProfesorDomainService.ejecutar(profesor, [])).toEqual([]);

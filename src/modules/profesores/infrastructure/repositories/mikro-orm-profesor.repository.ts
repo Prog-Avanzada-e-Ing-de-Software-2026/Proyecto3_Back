@@ -162,6 +162,7 @@ export class MikroOrmProfesorRepository implements IProfesorRepository {
         raw("to_char(profesor.fecha_nacimiento, 'YYYY-MM-DD')").as(
           'fechaNacimiento',
         ),
+        raw('profesor.fecha_ingreso').as('fechaIngreso'),
         raw('usuario.email').as('email'),
         cantidadAlumnos,
       ])

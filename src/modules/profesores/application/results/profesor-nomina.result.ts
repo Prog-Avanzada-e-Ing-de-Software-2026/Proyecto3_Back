@@ -4,6 +4,7 @@ export interface ProfesorNominaResult {
   numeroDocumento: string;
   numeroTelefono: string;
   fechaNacimiento: string;
+  fechaIngreso: Date;
   email: string;
   cantidadAlumnos: number;
   estado: 'activo' | 'baja';

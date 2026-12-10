@@ -10,6 +10,7 @@ export function toProfesorNomina(
     numeroDocumento: data.numeroDocumento,
     numeroTelefono: data.numeroTelefono,
     fechaNacimiento: data.fechaNacimiento,
+    fechaIngreso: new Date(data.fechaIngreso),
     email: data.email,
     cantidadAlumnos: data.cantidadAlumnos,
     estado: data.activo ? 'activo' : 'baja',

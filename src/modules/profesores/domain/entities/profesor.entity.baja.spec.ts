@@ -31,7 +31,7 @@ function crearProfesor(): Profesor {
 }
 
 describe('Baja de Profesor (HU 21)', () => {
-  it('[PROF-BAJA-05] [HU-21] la baja pasa a inactivo y conserva identidad y datos personales', () => {
+  it('[PROF-BAJA-01] [HU-21] la baja pasa a inactivo y conserva identidad y datos personales', () => {
     const profesor = crearProfesor();
     const usuario = profesor.usuario;
 
@@ -50,7 +50,7 @@ describe('Baja de Profesor (HU 21)', () => {
     expect(profesor.updatedAt).toBeNull();
   });
 
-  it('[PROF-BAJA-05] [HU-21] rechaza una segunda baja del mismo profesor', () => {
+  it('[PROF-BAJA-03] [HU-21] rechaza una segunda baja del mismo profesor', () => {
     const profesor = crearProfesor();
     profesor.darDeBaja();
 

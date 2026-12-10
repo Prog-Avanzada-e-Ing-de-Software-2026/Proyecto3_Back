@@ -17,6 +17,9 @@ class ProfesorNominaResponse implements ProfesorNominaResult {
   @ApiProperty({ format: 'date', example: '1994-03-01' })
   fechaNacimiento!: string;
 
+  @ApiProperty({ type: String, format: 'date-time' })
+  fechaIngreso!: Date;
+
   @ApiProperty({ format: 'email', example: 'profesor@gym.com' })
   email!: string;
 
