@@ -6,6 +6,7 @@ import { NOMBRES_ROL } from '../../../auth/domain/catalogos.js';
 import { FindProfesorByIdIncluyendoBajaUseCase } from '../../../profesores/application/use-cases/find-profesor-by-id-incluyendo-baja.use-case.js';
 import { ALUMNO_REPOSITORY } from '../../alumnos.repository-tokens.js';
 import { Alumno } from '../../domain/entities/alumno.entity.js';
+import { getEstadoProfesorParaAltaAlumno } from '../../domain/helpers/estado-profesor-para-alta-alumno.helper.js';
 import type { IAlumnoRepository } from '../../domain/interfaces/alumno.repository.interface.js';
 import { exigirDocumentoAlumnoDisponible } from '../../domain/services/exigir-documento-alumno-disponible.js';
 import type { CreateAlumnoDto } from '../../presentation/dto/create-alumno.dto.js';
@@ -38,6 +39,7 @@ export class CreateAlumnoUseCase {
       );
     }
     profesor.asegurarPuedeRecibirAlumnos();
+    const esperado = getEstadoProfesorParaAltaAlumno(profesor);
 
     const usuario = await this.crearUsuario.execute(
       {
@@ -63,10 +65,25 @@ export class CreateAlumnoUseCase {
     alumno.createdAt = usuario.createdAt;
     alumno.createdById = actor;
 
-    await this.alumnos.createWithUsuario(alumno);
-    return {
-      id: alumno.id,
-      mensaje: 'El alumno fue registrado correctamente.',
-    };
+    const resultado = await this.alumnos.createWithUsuario(alumno, esperado);
+    switch (resultado) {
+      case 'profesor_no_encontrado':
+        throw new ErrorSemantico(
+          'no_encontrado',
+          'PROFESOR_NO_ENCONTRADO',
+          'El profesor no existe.',
+        );
+      case 'profesor_estado_modificado':
+        throw new ErrorSemantico(
+          'conflicto',
+          'PROFESOR_INACTIVO',
+          'El profesor no está activo.',
+        );
+      case 'creado':
+        return {
+          id: alumno.id,
+          mensaje: 'El alumno fue registrado correctamente.',
+        };
+    }
   }
 }

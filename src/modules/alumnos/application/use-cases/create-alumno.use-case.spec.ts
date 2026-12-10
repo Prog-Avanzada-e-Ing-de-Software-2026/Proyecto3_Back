@@ -11,6 +11,8 @@ import { Usuario } from '../../../auth/domain/entities/usuario.entity.js';
 import { FindProfesorByIdIncluyendoBajaUseCase } from '../../../profesores/application/use-cases/find-profesor-by-id-incluyendo-baja.use-case.js';
 import { Profesor } from '../../../profesores/domain/entities/profesor.entity.js';
 import type { Alumno } from '../../domain/entities/alumno.entity.js';
+import type { EstadoProfesorParaAltaAlumno } from '../../domain/helpers/estado-profesor-para-alta-alumno.helper.js';
+import type { ResultadoPersistenciaAltaAlumno } from '../../domain/interfaces/alumno.repository.interface.js';
 import { CreateAlumnoUseCase } from './create-alumno.use-case.js';
 
 const momento = new Date('2026-12-07T19:00:00.000Z');
@@ -30,6 +32,7 @@ function armar(
   estado: 'activo' | 'inactivo' | 'inexistente' = 'activo',
   duplicado = false,
   emailDuplicado?: string,
+  resultado: ResultadoPersistenciaAltaAlumno = 'creado',
 ) {
   const rol = Rol.crear({ nombre: 'Alumno' });
   const roles = new RolRepositoryFalso();
@@ -70,9 +73,12 @@ function armar(
   const consulta = new FindProfesorByIdIncluyendoBajaUseCase({
     findByIdIncluyendoBaja: buscarProfesor,
   });
-  const createWithUsuario = vi.fn(async (alumno: Alumno) => {
-    alumno.id = 1;
-  });
+  const createWithUsuario = vi.fn(
+    async (alumno: Alumno, _esperado: EstadoProfesorParaAltaAlumno) => {
+      if (resultado === 'creado') alumno.id = 1;
+      return resultado;
+    },
+  );
   const existeDocumento = vi.fn(async () => duplicado);
   const caso = new CreateAlumnoUseCase(
     {
@@ -158,6 +164,7 @@ it.each([undefined, '2025-12-07T19:00:00-03:00'])(
           rol: expect.objectContaining({ nombre: 'Alumno' }),
         }),
       }),
+      { id: dto.profesorId, activo: true },
     );
     expect(profesor.updatedAt).toBeNull();
   },
@@ -189,3 +196,24 @@ it('[ALUM-ALTA-06][RN-32] rechaza el email de un usuario existente sin preparar 
   });
   expect(createWithUsuario).not.toHaveBeenCalled();
 });
+
+it.each([
+  ['profesor_no_encontrado', 'no_encontrado', 'PROFESOR_NO_ENCONTRADO'],
+  ['profesor_estado_modificado', 'conflicto', 'PROFESOR_INACTIVO'],
+] as const)(
+  '[HU 16] traduce el resultado %s del puerto sin reintentar ni informar éxito',
+  async (resultado, categoria, codigo) => {
+    const { caso, createWithUsuario } = armar(
+      'activo',
+      false,
+      undefined,
+      resultado,
+    );
+
+    await expect(caso.execute(dto, 42)).rejects.toMatchObject({
+      categoria,
+      codigo,
+    });
+    expect(createWithUsuario).toHaveBeenCalledTimes(1);
+  },
+);

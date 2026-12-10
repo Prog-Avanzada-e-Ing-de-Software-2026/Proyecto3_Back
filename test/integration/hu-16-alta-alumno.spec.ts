@@ -753,10 +753,10 @@ it.each([
     let preparadas = 0;
     // Las dos solicitudes superan la comprobación previa antes de escribir.
     vi.spyOn(repositorio, 'createWithUsuario').mockImplementation(
-      async (alumno) => {
+      async (alumno, esperado) => {
         if (++preparadas === 2) ambasPreparadas.resolve();
         await ambasPreparadas.promise;
-        await guardar(alumno);
+        return guardar(alumno, esperado);
       },
     );
 
@@ -852,6 +852,65 @@ it('[ALUM-ALTA-16] [HU-16] [RN-27] deja al alumno sin profesor cuando la baja de
     },
   });
 });
+
+it('[HU-16] [RN-26] rechaza el alta cuando la baja del profesor se confirma entre la lectura y el bloqueo', async () => {
+  const repositorio = app.get<IAlumnoRepository>(ALUMNO_REPOSITORY);
+  const guardar = repositorio.createWithUsuario.bind(repositorio);
+  // La baja se confirma después de la prevalidación y antes de adquirir el bloqueo.
+  vi.spyOn(repositorio, 'createWithUsuario').mockImplementation(
+    async (alumno, esperado) => {
+      await cliente()
+        .delete(`/api/profesores/${escenario.profesor.id}`)
+        .set('Cookie', escenario.acceso)
+        .expect(204);
+      return guardar(alumno, esperado);
+    },
+  );
+
+  const respuesta = await alta(datosValidos()).expect(409);
+  expect(respuesta.body.code).toBe('PROFESOR_INACTIVO');
+  await comprobarQueNoSeCreo(DOCUMENTO_NUEVO, EMAIL_NUEVO);
+});
+
+it.each([
+  [
+    'identidad distinta',
+    () => ({ id: escenario.otroProfesor.id, activo: true }),
+  ],
+  [
+    'instantánea inactiva',
+    () => ({ id: escenario.profesor.id, activo: false }),
+  ],
+] as const)(
+  '[HU-16] rechaza argumentos incoherentes al puerto por %s sin escribir',
+  async (_caso, instantanea) => {
+    const em = lector();
+    const rol = await em.findOneOrFail(Rol, { nombre: NOMBRES_ROL.ALUMNO });
+    const usuario = Usuario.crear({
+      email: 'incoherente@gym.test',
+      passwordHash,
+      rol,
+    });
+    usuario.createdAt = FECHA_SEED;
+    const alumno = Alumno.crear({
+      usuario,
+      nombre: 'Alumno Incoherente',
+      fechaNacimiento: '2000-01-01',
+      numeroDocumento: '9910000',
+      numeroTelefono: '4561234',
+      fechaIngreso: FECHA_SEED,
+      profesorAsignado: escenario.profesor,
+    });
+    alumno.createdAt = FECHA_SEED;
+    const repositorio = app.get<IAlumnoRepository>(ALUMNO_REPOSITORY);
+
+    await expect(
+      repositorio.createWithUsuario(alumno, instantanea()),
+    ).rejects.toThrow(/asignación activa y coherente/);
+
+    await comprobarQueNoSeCreo('9910000', 'incoherente@gym.test');
+  },
+);
 
 it('[ALUM-ALTA-17] [HU-16] muestra al alumno en la nómina y entre los asignados de su profesor', async () => {
   const altaConfirmada = await alta(datosValidos()).expect(201);

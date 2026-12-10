@@ -23,7 +23,10 @@ import { PaginationQueryHelper } from '../../../../common/infrastructure/queries
 import { PartialMatchQueryHelper } from '../../../../common/infrastructure/queries/partial-match-query-helper.js';
 import { Alumno } from '../../domain/entities/alumno.entity.js';
 import type { AlumnoNominaData } from '../../domain/interfaces/alumno-nomina-data.interface.js';
-import type { IAlumnoRepository } from '../../domain/interfaces/alumno.repository.interface.js';
+import type {
+  IAlumnoRepository,
+  ResultadoPersistenciaAltaAlumno,
+} from '../../domain/interfaces/alumno.repository.interface.js';
 import type { BuscarAlumnosAsignadosQuery } from '../../domain/interfaces/alumnos-asignados.query.interface.js';
 import type { ListAlumnosNominaQuery } from '../../domain/interfaces/list-alumnos-nomina.query.interface.js';
 
@@ -42,9 +45,12 @@ export class MikroOrmAlumnoRepository implements IAlumnoRepository {
     );
   }
 
-  async createWithUsuario(alumno: Alumno): Promise<void> {
+  async createWithUsuario(
+    alumno: Alumno,
+    esperado: Parameters<IAlumnoRepository['createWithUsuario']>[1],
+  ): Promise<ResultadoPersistenciaAltaAlumno> {
     try {
-      await this.persistAlta(alumno);
+      return await this.persistAlta(alumno, esperado);
     } catch (error) {
       if (
         error instanceof UniqueConstraintViolationException &&
@@ -71,33 +77,35 @@ export class MikroOrmAlumnoRepository implements IAlumnoRepository {
     clear: true,
     flushMode: FlushMode.COMMIT,
   })
-  private async persistAlta(alumno: Alumno): Promise<void> {
+  private async persistAlta(
+    alumno: Alumno,
+    esperado: Parameters<IAlumnoRepository['createWithUsuario']>[1],
+  ): Promise<ResultadoPersistenciaAltaAlumno> {
     const em = TransactionContext.getEntityManager(
       this.alumnos.getEntityManager().name,
     );
     if (!em)
       throw new Error('Falta el contexto transaccional de alta de alumno.');
 
-    const profesorId = alumno.profesorAsignadoId;
-    if (profesorId === null)
-      throw new Error('El alta requiere una asignación preparada.');
+    if (esperado.activo !== true || alumno.profesorAsignadoId !== esperado.id)
+      throw new Error(
+        'El alta requiere una asignación activa y coherente con el estado esperado.',
+      );
 
     // La baja toma este mismo bloqueo antes de leer a los alumnos asignados.
-    const profesor = await em.findOne(Profesor, profesorId, {
+    const profesor = await em.findOne(Profesor, esperado.id, {
       filters: false,
       lockMode: LockMode.PESSIMISTIC_WRITE,
     });
-    if (profesor === null) {
-      throw new ErrorSemantico(
-        'no_encontrado',
-        'PROFESOR_NO_ENCONTRADO',
-        'El profesor no existe.',
-      );
-    }
+    if (profesor === null) return 'profesor_no_encontrado';
+    if (profesor.estaActivo() !== esperado.activo)
+      return 'profesor_estado_modificado';
 
-    alumno.asignarProfesor(profesor);
+    // Reatacha la misma identidad; la asignación ya la decidió el dominio.
+    alumno.profesorAsignado = profesor;
     alumno.usuario.rol = em.getReference(Rol, alumno.usuario.rol.id);
     em.persist([alumno.usuario, alumno]);
+    return 'creado';
   }
 
   findById(id: number): Promise<Alumno | null> {

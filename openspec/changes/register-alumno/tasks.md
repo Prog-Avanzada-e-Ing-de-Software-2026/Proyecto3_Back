@@ -17,3 +17,8 @@ El código de alta, Swagger y los permisos están implementados. La suite de int
 ## 3. Verificación integrada
 
 - [x] 3.1 Ejecutar `openspec validate register-alumno --strict`, `yarn typecheck`, `yarn lint`, `yarn test` y `yarn test:e2e`. Confirmar que las pruebas de integración usaron PostgreSQL real y que el contrato Swagger coincide con el HTTP observado.
+
+## 4. Refactor de persistencia del alta
+
+- [x] 4.1 Retirar `asignarProfesor()` del adaptador. El puerto recibe la instantánea `{ id, activo }` del Profesor y devuelve `creado`, `profesor_no_encontrado` o `profesor_estado_modificado`; el caso de uso captura la instantánea tras la prevalidación y traduce los resultados. El adaptador compara identidad y actividad bajo el bloqueo, reatacha la referencia vigente y no ejecuta reglas de dominio. Vinculado a «Elegibilidad del Profesor en el alta de Alumno» y «Alta atómica del Alumno y su Usuario».
+- [x] 4.2 Probar la traducción de los resultados en aplicación, la baja del Profesor entre la lectura y el bloqueo con PostgreSQL real (409 sin altas), la precondición técnica de argumentos incoherentes y la regresión de alta, baja y reactivación. Verificar con `yarn typecheck`, `yarn lint`, `yarn test` y `yarn test:e2e`.
