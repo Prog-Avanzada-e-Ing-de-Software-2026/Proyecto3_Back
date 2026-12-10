@@ -87,7 +87,7 @@ export class MikroOrmAlumnoRepository implements IAlumnoRepository {
     if (!em)
       throw new Error('Falta el contexto transaccional de alta de alumno.');
 
-    if (esperado.activo !== true || alumno.profesorAsignadoId !== esperado.id)
+    if (!esperado.activo || alumno.profesorAsignadoId !== esperado.id)
       throw new Error(
         'El alta requiere una asignación activa y coherente con el estado esperado.',
       );
