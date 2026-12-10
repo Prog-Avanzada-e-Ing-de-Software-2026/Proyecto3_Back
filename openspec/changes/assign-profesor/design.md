@@ -42,4 +42,6 @@ No hay migración: el esquema, la clave foránea, el índice y el permiso ya exi
 
 ## Verification
 
-Verificación estática con `yarn typecheck`, `yarn lint` y `openspec validate assign-profesor --strict`. La estrategia de pruebas queda definida y pendiente para una etapa posterior: dominio de `Alumno.asignarProfesor` ante Alumno y Profesor inactivos, orquestación del caso de uso con dobles de los puertos, contrato HTTP con autorización y códigos de error, y persistencia real con PostgreSQL para las carreras con la baja de Alumno, la baja de Profesor y dos reasignaciones simultáneas.
+La verificación automatizada cubre las invariantes de `Alumno.asignarProfesor` (ALUM-ASIG-01 y 02), la orquestación de `AssignProfesorUseCase` (ALUM-ASIG-03, 04, 05, 11 y 12), el contrato HTTP completo y la persistencia real con PostgreSQL para la conservación del historial (ALUM-ASIG-06), la transferencia de acceso (ALUM-ASIG-07), la búsqueda paginada (ALUM-ASIG-08), la nómina (ALUM-ASIG-09) y las carreras con bajas y reasignaciones simultáneas (ALUM-ASIG-12). Las partes de interfaz de ALUM-ASIG-09 y 10 quedan como verificación manual del cliente.
+
+`yarn typecheck`, `yarn lint`, `yarn test`, `yarn test:e2e` y `openspec validate assign-profesor --strict` se ejecutaron en verde.

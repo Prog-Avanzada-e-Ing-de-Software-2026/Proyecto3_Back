@@ -29,8 +29,7 @@ Módulos `alumnos` (helper de estado, resultado, caso de uso, puerto, adaptador 
 
 ## Fuera de alcance
 
-- Frontend, comparación visual del Profesor actual y confirmación previa.
-- Pruebas unitarias, de integración y de sistema: quedan para una etapa posterior y no se declaran en este cambio.
+- Frontend, comparación visual del Profesor actual y confirmación previa; las pruebas de sistema de interfaz quedan manuales.
 - Desasignar un Profesor enviando `null` o modificar otros datos del Alumno.
 - Modificar planes, entrenamientos, series, estadísticas, historial de seguimiento o la autoría histórica de los planes.
 - Registrar un historial de asignaciones o emitir eventos de dominio por bus, `@nestjs/cqrs`, subscribers o mensajería.

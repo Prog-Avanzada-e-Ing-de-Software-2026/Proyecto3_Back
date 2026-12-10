@@ -30,10 +30,10 @@
 
 - [x] 6.1 Ejecutar `yarn typecheck`, `yarn lint` y `openspec validate assign-profesor --strict` sobre los archivos afectados (todas las capacidades).
 
-## 7. Pruebas pendientes para otra etapa
+## 7. Pruebas
 
-- [ ] 7.1 Cubrir en pruebas de dominio que `Alumno.asignarProfesor()` rechaza un Alumno inactivo y un Profesor inactivo, incluso al repetir el mismo Profesor (Asignación del Profesor de un Alumno).
-- [ ] 7.2 Cubrir la orquestación de `AssignProfesorUseCase` con dobles de los puertos: actor requerido, Alumno y Profesor inexistentes, misma asignación sin auditoría, asignación distinta con auditoría y conflicto de estado (Asignación del Profesor de un Alumno; Auditoría de la asignación).
-- [ ] 7.3 Cubrir el contrato HTTP con `test/integration`: `200`, `400`, `401`, `403`, `404` y `409`, incluida la concesión del permiso al Administrador y la búsqueda de Profesores activos (Errores y autorización de la asignación; Selección de Profesores activos).
-- [ ] 7.4 Cubrir la persistencia real con PostgreSQL: bloqueo y carrera con la baja de Alumno, la baja de Profesor y dos reasignaciones simultáneas; conservación de planes, entrenamientos y autoría histórica (Asignación atómica y conflictos concurrentes; Conservación de planes, entrenamientos y autoría histórica).
-- [ ] 7.5 Actualizar `test/integration/seeder.spec.ts`, que hoy espera 19 asignaciones rol–permiso, por la nueva concesión a Administrador (Selección de Profesores activos).
+- [x] 7.1 Cubrir en pruebas de dominio que `Alumno.asignarProfesor()` rechaza un Alumno inactivo y un Profesor inactivo, incluso al repetir el mismo Profesor (Asignación del Profesor de un Alumno).
+- [x] 7.2 Cubrir la orquestación de `AssignProfesorUseCase` con dobles de los puertos: actor requerido, Alumno y Profesor inexistentes, misma asignación sin auditoría, asignación distinta con auditoría y conflicto de estado (Asignación del Profesor de un Alumno; Auditoría de la asignación).
+- [x] 7.3 Cubrir el contrato HTTP con `test/integration`: `200`, `400`, `401`, `403`, `404` y `409`, incluida la concesión del permiso al Administrador y la búsqueda de Profesores activos (Errores y autorización de la asignación; Selección de Profesores activos).
+- [x] 7.4 Cubrir la persistencia real con PostgreSQL: bloqueo y carrera con la baja de Alumno, la baja de Profesor y dos reasignaciones simultáneas; conservación de planes, entrenamientos y autoría histórica (Asignación atómica y conflictos concurrentes; Conservación de planes, entrenamientos y autoría histórica).
+- [x] 7.5 Actualizar `test/integration/seeder.spec.ts`, que hoy espera 19 asignaciones rol–permiso, por la nueva concesión a Administrador (Selección de Profesores activos).
