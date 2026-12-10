@@ -1,4 +1,4 @@
-import { getEstadoAlumnoParaBaja } from '../../domain/interfaces/estado-alumno-para-baja.js';
+import { getEstadoAlumnoParaBaja } from '../../domain/helpers/estado-alumno-para-baja.helper.js';
 import { isDeepStrictEqual } from 'node:util';
 import {
   FlushMode,

@@ -8,4 +8,4 @@ export function getEstadoAlumnoParaBaja(alumno: Alumno) {
   };
 }
 
-export type EstadoAlumnoParaBaja = ReturnType<typeof getEstadoAlumnoParaBaja>;
+export type EstadoAlumnoParaBajaHelper = ReturnType<typeof getEstadoAlumnoParaBaja>;

@@ -1,6 +1,6 @@
 import { getEstadoPerfilParaBaja } from '../../../../common/domain/perfiles/estado-perfil-para-baja.js';
 import { Alumno } from '../../../alumnos/domain/entities/alumno.entity.js';
-import { getEstadoAlumnoParaBaja } from '../../../alumnos/domain/interfaces/estado-alumno-para-baja.js';
+import { getEstadoAlumnoParaBaja } from '../../../alumnos/domain/helpers/estado-alumno-para-baja.helper.js';
 import { isDeepStrictEqual } from 'node:util';
 import {
   FlushMode,

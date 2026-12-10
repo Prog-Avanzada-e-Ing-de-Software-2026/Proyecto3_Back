@@ -4,7 +4,7 @@ import { ConflictoEstadoError } from '../../../../common/domain/errors/conflicto
 import { ErrorSemantico } from '../../../../common/domain/errors/error-semantico.js';
 import { exigirActor } from '../../../../common/domain/validaciones.js';
 import { FindUsuarioByIdUseCase } from '../../../auth/application/use-cases/find-usuario-by-id.use-case.js';
-import { getEstadoAlumnoParaBaja } from '../../domain/interfaces/estado-alumno-para-baja.js';
+import { getEstadoAlumnoParaBaja } from '../../domain/helpers/estado-alumno-para-baja.helper.js';
 import { ALUMNO_REPOSITORY } from '../../alumnos.repository-tokens.js';
 import type { IAlumnoRepository } from '../../domain/interfaces/alumno.repository.interface.js';
 

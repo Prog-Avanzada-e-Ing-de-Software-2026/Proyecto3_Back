@@ -1,7 +1,7 @@
 import type { Usuario } from '../../../auth/domain/entities/usuario.entity.js';
 import type { EstadoCuentaParaBaja } from '../../../../common/domain/perfiles/estado-perfil-para-baja.js';
-import type { EstadoAlumnoParaBaja } from './estado-alumno-para-baja.js';
-import type { EstadoReactivacionAlumno } from './estado-alumno-para-reactivacion.js';
+import type { EstadoAlumnoParaBajaHelper } from '../helpers/estado-alumno-para-baja.helper.js';
+import type { EstadoReactivacionAlumno } from '../helpers/estado-alumno-para-reactivacion.helper.js';
 import type { Page } from '../../../../common/application/pagination/page.interface.js';
 import type { Alumno } from '../entities/alumno.entity.js';
 import type { BuscarAlumnosAsignadosQuery } from './alumnos-asignados.query.interface.js';
@@ -24,7 +24,7 @@ export interface IAlumnoRepository {
   deactivateWithUsuario(
     alumno: Alumno,
     usuario: Usuario,
-    esperado: { alumno: EstadoAlumnoParaBaja; usuario: EstadoCuentaParaBaja },
+    esperado: { alumno: EstadoAlumnoParaBajaHelper; usuario: EstadoCuentaParaBaja },
   ): Promise<boolean>;
 
   reactivateWithUsuario(

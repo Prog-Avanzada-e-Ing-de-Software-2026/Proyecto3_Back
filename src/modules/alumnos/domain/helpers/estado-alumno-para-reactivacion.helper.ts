@@ -1,6 +1,6 @@
 import type { Alumno } from '../entities/alumno.entity.js';
 import type { EstadoCuentaParaBaja } from '../../../../common/domain/perfiles/estado-perfil-para-baja.js';
-import { getEstadoAlumnoParaBaja } from './estado-alumno-para-baja.js';
+import { getEstadoAlumnoParaBaja } from './estado-alumno-para-baja.helper.js';
 
 export function getEstadoAlumnoParaReactivacion(alumno: Alumno) {
   const profesor = alumno.profesorAsignado;
@@ -14,11 +14,11 @@ export function getEstadoAlumnoParaReactivacion(alumno: Alumno) {
   };
 }
 
-export type EstadoAlumnoParaReactivacion = ReturnType<
+export type EstadoAlumnoParaReactivacionHelper = ReturnType<
   typeof getEstadoAlumnoParaReactivacion
 >;
 
 export type EstadoReactivacionAlumno = {
-  alumno: EstadoAlumnoParaReactivacion;
+  alumno: EstadoAlumnoParaReactivacionHelper;
   usuario: EstadoCuentaParaBaja;
 };
