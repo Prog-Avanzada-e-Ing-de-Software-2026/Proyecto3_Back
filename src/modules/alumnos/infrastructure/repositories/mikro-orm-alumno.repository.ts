@@ -1,8 +1,18 @@
 import { getEstadoAlumnoParaBaja } from '../../domain/interfaces/estado-alumno-para-baja.js';
 import { isDeepStrictEqual } from 'node:util';
-import { FlushMode, LockMode, raw, TransactionContext } from '@mikro-orm/core';
+import {
+  FlushMode,
+  LockMode,
+  raw,
+  TransactionContext,
+  UniqueConstraintViolationException,
+} from '@mikro-orm/core';
 import { Transactional } from '@mikro-orm/decorators/legacy';
 import { getAuditoriaBaja } from '../../../../common/domain/auditoria/auditoria-baja.js';
+import { ErrorSemantico } from '../../../../common/domain/errors/error-semantico.js';
+import { Rol } from '../../../auth/domain/entities/rol.entity.js';
+import { Profesor } from '../../../profesores/domain/entities/profesor.entity.js';
+import { AlumnoDocumentoDuplicadoError } from '../../domain/errors/alumno-documento-duplicado.error.js';
 import { Usuario } from '../../../auth/domain/entities/usuario.entity.js';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import type { EntityRepository } from '@mikro-orm/postgresql';
@@ -23,6 +33,72 @@ export class MikroOrmAlumnoRepository implements IAlumnoRepository {
     @InjectRepository(Alumno)
     private readonly alumnos: EntityRepository<Alumno>,
   ) {}
+
+  async existsByNumeroDocumentoIncluyendoBaja(
+    numeroDocumento: string,
+  ): Promise<boolean> {
+    return (
+      (await this.alumnos.count({ numeroDocumento }, { filters: false })) > 0
+    );
+  }
+
+  async createWithUsuario(alumno: Alumno): Promise<void> {
+    try {
+      await this.persistAlta(alumno);
+    } catch (error) {
+      if (
+        error instanceof UniqueConstraintViolationException &&
+        'constraint' in error
+      ) {
+        switch (error.constraint) {
+          case 'alumno_numero_documento_unique':
+            throw new AlumnoDocumentoDuplicadoError();
+          case 'usuario_email_unique':
+            throw new ErrorSemantico(
+              'conflicto',
+              'USUARIO_DUPLICADO',
+              'El email ya pertenece a otro usuario.',
+            );
+        }
+      }
+      throw error;
+    }
+  }
+
+  @Transactional({
+    context: (self: MikroOrmAlumnoRepository) =>
+      self.alumnos.getEntityManager().fork().getRepository(Alumno),
+    clear: true,
+    flushMode: FlushMode.COMMIT,
+  })
+  private async persistAlta(alumno: Alumno): Promise<void> {
+    const em = TransactionContext.getEntityManager(
+      this.alumnos.getEntityManager().name,
+    );
+    if (!em)
+      throw new Error('Falta el contexto transaccional de alta de alumno.');
+
+    const profesorId = alumno.profesorAsignadoId;
+    if (profesorId === null)
+      throw new Error('El alta requiere una asignación preparada.');
+
+    // La baja toma este mismo bloqueo antes de leer a los alumnos asignados.
+    const profesor = await em.findOne(Profesor, profesorId, {
+      filters: false,
+      lockMode: LockMode.PESSIMISTIC_WRITE,
+    });
+    if (profesor === null) {
+      throw new ErrorSemantico(
+        'no_encontrado',
+        'PROFESOR_NO_ENCONTRADO',
+        'El profesor no existe.',
+      );
+    }
+
+    alumno.asignarProfesor(profesor);
+    alumno.usuario.rol = em.getReference(Rol, alumno.usuario.rol.id);
+    em.persist([alumno.usuario, alumno]);
+  }
 
   findById(id: number): Promise<Alumno | null> {
     return this.alumnos.findOne(

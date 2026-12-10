@@ -92,6 +92,26 @@ describe('Alumno', () => {
     );
   });
 
+  it('[RN-26] rechaza asignar al alta un profesor que no está activo', () => {
+    const profesor = crearProfesor();
+    profesor.darDeBaja();
+
+    expect(() => crearAlumno({ profesorAsignado: profesor })).toThrow(
+      expect.objectContaining({ codigo: 'PROFESOR_INACTIVO' }),
+    );
+  });
+
+  it('[RN-26] no cambia la asignación de un alumno dado de baja', () => {
+    const profesor = crearProfesor();
+    const alumno = crearAlumno({ profesorAsignado: profesor });
+    alumno.darDeBaja();
+
+    expect(() => alumno.asignarProfesor(crearProfesor())).toThrow(
+      expect.objectContaining({ codigo: 'ALUMNO_INACTIVO' }),
+    );
+    expect(alumno.profesorAsignado).toBe(profesor);
+  });
+
   it('[alumno] un alumno sin profesor asignado es valido', () => {
     const alumno = crearAlumno();
 

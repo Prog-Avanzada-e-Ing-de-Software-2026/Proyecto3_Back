@@ -1,16 +1,20 @@
 import {
+  Body,
   Controller,
   Delete,
   Get,
   HttpCode,
   HttpStatus,
   Param,
+  Post,
   Query,
 } from '@nestjs/common';
 import {
   ApiCookieAuth,
   ApiConflictResponse,
+  ApiCreatedResponse,
   ApiForbiddenResponse,
+  ApiInternalServerErrorResponse,
   ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
@@ -25,12 +29,15 @@ import { ApiSolicitudInvalida } from '../../../common/presentation/swagger/solic
 import { NOMBRES_PERMISO } from '../../auth/domain/catalogos.js';
 import type { AlumnoAsignadoResult } from '../application/results/alumno-asignado.result.js';
 import type { AlumnoNominaResult } from '../application/results/alumno-nomina.result.js';
+import type { AlumnoRegistradoResult } from '../application/results/alumno-registrado.result.js';
 import type { PerfilAlumnoResult } from '../application/results/perfil-alumno.result.js';
+import { CreateAlumnoUseCase } from '../application/use-cases/create-alumno.use-case.js';
 import { DeactivateAlumnoUseCase } from '../application/use-cases/deactivate-alumno.use-case.js';
 import { ListAlumnosAsignadosUseCase } from '../application/use-cases/list-alumnos-asignados.use-case.js';
 import { ListAlumnosNominaUseCase } from '../application/use-cases/list-alumnos-nomina.use-case.js';
 import { ReadMiPerfilAlumnoUseCase } from '../application/use-cases/read-mi-perfil-alumno.use-case.js';
 import { AlumnoIdParamsDto } from './dto/alumno-id-params.dto.js';
+import { CreateAlumnoDto } from './dto/create-alumno.dto.js';
 import { ListAlumnosAsignadosDto } from './dto/list-alumnos-asignados.dto.js';
 import { ListAlumnosNominaDto } from './dto/list-alumnos-nomina.dto.js';
 import { ListAlumnosNominaQueryFactory } from './factories/list-alumnos-nomina-query.factory.js';
@@ -47,7 +54,46 @@ export class AlumnosController {
     private readonly listAsignados: ListAlumnosAsignadosUseCase,
     private readonly listNomina: ListAlumnosNominaUseCase,
     private readonly deactivateAlumno: DeactivateAlumnoUseCase,
+    private readonly createAlumno: CreateAlumnoUseCase,
   ) {}
+
+  @Post()
+  @RequierePermiso(NOMBRES_PERMISO.ALUMNO_CREAR)
+  @ApiOperation({
+    summary: 'Da de alta a un alumno con un profesor activo y crea su usuario',
+  })
+  @ApiCreatedResponse({
+    schema: {
+      type: 'object',
+      required: ['id', 'mensaje'],
+      properties: {
+        id: { type: 'integer', example: 1 },
+        mensaje: {
+          type: 'string',
+          example: 'El alumno fue registrado correctamente.',
+        },
+      },
+    },
+  })
+  @ApiSolicitudInvalida()
+  @ApiUnauthorizedResponse({ description: 'La sesión no es válida.' })
+  @ApiForbiddenResponse({ description: 'Falta el permiso alumno:crear.' })
+  @ApiNotFoundResponse({
+    description: 'El profesor no existe o el rol Alumno no está disponible.',
+  })
+  @ApiConflictResponse({
+    description:
+      'El documento o el email ya están registrados, o el profesor no está activo.',
+  })
+  @ApiInternalServerErrorResponse({
+    description: 'No se pudo confirmar el alta.',
+  })
+  create(
+    @Body() dto: CreateAlumnoDto,
+    @ActorActual() actorId: number,
+  ): Promise<AlumnoRegistradoResult> {
+    return this.createAlumno.execute(dto, actorId);
+  }
 
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)

@@ -6,6 +6,8 @@ function crearCasoDeUso(
   listAlumnosNomina: IAlumnoRepository['listAlumnosNomina'],
 ): ListAlumnosNominaUseCase {
   return new ListAlumnosNominaUseCase({
+    existsByNumeroDocumentoIncluyendoBaja: vi.fn(),
+    createWithUsuario: vi.fn(),
     findByIdParaBaja: vi.fn(),
     findAllAsignadosIncluyendoBaja: vi.fn(),
     deactivateWithUsuario: vi.fn(),

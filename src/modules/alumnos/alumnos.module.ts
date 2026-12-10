@@ -4,6 +4,7 @@ import { AuthModule } from '../auth/auth.module.js';
 // oxlint-disable-next-line import/no-cycle -- Nest resolves this module pair through forwardRef on both sides.
 import { ProfesoresModule } from '../profesores/profesores.module.js';
 import { ALUMNO_REPOSITORY } from './alumnos.repository-tokens.js';
+import { CreateAlumnoUseCase } from './application/use-cases/create-alumno.use-case.js';
 import { DeactivateAlumnoUseCase } from './application/use-cases/deactivate-alumno.use-case.js';
 import { FindAlumnoActivoByUsuarioIdUseCase } from './application/use-cases/find-alumno-activo-by-usuario-id.use-case.js';
 import { ReadMiPerfilAlumnoUseCase } from './application/use-cases/read-mi-perfil-alumno.use-case.js';
@@ -24,6 +25,7 @@ import { AlumnosController } from './presentation/alumnos.controller.js';
   ],
   controllers: [AlumnosController],
   providers: [
+    CreateAlumnoUseCase,
     DeactivateAlumnoUseCase,
     FindAlumnoByIdUseCase,
     FindAlumnoByIdIncluyendoBajaUseCase,

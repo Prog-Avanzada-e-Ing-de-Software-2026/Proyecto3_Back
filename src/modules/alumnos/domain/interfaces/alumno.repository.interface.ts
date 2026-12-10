@@ -8,6 +8,11 @@ import type { AlumnoNominaData } from './alumno-nomina-data.interface.js';
 import type { ListAlumnosNominaQuery } from './list-alumnos-nomina.query.interface.js';
 
 export interface IAlumnoRepository {
+  existsByNumeroDocumentoIncluyendoBaja(
+    numeroDocumento: string,
+  ): Promise<boolean>;
+  createWithUsuario(alumno: Alumno): Promise<void>;
+
   findByIdParaBaja(id: number): Promise<Alumno | null>;
 
   findAllAsignadosIncluyendoBaja(profesorId: number): Promise<Alumno[]>;
