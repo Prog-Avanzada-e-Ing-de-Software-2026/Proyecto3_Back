@@ -4,7 +4,7 @@ import type {
   EstadoPerfilParaBaja,
 } from '../../../../common/domain/perfiles/estado-perfil-para-baja.js';
 import type { Alumno } from '../../../alumnos/domain/entities/alumno.entity.js';
-import type { EstadoAlumnoParaBaja } from '../../../alumnos/domain/interfaces/estado-alumno-para-baja.js';
+import type { EstadoAlumnoParaBajaHelper } from '../../../alumnos/application/helpers/estado-alumno-para-baja.helper.js';
 import type { Profesor } from '../entities/profesor.entity.js';
 import type { ListProfesoresQuery } from './list-profesores.query.js';
 import type { ProfesorNominaData } from './profesor-nomina.js';
@@ -20,7 +20,7 @@ export interface IProfesorRepository {
     esperado: {
       profesor: EstadoPerfilParaBaja;
       usuario: EstadoCuentaParaBaja;
-      alumnos: readonly EstadoAlumnoParaBaja[];
+      alumnos: readonly EstadoAlumnoParaBajaHelper[];
     },
   ): Promise<boolean>;
 

@@ -9,7 +9,12 @@ export class FindUsuarioByIdIncluyendoBajaUseCase {
     @Inject(USUARIO_REPOSITORY) private readonly usuarios: IUsuarioRepository,
   ) {}
 
-  execute(id: number): Promise<Usuario | null> {
-    return this.usuarios.findByIdIncluyendoBaja(id);
+  execute(
+    id: number,
+    opciones?: { lecturaAislada: true },
+  ): Promise<Usuario | null> {
+    return opciones
+      ? this.usuarios.findByIdIncluyendoBaja(id, opciones.lecturaAislada)
+      : this.usuarios.findByIdIncluyendoBaja(id);
   }
 }

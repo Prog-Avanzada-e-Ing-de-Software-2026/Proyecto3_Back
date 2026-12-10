@@ -1,8 +1,18 @@
-import { getEstadoAlumnoParaBaja } from '../../domain/interfaces/estado-alumno-para-baja.js';
+import { getEstadoAlumnoParaBaja } from '../../application/helpers/estado-alumno-para-baja.helper.js';
 import { isDeepStrictEqual } from 'node:util';
-import { FlushMode, LockMode, raw, TransactionContext } from '@mikro-orm/core';
+import {
+  FlushMode,
+  LockMode,
+  raw,
+  TransactionContext,
+  UniqueConstraintViolationException,
+} from '@mikro-orm/core';
 import { Transactional } from '@mikro-orm/decorators/legacy';
 import { getAuditoriaBaja } from '../../../../common/domain/auditoria/auditoria-baja.js';
+import { ErrorSemantico } from '../../../../common/domain/errors/error-semantico.js';
+import { Rol } from '../../../auth/domain/entities/rol.entity.js';
+import { Profesor } from '../../../profesores/domain/entities/profesor.entity.js';
+import { AlumnoDocumentoDuplicadoError } from '../../domain/errors/alumno-documento-duplicado.error.js';
 import { Usuario } from '../../../auth/domain/entities/usuario.entity.js';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import type { EntityRepository } from '@mikro-orm/postgresql';
@@ -13,7 +23,10 @@ import { PaginationQueryHelper } from '../../../../common/infrastructure/queries
 import { PartialMatchQueryHelper } from '../../../../common/infrastructure/queries/partial-match-query-helper.js';
 import { Alumno } from '../../domain/entities/alumno.entity.js';
 import type { AlumnoNominaData } from '../../domain/interfaces/alumno-nomina-data.interface.js';
-import type { IAlumnoRepository } from '../../domain/interfaces/alumno.repository.interface.js';
+import type {
+  IAlumnoRepository,
+  ResultadoPersistenciaAltaAlumno,
+} from '../../domain/interfaces/alumno.repository.interface.js';
 import type { BuscarAlumnosAsignadosQuery } from '../../domain/interfaces/alumnos-asignados.query.interface.js';
 import type { ListAlumnosNominaQuery } from '../../domain/interfaces/list-alumnos-nomina.query.interface.js';
 
@@ -23,6 +36,77 @@ export class MikroOrmAlumnoRepository implements IAlumnoRepository {
     @InjectRepository(Alumno)
     private readonly alumnos: EntityRepository<Alumno>,
   ) {}
+
+  async existsByNumeroDocumentoIncluyendoBaja(
+    numeroDocumento: string,
+  ): Promise<boolean> {
+    return (
+      (await this.alumnos.count({ numeroDocumento }, { filters: false })) > 0
+    );
+  }
+
+  async createWithUsuario(
+    alumno: Alumno,
+    esperado: Parameters<IAlumnoRepository['createWithUsuario']>[1],
+  ): Promise<ResultadoPersistenciaAltaAlumno> {
+    try {
+      return await this.persistAlta(alumno, esperado);
+    } catch (error) {
+      if (
+        error instanceof UniqueConstraintViolationException &&
+        'constraint' in error
+      ) {
+        switch (error.constraint) {
+          case 'alumno_numero_documento_unique':
+            throw new AlumnoDocumentoDuplicadoError();
+          case 'usuario_email_unique':
+            throw new ErrorSemantico(
+              'conflicto',
+              'USUARIO_DUPLICADO',
+              'El email ya pertenece a otro usuario.',
+            );
+        }
+      }
+      throw error;
+    }
+  }
+
+  @Transactional({
+    context: (self: MikroOrmAlumnoRepository) =>
+      self.alumnos.getEntityManager().fork().getRepository(Alumno),
+    clear: true,
+    flushMode: FlushMode.COMMIT,
+  })
+  private async persistAlta(
+    alumno: Alumno,
+    esperado: Parameters<IAlumnoRepository['createWithUsuario']>[1],
+  ): Promise<ResultadoPersistenciaAltaAlumno> {
+    const em = TransactionContext.getEntityManager(
+      this.alumnos.getEntityManager().name,
+    );
+    if (!em)
+      throw new Error('Falta el contexto transaccional de alta de alumno.');
+
+    if (!esperado.activo || alumno.profesorAsignadoId !== esperado.id)
+      throw new Error(
+        'El alta requiere una asignación activa y coherente con el estado esperado.',
+      );
+
+    // La baja toma este mismo bloqueo antes de leer a los alumnos asignados.
+    const profesor = await em.findOne(Profesor, esperado.id, {
+      filters: false,
+      lockMode: LockMode.PESSIMISTIC_WRITE,
+    });
+    if (profesor === null) return 'profesor_no_encontrado';
+    if (profesor.estaActivo() !== esperado.activo)
+      return 'profesor_estado_modificado';
+
+    // Reatacha la misma identidad; la asignación ya la decidió el dominio.
+    alumno.profesorAsignado = profesor;
+    alumno.usuario.rol = em.getReference(Rol, alumno.usuario.rol.id);
+    em.persist([alumno.usuario, alumno]);
+    return 'creado';
+  }
 
   findById(id: number): Promise<Alumno | null> {
     return this.alumnos.findOne(
@@ -121,6 +205,27 @@ export class MikroOrmAlumnoRepository implements IAlumnoRepository {
     });
   }
 
+  /**
+   * Lectura del perfil para reactivar: recupera el alumno aunque esté dado de
+   * baja, junto con su profesor asignado y fuera de la identidad de la
+   * petición. La escritura revalida ese estado bajo bloqueo.
+   */
+  findByIdParaReactivacion(id: number): Promise<Alumno | null> {
+    return this.alumnos.findOne(id, {
+      // Reactivar puede desasignar al profesor: el dominio necesita leer su
+      // estado de actividad para decidirlo.
+      populate: ['profesorAsignado'],
+      // El alumno buscado está dado de baja; el filtro por defecto lo ocultaría.
+      filters: false,
+      // Devuelve una instancia ajena al mapa de identidad para que los cambios
+      // de la reactivación no contaminen la unidad de trabajo de la petición.
+      disableIdentityMap: true,
+      // Sin flush automático al consultar: la escritura se confirma al cerrar
+      // la transacción del puerto.
+      flushMode: FlushMode.COMMIT,
+    });
+  }
+
   findAllAsignadosIncluyendoBaja(profesorId: number): Promise<Alumno[]> {
     return this.alumnos.find(
       { profesorAsignado: profesorId },
@@ -175,6 +280,72 @@ export class MikroOrmAlumnoRepository implements IAlumnoRepository {
       ...getAuditoriaBaja(alumno),
     });
     Object.assign(cuenta, getAuditoriaBaja(usuario));
+    return true;
+  }
+
+  @Transactional({
+    context: (self: MikroOrmAlumnoRepository) =>
+      self.alumnos.getEntityManager().fork().getRepository(Alumno),
+    clear: true,
+    flushMode: FlushMode.COMMIT,
+  })
+  async reactivateWithUsuario(
+    alumno: Alumno,
+    usuario: Usuario,
+    esperado: Parameters<IAlumnoRepository['reactivateWithUsuario']>[2],
+  ): Promise<boolean> {
+    const em = TransactionContext.getEntityManager(
+      this.alumnos.getEntityManager().name,
+    );
+    if (!em)
+      throw new Error(
+        'Falta el contexto transaccional de reactivación de alumno.',
+      );
+
+    const lock = {
+      filters: false,
+      lockMode: LockMode.PESSIMISTIC_WRITE,
+    } as const;
+
+    let profesorVigente: Profesor | null = null;
+    if (esperado.alumno.profesor !== null) {
+      profesorVigente = await em.findOne(
+        Profesor,
+        esperado.alumno.profesor.id,
+        lock,
+      );
+      if (
+        profesorVigente === null ||
+        profesorVigente.estaActivo() !== esperado.alumno.profesor.activo
+      )
+        return false;
+    }
+
+    const perfil = await em.findOne(Alumno, alumno.id, lock);
+    if (
+      perfil === null ||
+      !isDeepStrictEqual(
+        getEstadoAlumnoParaBaja(perfil),
+        esperado.alumno.perfil,
+      )
+    )
+      return false;
+
+    const cuenta = await em.findOne(Usuario, perfil.usuarioId, lock);
+    if (
+      cuenta === null ||
+      cuenta.id !== usuario.id ||
+      !isDeepStrictEqual(getAuditoriaBaja(cuenta), esperado.usuario)
+    )
+      return false;
+
+    Object.assign(perfil, {
+      activo: alumno.activo,
+      profesorAsignado:
+        alumno.profesorAsignadoId === null ? null : profesorVigente,
+      ...getAuditoriaBaja(alumno),
+    });
+    if (!cuenta.estaActivo()) Object.assign(cuenta, getAuditoriaBaja(usuario));
     return true;
   }
 }

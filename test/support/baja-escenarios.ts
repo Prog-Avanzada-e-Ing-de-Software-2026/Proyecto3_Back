@@ -60,6 +60,7 @@ export async function crearEscenarioBaja(em: EntityManager) {
     permisos: [
       alumnoEliminar,
       profesorEliminar,
+      permiso(NOMBRES_PERMISO.ALUMNO_REACTIVAR),
       permiso(NOMBRES_PERMISO.PROFESOR_CONSULTAR),
       permiso(NOMBRES_PERMISO.PROFESOR_REACTIVAR),
     ],

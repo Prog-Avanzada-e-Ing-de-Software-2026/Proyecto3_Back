@@ -1,14 +1,29 @@
 import type { Usuario } from '../../../auth/domain/entities/usuario.entity.js';
 import type { EstadoCuentaParaBaja } from '../../../../common/domain/perfiles/estado-perfil-para-baja.js';
-import type { EstadoAlumnoParaBaja } from './estado-alumno-para-baja.js';
+import type { EstadoAlumnoParaBajaHelper } from '../../application/helpers/estado-alumno-para-baja.helper.js';
+import type { EstadoProfesorParaAltaAlumno } from '../../application/helpers/estado-profesor-para-alta-alumno.helper.js';
+import type { EstadoReactivacionAlumno } from '../../application/helpers/estado-alumno-para-reactivacion.helper.js';
 import type { Page } from '../../../../common/application/pagination/page.interface.js';
 import type { Alumno } from '../entities/alumno.entity.js';
 import type { BuscarAlumnosAsignadosQuery } from './alumnos-asignados.query.interface.js';
 import type { AlumnoNominaData } from './alumno-nomina-data.interface.js';
 import type { ListAlumnosNominaQuery } from './list-alumnos-nomina.query.interface.js';
 
+export type ResultadoPersistenciaAltaAlumno =
+  'creado' | 'profesor_no_encontrado' | 'profesor_estado_modificado';
+
 export interface IAlumnoRepository {
+  existsByNumeroDocumentoIncluyendoBaja(
+    numeroDocumento: string,
+  ): Promise<boolean>;
+  createWithUsuario(
+    alumno: Alumno,
+    esperado: EstadoProfesorParaAltaAlumno,
+  ): Promise<ResultadoPersistenciaAltaAlumno>;
+
   findByIdParaBaja(id: number): Promise<Alumno | null>;
+
+  findByIdParaReactivacion(id: number): Promise<Alumno | null>;
 
   findAllAsignadosIncluyendoBaja(profesorId: number): Promise<Alumno[]>;
 
@@ -16,7 +31,13 @@ export interface IAlumnoRepository {
   deactivateWithUsuario(
     alumno: Alumno,
     usuario: Usuario,
-    esperado: { alumno: EstadoAlumnoParaBaja; usuario: EstadoCuentaParaBaja },
+    esperado: { alumno: EstadoAlumnoParaBajaHelper; usuario: EstadoCuentaParaBaja },
+  ): Promise<boolean>;
+
+  reactivateWithUsuario(
+    alumno: Alumno,
+    usuario: Usuario,
+    esperado: EstadoReactivacionAlumno,
   ): Promise<boolean>;
 
   findById(alumnoId: number): Promise<Alumno | null>;

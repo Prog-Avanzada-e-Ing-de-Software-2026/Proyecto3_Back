@@ -1,4 +1,4 @@
-import type { Alumno } from '../entities/alumno.entity.js';
+import type { Alumno } from '../../domain/entities/alumno.entity.js';
 import { getEstadoPerfilParaBaja } from '../../../../common/domain/perfiles/estado-perfil-para-baja.js';
 
 export function getEstadoAlumnoParaBaja(alumno: Alumno) {
@@ -8,4 +8,4 @@ export function getEstadoAlumnoParaBaja(alumno: Alumno) {
   };
 }
 
-export type EstadoAlumnoParaBaja = ReturnType<typeof getEstadoAlumnoParaBaja>;
+export type EstadoAlumnoParaBajaHelper = ReturnType<typeof getEstadoAlumnoParaBaja>;

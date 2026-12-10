@@ -125,7 +125,9 @@ export class Alumno {
     alumno.fechaIngreso = exigirMomento(datos.fechaIngreso);
     alumno.observaciones = datos.observaciones ?? null;
     alumno.activo = true;
-    alumno.profesorAsignado = datos.profesorAsignado ?? null;
+    if (datos.profesorAsignado) {
+      alumno.asignarProfesor(datos.profesorAsignado);
+    }
     alumno.usuario = datos.usuario;
 
     return alumno;
@@ -141,6 +143,19 @@ export class Alumno {
 
   estaAsignadoA(profesorId: number): boolean {
     return this.profesorAsignado?.id === profesorId;
+  }
+
+  asignarProfesor(profesor: Profesor): void {
+    if (!this.estaActivo()) {
+      throw new ErrorSemantico(
+        'conflicto',
+        'ALUMNO_INACTIVO',
+        'El alumno no está activo.',
+      );
+    }
+
+    profesor.asegurarPuedeRecibirAlumnos();
+    this.profesorAsignado = profesor;
   }
 
   desasignarProfesor(): void {
@@ -185,6 +200,10 @@ export class Alumno {
         'ALUMNO_ACTIVO',
         'El alumno no está dado de baja.',
       );
+    }
+
+    if (this.profesorAsignado !== null && !this.profesorAsignado.estaActivo()) {
+      this.desasignarProfesor();
     }
 
     this.activo = true;

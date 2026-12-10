@@ -15,7 +15,10 @@ export interface IUsuarioRepository {
   findByEmailIncluyendoBaja(email: string): Promise<Usuario | null>;
 
   findById(id: number, lecturaAislada?: boolean): Promise<Usuario | null>;
-  findByIdIncluyendoBaja(id: number): Promise<Usuario | null>;
+  findByIdIncluyendoBaja(
+    id: number,
+    lecturaAislada?: boolean,
+  ): Promise<Usuario | null>;
 
   issuePasswordReset(
     email: string,

@@ -6,7 +6,7 @@ import { exigirActor } from '../../../../common/domain/validaciones.js';
 import { FindUsuarioByIdUseCase } from '../../../auth/application/use-cases/find-usuario-by-id.use-case.js';
 import { getEstadoPerfilParaBaja } from '../../../../common/domain/perfiles/estado-perfil-para-baja.js';
 import { FindAlumnosAsignadosIncluyendoBajaUseCase } from '../../../alumnos/application/use-cases/find-alumnos-asignados-incluyendo-baja.use-case.js';
-import { getEstadoAlumnoParaBaja } from '../../../alumnos/domain/interfaces/estado-alumno-para-baja.js';
+import { getEstadoAlumnoParaBaja } from '../../../alumnos/application/helpers/estado-alumno-para-baja.helper.js';
 import { DeactivateProfesorDomainService } from '../../domain/services/deactivate-profesor.domain-service.js';
 import { PROFESOR_REPOSITORY } from '../../profesores.repository-tokens.js';
 import type { IProfesorRepository } from '../../domain/interfaces/profesor.repository.interface.js';

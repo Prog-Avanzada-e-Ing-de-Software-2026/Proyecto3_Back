@@ -2,14 +2,17 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
   IsEmail,
-  IsISO8601,
   IsNotEmpty,
   IsString,
   Matches,
   ValidateIf,
 } from 'class-validator';
-
-const FORMATO_DNI = /^\s*[0-9]{7,8}\s*$/;
+import {
+  EsDni,
+  FORMATO_DNI,
+} from '../../../../common/presentation/decorators/dni.decorator.js';
+import { EsFechaCalendario } from '../../../../common/presentation/decorators/fecha-calendario.decorator.js';
+import { EsFechaHoraConZona } from '../../../../common/presentation/decorators/fecha-hora-con-zona.decorator.js';
 
 export class CreateProfesorDto {
   @ApiProperty({ example: 'Ana Pérez' })
@@ -22,11 +25,7 @@ export class CreateProfesorDto {
     pattern: FORMATO_DNI.source,
     description: 'DNI argentino de 7 u 8 dígitos sin separadores.',
   })
-  @IsString({ message: 'El número de documento debe ser un texto.' })
-  @Matches(FORMATO_DNI, {
-    message:
-      'El DNI debe tener 7 u 8 dígitos sin puntos, guiones ni espacios entre ellos.',
-  })
+  @EsDni()
   numeroDocumento!: string;
 
   @ApiProperty({ example: '+54 9 11 1234 5678' })
@@ -35,13 +34,10 @@ export class CreateProfesorDto {
   numeroTelefono!: string;
 
   @ApiProperty({ format: 'date', example: '1994-03-01' })
-  @Matches(/^\d{4}-\d{2}-\d{2}$/, {
-    message: 'La fecha de nacimiento debe tener el formato YYYY-MM-DD.',
+  @EsFechaCalendario({
+    mensajeFormato: 'La fecha de nacimiento debe tener el formato YYYY-MM-DD.',
+    mensajeInstante: 'La fecha de nacimiento no es válida.',
   })
-  @IsISO8601(
-    { strict: true },
-    { message: 'La fecha de nacimiento no es válida.' },
-  )
   fechaNacimiento!: string;
 
   @ApiProperty({ format: 'email', example: 'profesor@gym.com' })
@@ -57,12 +53,10 @@ export class CreateProfesorDto {
       'Instante de ingreso. Si se omite, se usa el momento del alta.',
   })
   @ValidateIf((_dto, value: unknown) => value !== undefined)
-  @Matches(/T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})$/, {
-    message: 'La fecha de ingreso debe incluir hora y zona.',
+  @EsFechaHoraConZona({
+    formato: /T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})$/,
+    mensajeFormato: 'La fecha de ingreso debe incluir hora y zona.',
+    mensajeInstante: 'La fecha de ingreso no es válida.',
   })
-  @IsISO8601(
-    { strict: true, strictSeparator: true },
-    { message: 'La fecha de ingreso no es válida.' },
-  )
   fechaIngreso?: string;
 }

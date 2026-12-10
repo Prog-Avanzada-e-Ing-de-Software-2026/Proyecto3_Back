@@ -127,6 +127,16 @@ export class Profesor {
     return this.activo;
   }
 
+  asegurarPuedeRecibirAlumnos(): void {
+    if (!this.estaActivo()) {
+      throw new ErrorSemantico(
+        'conflicto',
+        'PROFESOR_INACTIVO',
+        'El profesor no está activo.',
+      );
+    }
+  }
+
   asegurarPuedeDarseDeBaja(): void {
     if (!this.estaActivo()) {
       throw new ErrorSemantico(
