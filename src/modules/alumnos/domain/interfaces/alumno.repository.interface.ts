@@ -3,6 +3,7 @@ import type { EstadoCuentaParaBaja } from '../../../../common/domain/perfiles/es
 import type { EstadoAlumnoParaBajaHelper } from '../../application/helpers/estado-alumno-para-baja.helper.js';
 import type { EstadoProfesorParaAltaAlumno } from '../../application/helpers/estado-profesor-para-alta-alumno.helper.js';
 import type { EstadoReactivacionAlumno } from '../../application/helpers/estado-alumno-para-reactivacion.helper.js';
+import type { EstadoAlumnoParaAsignacion } from '../../application/helpers/estado-alumno-para-asignacion.helper.js';
 import type { Page } from '../../../../common/application/pagination/page.interface.js';
 import type { Alumno } from '../entities/alumno.entity.js';
 import type { BuscarAlumnosAsignadosQuery } from './alumnos-asignados.query.interface.js';
@@ -34,6 +35,13 @@ export interface IAlumnoRepository {
   findByIdParaEdicion(id: number): Promise<Alumno | null>;
 
   findByIdParaReactivacion(id: number): Promise<Alumno | null>;
+
+  findByIdParaAsignacion(id: number): Promise<Alumno | null>;
+
+  assignProfesor(
+    alumno: Alumno,
+    esperado: EstadoAlumnoParaAsignacion,
+  ): Promise<boolean>;
 
   findAllAsignadosIncluyendoBaja(profesorId: number): Promise<Alumno[]>;
 

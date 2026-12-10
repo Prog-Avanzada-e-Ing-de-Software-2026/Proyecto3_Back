@@ -14,6 +14,8 @@ function crearCasoDeUso(
     findAllAsignadosIncluyendoBaja: vi.fn(),
     deactivateWithUsuario: vi.fn(),
     findByIdParaReactivacion: vi.fn(),
+    findByIdParaAsignacion: vi.fn(),
+    assignProfesor: vi.fn(),
     reactivateWithUsuario: vi.fn(),
     findById: vi.fn(),
     listarAsignados: vi.fn(),

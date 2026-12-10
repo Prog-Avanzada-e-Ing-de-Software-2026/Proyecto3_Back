@@ -11,6 +11,8 @@ function armarRepositorio(documentoOcupado: boolean) {
     findByIdParaBaja: async () => null,
     findByIdParaEdicion: async () => null,
     findByIdParaReactivacion: async () => null,
+    findByIdParaAsignacion: async () => null,
+    assignProfesor: async () => false,
     findAllAsignadosIncluyendoBaja: async () => [],
     deactivateWithUsuario: async () => false,
     reactivateWithUsuario: async () => false,

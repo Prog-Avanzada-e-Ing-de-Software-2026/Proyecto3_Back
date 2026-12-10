@@ -1,4 +1,5 @@
 import { getEstadoAlumnoParaBaja } from '../../application/helpers/estado-alumno-para-baja.helper.js';
+import { getEstadoAlumnoParaAsignacion } from '../../application/helpers/estado-alumno-para-asignacion.helper.js';
 import { isDeepStrictEqual } from 'node:util';
 import {
   FlushMode,
@@ -329,6 +330,15 @@ export class MikroOrmAlumnoRepository implements IAlumnoRepository {
     });
   }
 
+  findByIdParaAsignacion(id: number): Promise<Alumno | null> {
+    return this.alumnos.findOne(id, {
+      populate: ['profesorAsignado'],
+      filters: false,
+      disableIdentityMap: true,
+      flushMode: FlushMode.COMMIT,
+    });
+  }
+
   findAllAsignadosIncluyendoBaja(profesorId: number): Promise<Alumno[]> {
     return this.alumnos.find(
       { profesorAsignado: profesorId },
@@ -449,6 +459,62 @@ export class MikroOrmAlumnoRepository implements IAlumnoRepository {
       ...getAuditoriaBaja(alumno),
     });
     if (!cuenta.estaActivo()) Object.assign(cuenta, getAuditoriaBaja(usuario));
+    return true;
+  }
+
+  @Transactional({
+    context: (self: MikroOrmAlumnoRepository) =>
+      self.alumnos.getEntityManager().fork().getRepository(Alumno),
+    clear: true,
+    flushMode: FlushMode.COMMIT,
+  })
+  async assignProfesor(
+    alumno: Alumno,
+    esperado: Parameters<IAlumnoRepository['assignProfesor']>[1],
+  ): Promise<boolean> {
+    const em = TransactionContext.getEntityManager(
+      this.alumnos.getEntityManager().name,
+    );
+    if (!em)
+      throw new Error(
+        'Falta el contexto transaccional de asignación de profesor.',
+      );
+
+    const lock = {
+      filters: false,
+      lockMode: LockMode.PESSIMISTIC_WRITE,
+    } as const;
+
+    // La baja de profesor toma este mismo bloqueo antes de leer a sus alumnos.
+    const profesor = await em.findOne(Profesor, esperado.profesor.id, lock);
+    if (profesor === null || profesor.estaActivo() !== esperado.profesor.activo)
+      return false;
+
+    if (alumno.profesorAsignadoId !== profesor.id)
+      throw new Error(
+        'La asignación preparada no coincide con el profesor bloqueado.',
+      );
+
+    const perfil = await em.findOne(Alumno, alumno.id, {
+      ...lock,
+      populate: ['profesorAsignado'],
+    });
+    if (
+      perfil === null ||
+      !isDeepStrictEqual(
+        getEstadoAlumnoParaAsignacion(perfil, profesor),
+        esperado,
+      )
+    )
+      return false;
+
+    if (esperado.alumno.profesorAsignadoId === profesor.id) return true;
+
+    em.assign(perfil, {
+      profesorAsignado: profesor,
+      updatedAt: alumno.updatedAt,
+      updatedById: alumno.updatedById,
+    });
     return true;
   }
 }

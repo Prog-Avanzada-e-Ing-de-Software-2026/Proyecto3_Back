@@ -88,6 +88,8 @@ function armar(
       findAllAsignadosIncluyendoBaja: async () => [],
       deactivateWithUsuario: async () => false,
       findByIdParaReactivacion: async () => null,
+      findByIdParaAsignacion: async () => null,
+      assignProfesor: async () => false,
       reactivateWithUsuario: async () => false,
       findById: async () => null,
       listarAsignados: async () => ({
