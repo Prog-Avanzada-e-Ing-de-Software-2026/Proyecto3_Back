@@ -128,7 +128,7 @@ export class Profesor {
   }
 
   asegurarPuedeRecibirAlumnos(): void {
-    if (!this.estaActivo() || this.deletedAt !== null) {
+    if (!this.estaActivo()) {
       throw new ErrorSemantico(
         'conflicto',
         'PROFESOR_INACTIVO',
