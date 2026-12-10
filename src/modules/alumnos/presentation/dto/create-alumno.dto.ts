@@ -2,7 +2,6 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
   IsEmail,
-  IsISO8601,
   IsInt,
   IsNotEmpty,
   IsOptional,
@@ -12,30 +11,17 @@ import {
   Min,
   ValidateIf,
 } from 'class-validator';
+import {
+  EsDni,
+  FORMATO_DNI,
+} from '../../../../common/presentation/decorators/dni.decorator.js';
+import { EsFechaCalendario } from '../../../../common/presentation/decorators/fecha-calendario.decorator.js';
+import { EsFechaHoraConZona } from '../../../../common/presentation/decorators/fecha-hora-con-zona.decorator.js';
+import { FORMATO_FECHA_HORA_NORMALIZADA } from '../../../../common/presentation/helpers/normalizar-fecha-hora.helper.js';
 
-const FORMATO_DNI = /^\s*[0-9]{7,8}\s*$/;
 const FORMATO_TELEFONO =
   /^\+?(?=(?:[ ()-]*[0-9]){7,15}[ ()-]*$)(?:[0-9]|\([0-9]+\))(?:[ -]*(?:[0-9]|\([0-9]+\)))*$/;
-const FORMATO_INGRESO =
-  /^(?<anio>\d{4})(?<separadorFecha>-?)(?<mes>\d{2})\k<separadorFecha>(?<dia>\d{2})T(?<hora>\d{2})(?<separadorHora>:?)(?<minuto>\d{2})(?:\k<separadorHora>(?<segundo>\d{2})(?<fraccion>[.,]\d+)?)?(?<zona>Z|[+-]\d{2}(?::?\d{2})?)$/i;
-const INGRESO_NORMALIZADO =
-  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
 const MAX_PROFESOR_ID = 2_147_483_647;
-
-function normalizarFechaIngreso(value: unknown): unknown {
-  if (typeof value !== 'string') return value;
-
-  const partes = FORMATO_INGRESO.exec(value)?.groups;
-  if (!partes) return value;
-
-  const { anio, mes, dia, hora, minuto, segundo, fraccion, zona } = partes;
-  const offset = zona.replace(':', '');
-  const zonaNormalizada =
-    offset.toUpperCase() === 'Z'
-      ? 'Z'
-      : `${offset.slice(0, 3)}:${offset.slice(3) || '00'}`;
-  return `${anio}-${mes}-${dia}T${hora}:${minuto}:${segundo ?? '00'}${fraccion?.replace(',', '.') ?? ''}${zonaNormalizada}`;
-}
 
 export class CreateAlumnoDto {
   @ApiProperty({ example: 'Ana Pérez' })
@@ -48,11 +34,7 @@ export class CreateAlumnoDto {
     pattern: FORMATO_DNI.source,
     description: 'DNI argentino de 7 u 8 dígitos sin separadores.',
   })
-  @IsString({ message: 'El número de documento debe ser un texto.' })
-  @Matches(FORMATO_DNI, {
-    message:
-      'El DNI debe tener 7 u 8 dígitos sin puntos, guiones ni espacios entre ellos.',
-  })
+  @EsDni()
   numeroDocumento!: string;
 
   @ApiProperty({
@@ -68,13 +50,10 @@ export class CreateAlumnoDto {
   numeroTelefono!: string;
 
   @ApiProperty({ format: 'date', example: '1994-03-01' })
-  @Matches(/^\d{4}-\d{2}-\d{2}$/, {
-    message: 'La fecha de nacimiento debe tener el formato YYYY-MM-DD.',
+  @EsFechaCalendario({
+    mensajeFormato: 'La fecha de nacimiento debe tener el formato YYYY-MM-DD.',
+    mensajeInstante: 'La fecha de nacimiento no es válida.',
   })
-  @IsISO8601(
-    { strict: true },
-    { message: 'La fecha de nacimiento no es válida.' },
-  )
   fechaNacimiento!: string;
 
   @ApiProperty({ format: 'email', example: 'alumno@gym.com' })
@@ -107,14 +86,13 @@ export class CreateAlumnoDto {
     description:
       'Instante de ingreso. Si se omite, se usa el momento del alta.',
   })
-  @Transform(({ value }) => normalizarFechaIngreso(value))
   @ValidateIf((_dto, value: unknown) => value !== undefined)
-  @Matches(INGRESO_NORMALIZADO, {
-    message: 'La fecha de ingreso debe incluir fecha completa, hora y zona.',
+  @EsFechaHoraConZona({
+    formato: FORMATO_FECHA_HORA_NORMALIZADA,
+    mensajeFormato:
+      'La fecha de ingreso debe incluir fecha completa, hora y zona.',
+    mensajeInstante: 'La fecha de ingreso no es válida.',
+    normalizar: true,
   })
-  @IsISO8601(
-    { strict: true, strictSeparator: true },
-    { message: 'La fecha de ingreso no es válida.' },
-  )
   fechaIngreso?: string;
 }
