@@ -202,6 +202,10 @@ export class Alumno {
       );
     }
 
+    if (this.profesorAsignado !== null && !this.profesorAsignado.estaActivo()) {
+      this.desasignarProfesor();
+    }
+
     this.activo = true;
   }
 

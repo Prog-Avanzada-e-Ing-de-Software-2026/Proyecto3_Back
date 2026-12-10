@@ -29,6 +29,7 @@ import { ApiSolicitudInvalida } from '../../../common/presentation/swagger/solic
 import { NOMBRES_PERMISO } from '../../auth/domain/catalogos.js';
 import type { AlumnoAsignadoResult } from '../application/results/alumno-asignado.result.js';
 import type { AlumnoNominaResult } from '../application/results/alumno-nomina.result.js';
+import type { AlumnoReactivadoResult } from '../application/results/alumno-reactivado.result.js';
 import type { AlumnoRegistradoResult } from '../application/results/alumno-registrado.result.js';
 import type { PerfilAlumnoResult } from '../application/results/perfil-alumno.result.js';
 import { CreateAlumnoUseCase } from '../application/use-cases/create-alumno.use-case.js';
@@ -36,6 +37,7 @@ import { DeactivateAlumnoUseCase } from '../application/use-cases/deactivate-alu
 import { ListAlumnosAsignadosUseCase } from '../application/use-cases/list-alumnos-asignados.use-case.js';
 import { ListAlumnosNominaUseCase } from '../application/use-cases/list-alumnos-nomina.use-case.js';
 import { ReadMiPerfilAlumnoUseCase } from '../application/use-cases/read-mi-perfil-alumno.use-case.js';
+import { ReactivateAlumnoUseCase } from '../application/use-cases/reactivate-alumno.use-case.js';
 import { AlumnoIdParamsDto } from './dto/alumno-id-params.dto.js';
 import { CreateAlumnoDto } from './dto/create-alumno.dto.js';
 import { ListAlumnosAsignadosDto } from './dto/list-alumnos-asignados.dto.js';
@@ -55,6 +57,7 @@ export class AlumnosController {
     private readonly listNomina: ListAlumnosNominaUseCase,
     private readonly deactivateAlumno: DeactivateAlumnoUseCase,
     private readonly createAlumno: CreateAlumnoUseCase,
+    private readonly reactivateAlumno: ReactivateAlumnoUseCase,
   ) {}
 
   @Post()
@@ -114,6 +117,42 @@ export class AlumnosController {
     @ActorActual() actorId: number,
   ): Promise<void> {
     return this.deactivateAlumno.execute(id, actorId);
+  }
+
+  @Post(':id/reactivar')
+  @HttpCode(HttpStatus.OK)
+  @RequierePermiso(NOMBRES_PERMISO.ALUMNO_REACTIVAR)
+  @ApiOperation({
+    summary: 'Reactiva al alumno junto con su usuario existente',
+  })
+  @ApiOkResponse({
+    schema: {
+      type: 'object',
+      required: ['id', 'mensaje'],
+      properties: {
+        id: { type: 'integer', example: 1 },
+        mensaje: {
+          type: 'string',
+          example: 'El alumno fue reactivado correctamente.',
+        },
+      },
+    },
+  })
+  @ApiSolicitudInvalida()
+  @ApiUnauthorizedResponse({ description: 'La sesión no es válida.' })
+  @ApiForbiddenResponse({ description: 'Falta el permiso alumno:reactivar.' })
+  @ApiNotFoundResponse({
+    description: 'El alumno o su usuario vinculado no existe.',
+  })
+  @ApiConflictResponse({
+    description:
+      'El alumno ya está activo o el estado cambió durante la operación.',
+  })
+  reactivar(
+    @Param() { id }: AlumnoIdParamsDto,
+    @ActorActual() actorId: number,
+  ): Promise<AlumnoReactivadoResult> {
+    return this.reactivateAlumno.execute(id, actorId);
   }
 
   @Get('asignados')

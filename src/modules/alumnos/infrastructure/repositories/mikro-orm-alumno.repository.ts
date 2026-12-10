@@ -197,6 +197,15 @@ export class MikroOrmAlumnoRepository implements IAlumnoRepository {
     });
   }
 
+  findByIdParaReactivacion(id: number): Promise<Alumno | null> {
+    return this.alumnos.findOne(id, {
+      populate: ['profesorAsignado'],
+      filters: false,
+      disableIdentityMap: true,
+      flushMode: FlushMode.COMMIT,
+    });
+  }
+
   findAllAsignadosIncluyendoBaja(profesorId: number): Promise<Alumno[]> {
     return this.alumnos.find(
       { profesorAsignado: profesorId },
@@ -251,6 +260,72 @@ export class MikroOrmAlumnoRepository implements IAlumnoRepository {
       ...getAuditoriaBaja(alumno),
     });
     Object.assign(cuenta, getAuditoriaBaja(usuario));
+    return true;
+  }
+
+  @Transactional({
+    context: (self: MikroOrmAlumnoRepository) =>
+      self.alumnos.getEntityManager().fork().getRepository(Alumno),
+    clear: true,
+    flushMode: FlushMode.COMMIT,
+  })
+  async reactivateWithUsuario(
+    alumno: Alumno,
+    usuario: Usuario,
+    esperado: Parameters<IAlumnoRepository['reactivateWithUsuario']>[2],
+  ): Promise<boolean> {
+    const em = TransactionContext.getEntityManager(
+      this.alumnos.getEntityManager().name,
+    );
+    if (!em)
+      throw new Error(
+        'Falta el contexto transaccional de reactivación de alumno.',
+      );
+
+    const lock = {
+      filters: false,
+      lockMode: LockMode.PESSIMISTIC_WRITE,
+    } as const;
+
+    let profesorVigente: Profesor | null = null;
+    if (esperado.alumno.profesor !== null) {
+      profesorVigente = await em.findOne(
+        Profesor,
+        esperado.alumno.profesor.id,
+        lock,
+      );
+      if (
+        profesorVigente === null ||
+        profesorVigente.estaActivo() !== esperado.alumno.profesor.activo
+      )
+        return false;
+    }
+
+    const perfil = await em.findOne(Alumno, alumno.id, lock);
+    if (
+      perfil === null ||
+      !isDeepStrictEqual(
+        getEstadoAlumnoParaBaja(perfil),
+        esperado.alumno.perfil,
+      )
+    )
+      return false;
+
+    const cuenta = await em.findOne(Usuario, perfil.usuarioId, lock);
+    if (
+      cuenta === null ||
+      cuenta.id !== usuario.id ||
+      !isDeepStrictEqual(getAuditoriaBaja(cuenta), esperado.usuario)
+    )
+      return false;
+
+    Object.assign(perfil, {
+      activo: alumno.activo,
+      profesorAsignado:
+        alumno.profesorAsignadoId === null ? null : profesorVigente,
+      ...getAuditoriaBaja(alumno),
+    });
+    if (!cuenta.estaActivo()) Object.assign(cuenta, getAuditoriaBaja(usuario));
     return true;
   }
 }

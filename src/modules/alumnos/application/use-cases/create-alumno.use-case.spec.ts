@@ -79,6 +79,8 @@ function armar(
       findByIdParaBaja: async () => null,
       findAllAsignadosIncluyendoBaja: async () => [],
       deactivateWithUsuario: async () => false,
+      findByIdParaReactivacion: async () => null,
+      reactivateWithUsuario: async () => false,
       findById: async () => null,
       listarAsignados: async () => ({
         items: [],

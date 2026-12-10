@@ -58,10 +58,14 @@ export class MikroOrmUsuarioRepository implements IUsuarioRepository {
     );
   }
 
-  findByIdIncluyendoBaja(id: number): Promise<Usuario | null> {
+  findByIdIncluyendoBaja(
+    id: number,
+    lecturaAislada = false,
+  ): Promise<Usuario | null> {
     return this.repositorio.findOne(id, {
       filters: false,
       disableIdentityMap: true,
+      ...(lecturaAislada && { flushMode: FlushMode.COMMIT }),
     });
   }
 
