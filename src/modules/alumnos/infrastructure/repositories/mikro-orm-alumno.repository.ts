@@ -205,11 +205,23 @@ export class MikroOrmAlumnoRepository implements IAlumnoRepository {
     });
   }
 
+  /**
+   * Lectura del perfil para reactivar: recupera el alumno aunque esté dado de
+   * baja, junto con su profesor asignado y fuera de la identidad de la
+   * petición. La escritura revalida ese estado bajo bloqueo.
+   */
   findByIdParaReactivacion(id: number): Promise<Alumno | null> {
     return this.alumnos.findOne(id, {
+      // Reactivar puede desasignar al profesor: el dominio necesita leer su
+      // estado de actividad para decidirlo.
       populate: ['profesorAsignado'],
+      // El alumno buscado está dado de baja; el filtro por defecto lo ocultaría.
       filters: false,
+      // Devuelve una instancia ajena al mapa de identidad para que los cambios
+      // de la reactivación no contaminen la unidad de trabajo de la petición.
       disableIdentityMap: true,
+      // Sin flush automático al consultar: la escritura se confirma al cerrar
+      // la transacción del puerto.
       flushMode: FlushMode.COMMIT,
     });
   }
