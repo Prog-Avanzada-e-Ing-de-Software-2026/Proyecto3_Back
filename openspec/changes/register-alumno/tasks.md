@@ -1,19 +1,19 @@
 # Tasks
 
-El código de alta, Swagger y los permisos están implementados. Se difiere la suite de integración específica de HU 16; las tareas que incluyen esa cobertura quedan pendientes hasta incorporarla y verificarla.
+El código de alta, Swagger y los permisos están implementados. La suite de integración de HU 16 vive en `test/integration/hu-16-alta-alumno.spec.ts` y cubre los casos ALUM-ALTA-01..17.
 
 ## 1. Dominio y colaboración entre módulos
 
 - [x] 1.1 Implementar la asignación inicial en Alumno y una comprobación de elegibilidad reutilizable para Profesor. Probar [RN-26] en dominio y preservar la creación sin profesor en los flujos que la admiten. Vinculado a «Elegibilidad del Profesor en el alta de Alumno».
-- [ ] 1.2 Incorporar la comprobación histórica del DNI al puerto de Alumno y la lectura por ID incluyendo bajas como caso de uso exportado de Profesores, sin exportar su repositorio. Verificar el tratamiento del documento y la lectura de profesores activos, dados de baja e inexistentes en las pruebas de orquestación e integración correspondientes. Vinculado a «Unicidad de documento y email al dar de alta un Alumno» y «Elegibilidad del Profesor en el alta de Alumno».
+- [x] 1.2 Incorporar la comprobación histórica del DNI al puerto de Alumno y la lectura por ID incluyendo bajas como caso de uso exportado de Profesores, sin exportar su repositorio. Verificar el tratamiento del documento y la lectura de profesores activos, dados de baja e inexistentes en las pruebas de orquestación e integración correspondientes. Vinculado a «Unicidad de documento y email al dar de alta un Alumno» y «Elegibilidad del Profesor en el alta de Alumno».
 
 ## 2. Alta, persistencia y HTTP
 
 - [x] 2.1 Implementar la orquestación de alta con `CreateUsuarioUseCase`, el actor autenticado y el resultado del comando. Probar el DNI normalizado como credencial inicial [RN-33], la selección de rol [RN-32], los rechazos previos a la escritura y las fechas y auditoría. Vinculado a «Alta atómica del Alumno y su Usuario».
-- [ ] 2.2 Implementar la escritura atómica en el repositorio de Alumno, el bloqueo compartido con la baja y la traducción de las restricciones únicas. Probar con PostgreSQL real conflictos por documento/email (incluidas bajas), altas concurrentes, rollback sin cuenta huérfana y ambos órdenes con la baja de Profesor [RN-25] [RN-26] [RN-27] [RN-32]. Vinculado a «Unicidad de documento y email al dar de alta un Alumno», «Elegibilidad del Profesor en el alta de Alumno» y «Alta atómica del Alumno y su Usuario».
-- [ ] 2.3 Exponer y documentar `POST /api/alumnos` en Swagger con DTO y errores vigentes. Probar por HTTP autorización, campos/formato, respuesta y auditoría de alta sin credenciales ni datos internos. Vinculado a «Acceso al alta de Alumno y al selector de Profesor», «Validación de la solicitud de alta de Alumno» y «Alta atómica del Alumno y su Usuario».
-- [ ] 2.4 Reconciliar `alumno:crear` y `profesor:consultar` para Administrador sin quitar asignaciones existentes. Probar el seed y la reutilización del listado activo por nombre, sin cambiar sus guardas. Vinculado a «Acceso al alta de Alumno y al selector de Profesor».
+- [x] 2.2 Implementar la escritura atómica en el repositorio de Alumno, el bloqueo compartido con la baja y la traducción de las restricciones únicas. Probar con PostgreSQL real conflictos por documento/email (incluidas bajas), altas concurrentes, rollback sin cuenta huérfana y ambos órdenes con la baja de Profesor [RN-25] [RN-26] [RN-27] [RN-32]. Vinculado a «Unicidad de documento y email al dar de alta un Alumno», «Elegibilidad del Profesor en el alta de Alumno» y «Alta atómica del Alumno y su Usuario».
+- [x] 2.3 Exponer y documentar `POST /api/alumnos` en Swagger con DTO y errores vigentes. Probar por HTTP autorización, campos/formato, respuesta y auditoría de alta sin credenciales ni datos internos. Vinculado a «Acceso al alta de Alumno y al selector de Profesor», «Validación de la solicitud de alta de Alumno» y «Alta atómica del Alumno y su Usuario».
+- [x] 2.4 Reconciliar `alumno:crear` y `profesor:consultar` para Administrador sin quitar asignaciones existentes. Probar el seed y la reutilización del listado activo por nombre, sin cambiar sus guardas. Vinculado a «Acceso al alta de Alumno y al selector de Profesor».
 
 ## 3. Verificación integrada
 
-- [ ] 3.1 Ejecutar `openspec validate register-alumno --strict`, `yarn typecheck`, `yarn lint`, `yarn test` y `yarn test:e2e`. Confirmar que las pruebas de integración usaron PostgreSQL real y que el contrato Swagger coincide con el HTTP observado.
+- [x] 3.1 Ejecutar `openspec validate register-alumno --strict`, `yarn typecheck`, `yarn lint`, `yarn test` y `yarn test:e2e`. Confirmar que las pruebas de integración usaron PostgreSQL real y que el contrato Swagger coincide con el HTTP observado.

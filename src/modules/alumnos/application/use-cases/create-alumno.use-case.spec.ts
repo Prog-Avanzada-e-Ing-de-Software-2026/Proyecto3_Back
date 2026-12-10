@@ -29,11 +29,21 @@ afterEach(() => vi.useRealTimers());
 function armar(
   estado: 'activo' | 'inactivo' | 'inexistente' = 'activo',
   duplicado = false,
+  emailDuplicado?: string,
 ) {
   const rol = Rol.crear({ nombre: 'Alumno' });
   const roles = new RolRepositoryFalso();
   roles.precargar(rol);
   const usuarios = new UsuarioRepositoryFalso();
+  if (emailDuplicado !== undefined) {
+    usuarios.precargar(
+      Usuario.crear({
+        email: emailDuplicado,
+        passwordHash: 'hash',
+        rol: Rol.crear({ nombre: 'Alumno' }),
+      }),
+    );
+  }
   const crearUsuario = new CreateUsuarioUseCase(
     usuarios,
     new FindRolByNombreUseCase(roles),
@@ -168,3 +178,12 @@ it.each([
     expect(createWithUsuario).not.toHaveBeenCalled();
   },
 );
+
+it('[ALUM-ALTA-06][RN-32] rechaza el email de un usuario existente sin preparar el alta', async () => {
+  const { caso, createWithUsuario } = armar('activo', false, 'alumno@gym.test');
+
+  await expect(caso.execute(dto, 42)).rejects.toMatchObject({
+    codigo: 'USUARIO_DUPLICADO',
+  });
+  expect(createWithUsuario).not.toHaveBeenCalled();
+});
