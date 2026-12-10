@@ -4,6 +4,8 @@ interface AlumnoNominaFields {
   numeroDocumento: string;
   numeroTelefono: string;
   fechaNacimiento: string;
+  fechaIngreso: string;
+  observaciones: string | null;
   email: string;
   activo: boolean;
 }

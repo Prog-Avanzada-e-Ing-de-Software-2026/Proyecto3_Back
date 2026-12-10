@@ -4,6 +4,8 @@ export interface AlumnoNominaResult {
   numeroDocumento: string;
   numeroTelefono: string;
   fechaNacimiento: string;
+  fechaIngreso: Date;
+  observaciones: string | null;
   email: string;
   activo: boolean;
   profesorAsignado: { id: number; nombre: string } | null;

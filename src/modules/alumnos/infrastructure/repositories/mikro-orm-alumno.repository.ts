@@ -261,6 +261,8 @@ export class MikroOrmAlumnoRepository implements IAlumnoRepository {
         raw("to_char(??, 'YYYY-MM-DD')", ['alumno.fecha_nacimiento']).as(
           'fechaNacimiento',
         ),
+        raw('??', ['alumno.fecha_ingreso']).as('fechaIngreso'),
+        raw('??', ['alumno.observaciones']).as('observaciones'),
         'usuario.email',
         raw('??', ['profesor.id']).as('profesorId'),
         raw('??', ['profesor.nombre']).as('profesorNombre'),
