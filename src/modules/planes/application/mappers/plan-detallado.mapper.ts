@@ -19,11 +19,13 @@ function toEjercicios(
 
 /**
  * Proyecta el plan al contrato de lectura, ordenando días, ejercicios y semanas
- * por su posición. Las fotos ya vienen resueltas por el caso de uso.
+ * por su posición. Las fotos y la fecha de negocio vienen resueltas por el caso
+ * de uso; el mapper no consulta el reloj.
  */
 export function toPlanDetallado(
   plan: Plan,
   fotos: Map<number, string | null>,
+  hoy: string,
 ): PlanDetalladoResult {
   const dias = plan.diasPlan
     .getItems()
@@ -39,6 +41,7 @@ export function toPlanDetallado(
     numeroPlan: plan.numeroPlan,
     fechaDesde: plan.fechaDesde,
     fechaHasta: plan.fechaHasta,
+    situacion: plan.situacion(hoy),
     fechaRegistro: plan.fechaRegistro.toISOString(),
     comentario: plan.comentario,
     alumno: { id: plan.alumno.id, nombre: plan.alumno.nombre },
@@ -47,6 +50,7 @@ export function toPlanDetallado(
     movilidad: toEjercicios(plan.movilidad.getItems(), fotos),
     core: toEjercicios(plan.core.getItems(), fotos),
     dias: dias.map((dia) => ({
+      id: dia.id,
       orden: dia.orden,
       ejercicios: toEjercicios(dia.ejercicios.getItems(), fotos),
     })),

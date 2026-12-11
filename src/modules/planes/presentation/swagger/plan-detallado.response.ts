@@ -26,6 +26,9 @@ class EjercicioDelPlanDetalladoResponse implements EjercicioDelPlanDetalladoResu
 
 class DiaDelPlanDetalladoResponse implements DiaDelPlanDetalladoResult {
   @ApiProperty()
+  id!: number;
+
+  @ApiProperty()
   orden!: number;
 
   @ApiProperty({ type: [EjercicioDelPlanDetalladoResponse] })
@@ -79,6 +82,9 @@ export class PlanDetalladoResponse implements PlanDetalladoResult {
 
   @ApiProperty({ type: String, format: 'date' })
   fechaHasta!: string;
+
+  @ApiProperty({ enum: ['finalizado', 'vigente', 'futuro'] })
+  situacion!: 'finalizado' | 'vigente' | 'futuro';
 
   @ApiProperty({ type: String, format: 'date-time' })
   fechaRegistro!: string;
