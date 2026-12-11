@@ -48,15 +48,13 @@ Ver `proposal.md`. El módulo `planes` ya tiene el agregado, el alta, la consult
 
 ### D6. Política de hijos internos
 
-Los hijos internos del agregado (`EjercicioPlanificado`, `PrescripcionSemanal` y `DiaDelPlan`) se reemplazan físicamente en la transacción de edición. No tienen historia independiente y ningún agregado externo los referencia: `Entrenamiento` referencia al `Plan`, no al día ni a la semana. La baja lógica se reserva para el `Plan`, que conserva su auditoría; el historial de entrenamientos no depende de esos hijos. Los VO se reemplazan (nunca se mutan) y, para `DiaDelPlan`, se conserva la identidad de los días existentes reconciliando por `id`; solo se eliminan los días que ya no forman parte del plan. Esta excepción puntual a `AGENTS.md` §6.3 queda expresamente aceptada para los días retirados y registrada como DT-004 en `docs/deuda-tecnica.md`; no se extiende a otros agregados.
+Los hijos internos del agregado (`EjercicioPlanificado`, `PrescripcionSemanal` y `DiaDelPlan`) se reemplazan físicamente en la transacción de edición. No tienen historia independiente y ningún agregado externo los referencia: `Entrenamiento` referencia al `Plan`, no al día ni a la semana. La baja lógica se reserva para el `Plan`, que conserva su auditoría; el historial de entrenamientos no depende de esos hijos. Los VO se reemplazan (nunca se mutan) y, para `DiaDelPlan`, se conserva la identidad de los días existentes reconciliando por `id`; solo se eliminan los días que ya no forman parte del plan. Esta excepción puntual a `AGENTS.md` §6.3 queda expresamente aceptada para los días retirados; no se extiende a otros agregados.
 
 ### D7. Identidad de los días en el detalle
 
 `DiaDelPlanDetalladoResult` y `DiaDelPlanDetalladoResponse` agregan `id`, y `toPlanDetallado` lo proyecta. El cliente reordena días enviando esos `id` en `UpdatePlanDto.dias`; la raíz reconcilia por `id` (D6), de modo que el reordenamiento conserva la identidad del día. Alternativa descartada: reordenar por `orden` sin `id`; obligaría a borrar y recrear los días y perdería su identidad.
 
 ## Deuda de auditoría
-
-Registro formal: DT-002 y DT-005 en `docs/deuda-tecnica.md`.
 
 La revisión del cambio señaló una inconsistencia entre la implementación de este
 cambio y `AGENTS.md` §6.2, regla 1: la entidad declara las seis columnas de
