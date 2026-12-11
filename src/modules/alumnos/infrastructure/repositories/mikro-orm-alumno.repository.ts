@@ -105,18 +105,21 @@ export class MikroOrmAlumnoRepository implements IAlumnoRepository {
     }
   }
 
+  // Transacción sobre un fork: no ensucia la UoW de la petición y funciona
+  // fuera de HTTP.
   @Transactional({
     context: (self: MikroOrmAlumnoRepository) =>
       self.alumnos.getEntityManager().fork().getRepository(Alumno),
-    clear: true,
-    flushMode: FlushMode.COMMIT,
+    clear: true, // descarta el mapa de identidad al cerrar
+    flushMode: FlushMode.COMMIT, // un único flush, al confirmar
   })
   private async persistEdicion(
-    alumno: Alumno,
-    email: string,
-    actualizarFechaIngreso: boolean,
-    actualizarObservaciones: boolean,
+    alumno: Alumno, // intención de cambio, no fuente de verdad
+    email: string, // ya resuelto por el caso de uso
+    actualizarFechaIngreso: boolean, // el request trajo fechaIngreso
+    actualizarObservaciones: boolean, // el request trajo observaciones
   ): Promise<boolean> {
+    // EM del contexto transaccional que abrió el decorador
     const em = TransactionContext.getEntityManager(
       this.alumnos.getEntityManager().name,
     );
@@ -124,16 +127,18 @@ export class MikroOrmAlumnoRepository implements IAlumnoRepository {
       throw new Error('Falta el contexto transaccional de edición de alumno.');
 
     const lock = {
-      filters: false,
-      lockMode: LockMode.PESSIMISTIC_WRITE,
+      filters: false, // incluye filas dadas de baja
+      lockMode: LockMode.PESSIMISTIC_WRITE, // FOR UPDATE
     } as const;
-    const vigente = await em.findOne(Alumno, alumno.id, lock);
+    const vigente = await em.findOne(Alumno, alumno.id, lock); // relectura bloqueada
     if (vigente === null) {
-      return false;
+      return false; // desapareció: el caso de uso lo traduce a 404
     }
 
+    // Mismo lock para perfil y cuenta: se editan juntos
     const usuario = await em.findOne(Usuario, vigente.usuarioId, lock);
     if (usuario === null) {
+      // Dato corrupto, no una carrera: hay FK y el filtro de baja está apagado
       throw new ErrorSemantico(
         'no_encontrado',
         'USUARIO_NO_ENCONTRADO',
@@ -141,27 +146,31 @@ export class MikroOrmAlumnoRepository implements IAlumnoRepository {
       );
     }
 
+    // Escribe sobre la entidad gestionada; el dirty check hace el resto
     em.assign(vigente, {
       nombre: alumno.nombre,
       fechaNacimiento: alumno.fechaNacimiento,
       numeroDocumento: alumno.numeroDocumento,
       numeroTelefono: alumno.numeroTelefono,
+      // semántica PATCH: solo toca la columna si vino en el request
       ...(actualizarFechaIngreso ? { fechaIngreso: alumno.fechaIngreso } : {}),
       ...(actualizarObservaciones
         ? { observaciones: alumno.observaciones }
         : {}),
-      updatedAt: alumno.updatedAt,
+      updatedAt: alumno.updatedAt, // auditoría que completó el caso de uso
       updatedById: alumno.updatedById,
     });
 
+    // Solo si cambió: evita marcar la fila sin motivo
     if (usuario.email !== email) {
       em.assign(usuario, {
         email,
-        updatedAt: alumno.updatedAt,
+        updatedAt: alumno.updatedAt, // misma auditoría que el perfil
         updatedById: alumno.updatedById,
       });
     }
 
+    // Sin flush explícito: ocurre al commit, donde puede saltar el UNIQUE
     return true;
   }
 
