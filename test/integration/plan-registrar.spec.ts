@@ -8,7 +8,11 @@ import { CategoriaEjercicio } from '../../src/modules/catalogo/categorias-ejerci
 import { Ejercicio } from '../../src/modules/catalogo/ejercicios/domain/entities/ejercicio.entity.js';
 import { ObjetivoPlan } from '../../src/modules/catalogo/objetivos-plan/domain/entities/objetivo-plan.entity.js';
 import { Unidad } from '../../src/modules/catalogo/unidades/domain/entities/unidad.entity.js';
+import { Entrenamiento } from '../../src/modules/entrenamientos/domain/entities/entrenamiento.entity.js';
+import { EjercicioRealizado } from '../../src/modules/entrenamientos/domain/entities/ejercicio-realizado.entity.js';
+import { Serie } from '../../src/modules/entrenamientos/domain/value-objects/serie.vo.js';
 import { Plan } from '../../src/modules/planes/domain/entities/plan.entity.js';
+import { EjercicioPlanificado } from '../../src/modules/planes/domain/value-objects/ejercicio-planificado.vo.js';
 import { PlanFactory } from '../../src/modules/planes/domain/factories/plan.factory.js';
 import { MikroOrmPlanRepository } from '../../src/modules/planes/infrastructure/repositories/mikro-orm-plan.repository.js';
 import { Profesor } from '../../src/modules/profesores/domain/entities/profesor.entity.js';
@@ -358,5 +362,137 @@ describe('baja lógica de planes', () => {
       );
     expect(fila.deleted_at).not.toBeNull();
     expect(fila.deleted_by_id).toBe(semilla.actorId);
+  });
+});
+
+describe('edición persistente de planes', () => {
+  it('actualiza el plan y conserva número, alumno y entrenamientos', async () => {
+    const semilla = await seed();
+    const plan = await registrar(semilla, '2026-01-01');
+    const [entrenamiento] = await entorno.orm.em
+      .getConnection()
+      .execute<{ id: number }[]>(
+        `insert into entrenamiento (fecha, alumno_id, plan_id, created_at) values (?, ?, ?, ?) returning id`,
+        [new Date(), semilla.alumnoId, plan.id, alta],
+      );
+    const [realizado] = await entorno.orm.em
+      .getConnection()
+      .execute<{ id: number }[]>(
+        `insert into ejercicio_realizado (ejercicio_id, entrenamiento_id, created_at) values (?, ?, ?) returning id`,
+        [semilla.fuerzaId, entrenamiento.id, alta],
+      );
+    await entorno.orm.em.getConnection().execute(
+      `insert into serie (cantidad, peso, ejercicio_realizado_id, created_at) values (?, ?, ?, ?)`,
+      [8, 60, realizado.id, alta],
+    );
+
+    const em = entorno.orm.em.fork();
+    const repositorio = new MikroOrmPlanRepository(em.getRepository(Plan));
+    const cargado = await repositorio.findById(plan.id);
+    expect(cargado).not.toBeNull();
+
+    const objetivo = await em.findOneOrFail(ObjetivoPlan, semilla.objetivoId);
+    const movilidad = await em.findOneOrFail(Ejercicio, semilla.movilidadId);
+    const core = await em.findOneOrFail(Ejercicio, semilla.coreId);
+    const fuerza = await em.findOneOrFail(Ejercicio, semilla.fuerzaId);
+
+    const diaId = cargado!.diasPlan.getItems()[0]!.id;
+    const ahora = new Date('2026-01-15T10:00:00Z');
+    const removidos = cargado!.actualizar({
+      objetivo,
+      fechaDesde: '2026-02-01',
+      cantidadSemanas: 6,
+      comentario: 'ajuste',
+      movilidad: [movilidad],
+      core: [core],
+      dias: [{ id: diaId, fuerza: [fuerza] }],
+      prescripcionesSemanales: [1, 2, 3, 4, 5, 6].map(() => ({
+        series: 4,
+        cantidadObjetivo: 8,
+        rir: 1,
+        segundosDeDescanso: 60,
+      })),
+      fechaDeNegocio: '2026-01-15',
+      actorId: semilla.actorId,
+      instanteDeEdicion: ahora,
+    });
+
+    cargado!.updatedAt = ahora;
+    cargado!.updatedById = semilla.actorId;
+    for (const dia of cargado!.diasPlan.getItems()) {
+      if (dia.id !== undefined) {
+        dia.updatedAt = ahora;
+        dia.updatedById = semilla.actorId;
+      }
+    }
+
+    await repositorio.actualizar(cargado!, removidos);
+
+    const recargado = await entorno.orm.em
+      .fork()
+      .getRepository(Plan)
+      .findOne(plan.id, {
+        populate: [
+          'alumno',
+          'diasPlan',
+          'prescripcionesSemanales',
+          'movilidad',
+          'core',
+        ],
+      });
+    expect(recargado).not.toBeNull();
+    expect(recargado!.numeroPlan).toBe(1);
+    expect(recargado!.alumno.id).toBe(semilla.alumnoId);
+    expect(recargado!.fechaHasta).toBe('2026-03-14');
+    expect(recargado!.prescripcionesSemanales.getItems()).toHaveLength(6);
+    expect(await entorno.orm.em.count(Entrenamiento, { plan: plan.id })).toBe(1);
+    expect(
+      await entorno.orm.em.count(EjercicioRealizado, {
+        entrenamiento: entrenamiento.id,
+      }),
+    ).toBe(1);
+    expect(
+      await entorno.orm.em.count(Serie, { ejercicioRealizado: realizado.id }),
+    ).toBe(1);
+    expect(await entorno.orm.em.count(EjercicioPlanificado, {})).toBe(3);
+  });
+
+  it('rechaza el solapamiento excluyendo el propio plan', async () => {
+    const semilla = await seed();
+    const plan = await registrar(semilla, '2026-01-01');
+    await registrar(semilla, '2026-01-29');
+
+    const em = entorno.orm.em.fork();
+    const repositorio = new MikroOrmPlanRepository(em.getRepository(Plan));
+    const cargado = await repositorio.findById(plan.id);
+    expect(cargado).not.toBeNull();
+
+    const objetivo = await em.findOneOrFail(ObjetivoPlan, semilla.objetivoId);
+    const movilidad = await em.findOneOrFail(Ejercicio, semilla.movilidadId);
+    const core = await em.findOneOrFail(Ejercicio, semilla.coreId);
+    const fuerza = await em.findOneOrFail(Ejercicio, semilla.fuerzaId);
+
+    const removidos = cargado!.actualizar({
+      objetivo,
+      fechaDesde: '2026-01-20',
+      cantidadSemanas: 4,
+      comentario: null,
+      movilidad: [movilidad],
+      core: [core],
+      dias: [{ fuerza: [fuerza] }],
+      prescripcionesSemanales: [1, 2, 3, 4].map(() => ({
+        series: 3,
+        cantidadObjetivo: 10,
+        rir: 2,
+        segundosDeDescanso: 90,
+      })),
+      fechaDeNegocio: '2026-01-15',
+      actorId: semilla.actorId,
+      instanteDeEdicion: new Date('2026-01-15T10:00:00Z'),
+    });
+
+    await expect(
+      repositorio.actualizar(cargado!, removidos),
+    ).rejects.toMatchObject({ codigo: 'PLAN_SOLAPADO' });
   });
 });

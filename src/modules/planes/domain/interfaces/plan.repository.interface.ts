@@ -1,4 +1,5 @@
 import type { Plan } from '../entities/plan.entity.js';
+import type { HijosDelPlanRemovidos } from './plan-edicion.interface.js';
 import type {
   ListPlanesQuery,
   PlanesListados,
@@ -14,6 +15,12 @@ export interface IPlanRepository {
 
   /** Persiste el estado actual del agregado en una transacción. */
   save(plan: Plan): Promise<void>;
+
+  /**
+   * Persiste una edición del plan y elimina los hijos que quedaron fuera del
+   * agregado, en una transacción y con el solapamiento excluyendo el propio plan.
+   */
+  actualizar(plan: Plan, removidos: HijosDelPlanRemovidos): Promise<Plan>;
 
   /**
    * Devuelve el plan no dado de baja del alumno cuyas fechas incluyen `hoy`

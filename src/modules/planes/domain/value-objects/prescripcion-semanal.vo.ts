@@ -77,15 +77,26 @@ export class PrescripcionSemanal {
     deletedAt: null;
     deletedById: null;
   }): PrescripcionSemanal {
+    const prescripcion = Object.assign(new PrescripcionSemanal(), datos);
+    prescripcion.validarDatos();
+    return prescripcion;
+  }
+
+  private validarDatos(): void {
+    const { series, cantidadObjetivo, rir, segundosDeDescanso } = this;
     if (
-      !Number.isInteger(datos.series) ||
-      datos.series < 1 ||
-      !Number.isInteger(datos.cantidadObjetivo) ||
-      datos.cantidadObjetivo < 1 ||
-      !Number.isInteger(datos.rir) ||
-      datos.rir < 0 ||
-      !Number.isInteger(datos.segundosDeDescanso) ||
-      datos.segundosDeDescanso < 0
+      typeof series !== 'number' ||
+      !Number.isInteger(series) ||
+      series < 1 ||
+      typeof cantidadObjetivo !== 'number' ||
+      !Number.isInteger(cantidadObjetivo) ||
+      cantidadObjetivo < 1 ||
+      typeof rir !== 'number' ||
+      !Number.isInteger(rir) ||
+      rir < 0 ||
+      typeof segundosDeDescanso !== 'number' ||
+      !Number.isInteger(segundosDeDescanso) ||
+      segundosDeDescanso < 0
     ) {
       throw new ErrorSemantico(
         'entrada_invalida',
@@ -93,7 +104,5 @@ export class PrescripcionSemanal {
         'Cada prescripción requiere series y cantidad objetivo mayores que cero, y rir y descanso no negativos.',
       );
     }
-
-    return Object.assign(new PrescripcionSemanal(), datos);
   }
 }
