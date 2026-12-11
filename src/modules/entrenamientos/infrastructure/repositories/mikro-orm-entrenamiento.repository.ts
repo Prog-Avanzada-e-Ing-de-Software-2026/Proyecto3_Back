@@ -1,4 +1,6 @@
-import { TransactionContext } from '@mikro-orm/core';
+import { raw, TransactionContext } from '@mikro-orm/core';
+import type { PeriodoEntrenamientos } from '../../domain/interfaces/periodo-entrenamientos.interface.js';
+import type { SerieEntrenamiento } from '../../domain/interfaces/serie-entrenamiento.interface.js';
 import { Transactional } from '@mikro-orm/decorators/legacy';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { type EntityRepository } from '@mikro-orm/postgresql';
@@ -55,17 +57,13 @@ export class MikroOrmEntrenamientoRepository implements IEntrenamientoRepository
     }
   }
 
-  async findHistorial(
+  private buildConsultaAlumno(
     alumnoId: number,
-    query: ListEntrenamientosQuery,
-  ): Promise<{ items: Entrenamiento[]; total: number }> {
-    // El listado carga el plan asociado. El id desempata fechas iguales para mantener estable la paginación.
+    query: Partial<PeriodoEntrenamientos> = {},
+  ) {
     const builder = this.entrenamientos
       .createQueryBuilder('e')
-      .select('*')
-      .innerJoinAndSelect('e.plan', 'plan')
-      .where({ alumno: alumnoId, deletedAt: null })
-      .orderBy({ fecha: 'desc', id: 'desc' });
+      .where({ alumno: alumnoId, deletedAt: null });
 
     if (query.desde) {
       // Se convierte la fecha del filtro a medianoche argentina para comparar contra el timestamp guardado.
@@ -82,6 +80,54 @@ export class MikroOrmEntrenamientoRepository implements IEntrenamientoRepository
       );
     }
 
+    return builder;
+  }
+
+  async findFechasEntrenamientos(
+    alumnoId: number,
+    periodo: PeriodoEntrenamientos,
+  ) {
+    const filas = await this.buildConsultaAlumno(alumnoId, periodo)
+      .select('e.fecha')
+      .orderBy({ fecha: 'asc', id: 'asc' })
+      .execute<{ fecha: string }[]>('all', false);
+    return filas.map((fila) => new Date(fila.fecha));
+  }
+
+  async findSeriesEjercicio(
+    alumnoId: number,
+    ejercicioId: number,
+    periodo?: PeriodoEntrenamientos,
+  ) {
+    const filas = await this.buildConsultaAlumno(alumnoId, periodo)
+      .innerJoin('e.ejerciciosRealizados', 'er', {
+        ejercicio: ejercicioId,
+        deletedAt: null,
+      })
+      .innerJoin('er.series', 's', { deletedAt: null })
+      .select([
+        raw('??', ['e.id']).as('entrenamientoId'),
+        'e.fecha',
+        raw('??', ['s.id']).as('serieId'),
+        's.cantidad',
+        raw('??::float8', ['s.peso']).as('peso'),
+      ])
+      .orderBy({ 'e.fecha': 'asc', 'e.id': 'asc', 's.id': 'asc' })
+      .execute<(Omit<SerieEntrenamiento, 'fecha'> & { fecha: string })[]>(
+        'all',
+        false,
+      );
+    return filas.map((fila) => ({ ...fila, fecha: new Date(fila.fecha) }));
+  }
+
+  async findHistorial(
+    alumnoId: number,
+    query: ListEntrenamientosQuery,
+  ): Promise<{ items: Entrenamiento[]; total: number }> {
+    const builder = this.buildConsultaAlumno(alumnoId, query)
+      .select('*')
+      .innerJoinAndSelect('e.plan', 'plan')
+      .orderBy({ fecha: 'desc', id: 'desc' });
     const paginada = PaginationQueryHelper.applyPagination(builder, query);
     // MikroORM obtiene la página y cuenta todas las coincidencias del filtro.
     const [items, total] = await paginada.getResultAndCount();

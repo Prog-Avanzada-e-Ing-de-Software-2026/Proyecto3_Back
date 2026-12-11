@@ -1,0 +1,41 @@
+# Design
+
+## Context
+
+El registro guarda el Entrenamiento al finalizar, con sus EjerciciosRealizados y Series. La fecha es un instante del servidor. El historial paginado carga planes y la última carga recupera una sola ejecución. Ambas consultas tienen una granularidad distinta de la necesaria para Seguimiento.
+
+## Goals / Non-Goals
+
+Calcular asistencias, récord y evolución bajo demanda. El frontend reutiliza la nómina de alumnos y la búsqueda por nombre del catálogo. Una misma respuesta alimenta la lista y el gráfico.
+
+## Decisions
+
+### Entrada y visibilidad
+
+Registrar SeguimientoModule en AppModule, con un controller y tres casos de uso. Usar DTOs de ruta para alumnoId y para el par alumnoId y ejercicioId con conversión a número, entero y mínimo uno. Compartir el segundo DTO entre récord y evolución. En presentación, cada factory estática fromDto adapta la ruta y los filtros a la interfaz Query de la operación en domain/interfaces. El identificador del Usuario proviene de la sesión y se entrega por separado.
+
+Cada caso de uso resuelve el actor con ResolveActorPerfilHelper y el titular con FindAlumnoByIdIncluyendoBajaUseCase. Comprueba directamente titular?.puedeSerConsultadoPor(actor) antes de consultar datos. La ausencia de titular o el rechazo producen el mismo error semántico de acceso. Se aplica la regla de pertenencia de AGENTS.md §5.10. Duplicar el predicado en Seguimiento podría desalinear la autorización con la RN-35.
+
+### Datos y límites de módulos
+
+Importar AlumnosModule, ProfesoresModule, EjerciciosModule y EntrenamientosModule. Récord y evolución usan FindEjercicioByIdUseCase de Ejercicios para resolver el ejercicio vigente. Entrenamientos exporta dos casos de uso internos para consultar fechas por alumno y período, y series por alumno y ejercicio con rango opcional. Reutilizar IEntrenamientoRepository y definir sus tipos de criterios y filas en dominio de Entrenamientos. El módulo propietario conserva el acceso al ORM. Se descarta crear un IReader por consulta porque el puerto existente cubre los datos del agregado.
+
+La implementación proyecta fechas y, para series, identificadores de entrenamiento y serie, fecha del entrenamiento, cantidad y peso numérico nullable. Filtra las bajas de cada nivel y ordena por fecha, identificador de entrenamiento e identificador de serie ascendentes. El límite inferior comienza a medianoche argentina y el superior excluye la medianoche posterior al último día. Se evita paginar el historial o hidratar planes y ejercicios completos.
+
+### Reglas y resultados
+
+Los servicios de dominio de Seguimiento resuelven el rango con fechaHoyArgentina y construyen intervalos de calendario compartidos. La factory adapta datos y los DTO validan el formato. Traducir un rango efectivo invertido a 400. Asistencias devuelve fechas y, cuando se pide, agrupacion con desde, hasta y cantidad por intervalo recortado, incluidos los vacíos.
+
+Un único selector de dominio aplica RN-41 en una pasada. Para comparar trata el peso ausente como cero y conserva el valor original de la serie elegida. Desempata por fecha del entrenamiento y luego por identificador de serie. Récord lo aplica al historial y evolución a cada entrenamiento. Evolución calcula primero los extremos y su diferencia con signo en unidades originales, respetando la precisión decimal del peso. Luego aplica el mismo selector a las marcas de cada semana o mes con datos. Calcular la diferencia sobre los puntos agrupados perdería los extremos reales. Los resultados de aplicación viven en application/results y Swagger describe los contratos en presentación.
+
+## Risks / Trade-offs
+
+La lectura histórica crece con las series de ese alumno y ejercicio. Registrar como deuda de rendimiento la evaluación de una lectura por lotes si el volumen lo justifica. Repetir la comparación en SQL introduciría otra implementación de RN-41.
+
+## Testing
+
+Probar en dominio calendario, empates y variación. Usar dobles para verificar la autorización previa y PostgreSQL real vía Testcontainers para fechas, bajas, filtros y respuestas HTTP. Trazar las pruebas a HU 11–13 y RN-34, RN-35, RN-40, RN-41 y RN-42.
+
+## Migration Plan
+
+Se usa el esquema vigente sin migraciones ni dependencias nuevas. Para revertir, retirar el registro de Seguimiento, las rutas y las lecturas internas añadidas en Entrenamientos.
