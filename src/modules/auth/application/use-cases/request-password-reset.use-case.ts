@@ -21,6 +21,9 @@ import {
 } from '../services/password-reset-token.js';
 import { formatLifetime } from '../helpers/password-reset-lifetime.helper.js';
 
+export const PASSWORD_RESET_REQUEST_MESSAGE =
+  'Si el email corresponde a una cuenta habilitada, recibirás un enlace para restaurar tu contraseña.';
+
 @Injectable()
 export class RequestPasswordResetUseCase {
   constructor(
@@ -31,9 +34,15 @@ export class RequestPasswordResetUseCase {
     private readonly dispatcher: IPasswordResetDispatcher,
   ) {}
 
-  execute(dto: RequestPasswordResetDto, origin: string): void {
+  execute(
+    dto: RequestPasswordResetDto,
+    origin: string | undefined,
+  ): { message: string } {
     const email = normalizarEmail(dto.email);
-    this.dispatcher.schedule(email, origin, () => this.sendLink(email));
+    this.dispatcher.schedule(email, origin ?? 'unknown', () =>
+      this.sendLink(email),
+    );
+    return { message: PASSWORD_RESET_REQUEST_MESSAGE };
   }
 
   private async sendLink(email: string): Promise<void> {

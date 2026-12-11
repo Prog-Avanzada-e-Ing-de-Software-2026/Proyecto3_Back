@@ -24,7 +24,7 @@ Ninguna.
 ## Impact
 
 - **Endpoint:** `DELETE /api/planes/:planId` con permiso `plan:eliminar`.
-- **Módulo `planes`:** `DeletePlanUseCase`, `Plan.darDeBaja`, `IPlanRepository.eliminar`, ruta, Swagger y pruebas.
+- **Módulo `planes`:** `DeletePlanUseCase`, `Plan.darDeBaja`, `IPlanRepository.save`, ruta, Swagger y pruebas.
 - **Módulo `entrenamientos`:** `ExistsEntrenamientosByPlanUseCase` exportado para verificar RN-15.
 - **Base de datos:** sin migración; se usan las columnas de baja y auditoría existentes.
 - **Frontend:** habilita la acción «Eliminar» con confirmación (HU 7).

@@ -29,11 +29,17 @@ describe('CreateRolUseCase', () => {
 
     const rol = await caso.execute({ nombre: ' Profesor ', permisos: ['plan:crear'] }, 1);
 
-    expect(rol.nombre).toBe('Profesor');
-    expect(rol.permisos.getItems()).toEqual([crearPlan]);
-    expect(rol.createdById).toBe(1);
-    expect(rol.createdAt).toBeInstanceOf(Date);
-    expect(rol.updatedAt).toBeNull();
+    expect(rol).toEqual({
+      id: 1,
+      nombre: 'Profesor',
+      descripcion: null,
+      permisos: ['plan:crear'],
+    });
+    const guardado = await rolesRepo.findById(rol.id);
+    expect(guardado?.permisos.getItems()).toEqual([crearPlan]);
+    expect(guardado?.createdById).toBe(1);
+    expect(guardado?.createdAt).toBeInstanceOf(Date);
+    expect(guardado?.updatedAt).toBeNull();
     expect(rolesRepo.guardados).toHaveLength(1);
   });
 
@@ -73,8 +79,8 @@ describe('CreateRolUseCase', () => {
 
     const rol = await caso.execute({ nombre: 'Profesor', permisos: ['plan:crear'] }, 1);
 
-    expect(rol.permisos.getItems()).toEqual([crearPlan]);
-    expect(rol.createdById).toBe(1);
+    expect(rol.permisos).toEqual(['plan:crear']);
+    expect((await rolesRepo.findById(rol.id))?.createdById).toBe(1);
     expect(rolesRepo.guardados).toHaveLength(1);
   });
 
@@ -83,8 +89,8 @@ describe('CreateRolUseCase', () => {
 
     const rol = await caso.execute({ nombre: 'Alumno', permisos: [] });
 
-    expect(rol.permisos.getItems()).toEqual([]);
-    expect(rol.createdById).toBeNull();
+    expect(rol.permisos).toEqual([]);
+    expect((await rolesRepo.findById(rol.id))?.createdById).toBeNull();
     expect(rolesRepo.guardados).toHaveLength(1);
   });
 });

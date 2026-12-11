@@ -1,10 +1,11 @@
 import { MikroOrmModule } from '@mikro-orm/nestjs';
-import { Module } from '@nestjs/common';
+import { forwardRef, Module } from '@nestjs/common';
 import { ResolveActorPerfilHelper } from '../../common/application/perfiles/resolve-actor-perfil.helper.js';
 import { ObjectStorageModule } from '../../common/infrastructure/storage/object-storage.module.js';
 import { AlumnosModule } from '../alumnos/alumnos.module.js';
 import { EjerciciosModule } from '../catalogo/ejercicios/ejercicios.module.js';
-import { PlanesVigenteModule } from '../planes/planes-vigente.module.js';
+// oxlint-disable-next-line import/no-cycle -- excepción puntual resuelta con forwardRef en ambos módulos.
+import { PlanesModule } from '../planes/planes.module.js';
 import { ProfesoresModule } from '../profesores/profesores.module.js';
 import { CreateEntrenamientoUseCase } from './application/use-cases/create-entrenamiento.use-case.js';
 import { ExistsEntrenamientosByPlanUseCase } from './application/use-cases/exists-entrenamientos-by-plan.use-case.js';
@@ -22,7 +23,7 @@ import { EntrenamientosController } from './presentation/entrenamientos.controll
     AlumnosModule,
     ProfesoresModule,
     EjerciciosModule,
-    PlanesVigenteModule,
+    forwardRef(() => PlanesModule),
     ObjectStorageModule,
     MikroOrmModule.forFeature([Entrenamiento]),
   ],
