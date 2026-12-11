@@ -92,7 +92,9 @@ export class MikroOrmPlanRepository implements IPlanRepository {
     context: (self: MikroOrmPlanRepository) => self.repositorio,
   })
   async eliminar(plan: Plan): Promise<void> {
-    this.repositorio.getEntityManager().persist(plan);
+    const em = this.repositorio.getEntityManager();
+    em.persist(plan);
+    await em.flush();
   }
 
   @Transactional({
