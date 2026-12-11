@@ -67,6 +67,6 @@ export class DeletePlanUseCase {
     plan.updatedAt = momento;
     plan.updatedById = actor;
 
-    await this.planes.eliminar(plan);
+    await this.planes.save(plan);
   }
 }

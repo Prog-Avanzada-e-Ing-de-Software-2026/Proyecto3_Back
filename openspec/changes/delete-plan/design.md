@@ -2,7 +2,7 @@
 
 ## Context
 
-Ver `proposal.md`. El módulo `planes` ya tiene el agregado `Plan`, el alta, la consulta, el listado y la autorización por profesor asignado. `Plan` declara las columnas de auditoría y baja lógica, y el filtro global `bajaLogica` (`deletedAt: null`) ya excluye los planes dados de baja de las lecturas habituales. `Entrenamiento` referencia al plan por `plan_id`, y `EntrenamientosModule` no depende de `PlanesModule`, así que `PlanesModule` puede consumir un caso de uso suyo sin ciclo.
+Ver `proposal.md`. El módulo `planes` ya tiene el agregado `Plan`, el alta, la consulta, el listado y la autorización por profesor asignado. `Plan` declara las columnas de auditoría y baja lógica, y el filtro global `bajaLogica` (`deletedAt: null`) ya excluye los planes dados de baja de las lecturas habituales. `Entrenamiento` referencia al plan por `plan_id`. `PlanesModule` necesita comprobar si existen entrenamientos antes de la baja y `EntrenamientosModule` necesita resolver el plan vigente para registrar, por lo que sus contratos públicos forman una dependencia recíproca acotada.
 
 ## Goals / Non-Goals
 
@@ -25,11 +25,11 @@ Ver `proposal.md`. El módulo `planes` ya tiene el agregado `Plan`, el alta, la 
 
 ### D2. Puerto y transacción
 
-`IPlanRepository.eliminar(plan: Plan): Promise<void>` se implementa en el adaptador con `@Transactional({ context: (self) => self.repositorio })` y persiste la baja en una transacción. No se agrega migración. Alternativa descartada: un `updateMany` o SQL crudo; saltearía la auditoría y el flujo del caso de uso.
+`IPlanRepository.save(plan: Plan): Promise<void>` se implementa en el adaptador con `@Transactional({ context: (self) => self.repositorio })` y persiste el estado actual del agregado mediante `persist` y `flush`. No se agrega migración. Alternativa descartada: un `updateMany` o SQL crudo; saltearía la auditoría y el flujo del caso de uso.
 
 ### D3. RN-15 sin acoplar agregados
 
-`PlanesModule` importa `EntrenamientosModule` y consume `ExistsEntrenamientosByPlanUseCase`, que consulta el puerto de entrenamientos. No se inyecta `IEntrenamientoRepository` en un caso de uso de planes. Alternativa descartada: consultar la tabla de entrenamientos desde el repositorio de planes; viola «un agregado, un puerto» y mezcla límites.
+`PlanesModule` importa `forwardRef(() => EntrenamientosModule)` y consume `ExistsEntrenamientosByPlanUseCase`, que consulta el puerto de entrenamientos. `EntrenamientosModule` importa `forwardRef(() => PlanesModule)` y consume `FindPlanVigenteByAlumnoIdUseCase`, exportado por `PlanesModule`. El repositorio de planes y ambos casos de uso se registran una única vez en sus módulos dueños. Este `forwardRef` recíproco es una excepción puntual y documentada para la dependencia entre las dos capacidades, no un patrón general. No se inyecta `IEntrenamientoRepository` en un caso de uso de planes. Alternativas descartadas: consultar la tabla de entrenamientos desde el repositorio de planes, que viola «un agregado, un puerto», y crear un módulo auxiliar solo para el plan vigente, que duplica composición sin resolver la relación entre las capacidades.
 
 ### D4. Autorización y contrato
 

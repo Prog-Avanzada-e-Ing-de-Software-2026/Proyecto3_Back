@@ -339,7 +339,7 @@ describe('baja lógica de planes', () => {
     cargado!.deletedById = semilla.actorId;
     cargado!.updatedAt = momento;
     cargado!.updatedById = semilla.actorId;
-    await repositorio.eliminar(cargado!);
+    await repositorio.save(cargado!);
 
     const lectura = entorno.orm.em.fork();
     const repositorioLectura = new MikroOrmPlanRepository(
