@@ -22,7 +22,7 @@ import { Profesor } from '../../../profesores/domain/entities/profesor.entity.js
 import { Plan } from '../../../planes/domain/entities/plan.entity.js';
 // oxlint-disable-next-line import/no-cycle -- los planes y entrenamientos declaran el lado propietario de la relación.
 import { Entrenamiento } from '../../../entrenamientos/domain/entities/entrenamiento.entity.js';
-import type { CrearAlumno } from './alumno.input.js';
+import type { CrearAlumnoInput, DatosAlumnoInput } from './alumno.input.js';
 
 /**
  * Perfil de alumno. Su identidad de acceso vive en `Usuario`; el estado activo
@@ -70,6 +70,8 @@ export class Alumno {
     fieldName: 'usuario_id',
     owner: true,
     deleteRule: 'restrict',
+    // La baja de la cuenta no debe ocultar el perfil al consultar al Alumno.
+    filters: { bajaLogica: false },
   })
   usuario!: Usuario;
 
@@ -97,7 +99,7 @@ export class Alumno {
   @Property({ columnType: 'integer', nullable: true })
   deletedById: number | null = null;
 
-  static crear(datos: CrearAlumno): Alumno {
+  static crear(datos: CrearAlumnoInput): Alumno {
     if (datos.usuario === undefined || datos.usuario === null) {
       throw new ErrorSemantico(
         'entrada_invalida',
@@ -107,26 +109,48 @@ export class Alumno {
     }
 
     const alumno = new Alumno();
-    alumno.nombre = normalizarTextoObligatorio(datos.nombre, 'NOMBRE');
-    alumno.fechaNacimiento = exigirFechaCalendario(
-      datos.fechaNacimiento,
-      'FECHA_NACIMIENTO',
-    );
-    alumno.numeroDocumento = normalizarTextoObligatorio(
-      datos.numeroDocumento,
-      'NUMERO_DOCUMENTO',
-    );
-    alumno.numeroTelefono = normalizarTextoObligatorio(
-      datos.numeroTelefono,
-      'NUMERO_TELEFONO',
-    );
-    alumno.fechaIngreso = exigirMomento(datos.fechaIngreso);
-    alumno.observaciones = datos.observaciones ?? null;
+
+    // Reutiliza el comportamiento de edición para centralizar
+    // las validaciones de los datos personales del alumno.
+    alumno.modificarDatos(datos);
     alumno.activo = true;
-    alumno.profesorAsignado = datos.profesorAsignado ?? null;
+    if (datos.profesorAsignado) {
+      alumno.asignarProfesor(datos.profesorAsignado);
+    }
     alumno.usuario = datos.usuario;
 
     return alumno;
+  }
+
+  /**
+   * Centraliza la validación y modificación de los datos
+   * personales del alumno, reutilizando el mismo comportamiento
+   * de dominio tanto en el alta como en la edición.
+   */
+  modificarDatos(datos: DatosAlumnoInput): void {
+    const nombre = normalizarTextoObligatorio(datos.nombre, 'NOMBRE');
+    const fechaNacimiento = exigirFechaCalendario(
+      datos.fechaNacimiento,
+      'FECHA_NACIMIENTO',
+    );
+    const numeroDocumento = normalizarTextoObligatorio(
+      datos.numeroDocumento,
+      'NUMERO_DOCUMENTO',
+    );
+    const numeroTelefono = normalizarTextoObligatorio(
+      datos.numeroTelefono,
+      'NUMERO_TELEFONO',
+    );
+    const fechaIngreso = exigirMomento(datos.fechaIngreso);
+
+    this.nombre = nombre;
+    this.fechaNacimiento = fechaNacimiento;
+    this.numeroDocumento = numeroDocumento;
+    this.numeroTelefono = numeroTelefono;
+    this.fechaIngreso = fechaIngreso;
+    if (datos.observaciones !== undefined) {
+      this.observaciones = datos.observaciones;
+    }
   }
 
   estaActivo(): boolean {
@@ -139,6 +163,23 @@ export class Alumno {
 
   estaAsignadoA(profesorId: number): boolean {
     return this.profesorAsignado?.id === profesorId;
+  }
+
+  asignarProfesor(profesor: Profesor): void {
+    if (!this.estaActivo()) {
+      throw new ErrorSemantico(
+        'conflicto',
+        'ALUMNO_INACTIVO',
+        'El alumno no está activo.',
+      );
+    }
+
+    profesor.asegurarPuedeRecibirAlumnos();
+    this.profesorAsignado = profesor;
+  }
+
+  desasignarProfesor(): void {
+    this.profesorAsignado = null;
   }
 
   /**
@@ -166,6 +207,11 @@ export class Alumno {
     return this.estaAsignadoA(actor.id);
   }
   darDeBaja(): void {
+    this.asegurarPuedeDarseDeBaja();
+    this.activo = false;
+  }
+
+  asegurarPuedeDarseDeBaja(): void {
     if (!this.estaActivo()) {
       throw new ErrorSemantico(
         'conflicto',
@@ -173,8 +219,6 @@ export class Alumno {
         'El alumno ya está dado de baja.',
       );
     }
-
-    this.activo = false;
   }
 
   reactivar(): void {
@@ -184,6 +228,10 @@ export class Alumno {
         'ALUMNO_ACTIVO',
         'El alumno no está dado de baja.',
       );
+    }
+
+    if (this.profesorAsignado !== null && !this.profesorAsignado.estaActivo()) {
+      this.desasignarProfesor();
     }
 
     this.activo = true;

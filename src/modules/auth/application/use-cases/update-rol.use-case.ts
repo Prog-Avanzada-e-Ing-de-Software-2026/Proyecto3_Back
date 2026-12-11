@@ -3,10 +3,11 @@ import { ErrorSemantico } from '../../../../common/domain/errors/error-semantico
 import { normalizarTextoObligatorio } from '../../../../common/domain/validaciones.js';
 import { ROL_REPOSITORY } from '../../auth.repository-tokens.js';
 import { NOMBRES_ROL_REQUERIDOS } from '../../domain/catalogos.js';
-import type { Rol } from '../../domain/entities/rol.entity.js';
 import type { IRolRepository } from '../../domain/interfaces/rol.repository.interface.js';
 import { exigirNombreEditable } from '../../domain/services/nombres-requeridos.js';
 import type { UpdateRolDto } from '../../presentation/dto/update-rol.dto.js';
+import { toRolResumen } from '../mappers/rol.mapper.js';
+import type { RolResumen } from '../results/rol-resumen.result.js';
 
 /**
  * Edición de un rol del catálogo.
@@ -18,7 +19,11 @@ import type { UpdateRolDto } from '../../presentation/dto/update-rol.dto.js';
 export class UpdateRolUseCase {
   constructor(@Inject(ROL_REPOSITORY) private readonly roles: IRolRepository) {}
 
-  async execute(id: number, dto: UpdateRolDto, actorId?: number | null): Promise<Rol> {
+  async execute(
+    id: number,
+    dto: UpdateRolDto,
+    actorId?: number | null,
+  ): Promise<RolResumen> {
     const rol = await this.roles.findById(id);
 
     if (rol === null) {
@@ -54,6 +59,6 @@ export class UpdateRolUseCase {
 
     await this.roles.save(rol);
 
-    return rol;
+    return toRolResumen(rol);
   }
 }

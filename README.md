@@ -120,6 +120,7 @@ Significado de cada variable:
 | `PGSSLMODE` | Modo TLS de la conexión; `pg` lo lee directo del entorno | sin valor |
 | `PGCHANNELBINDING` | Canal binding de SCRAM (`disable` \| `prefer` \| `require`) | sin valor |
 | `PORT` | Puerto HTTP del servidor | `3000` |
+| `CORS_ALLOWED_ORIGINS` | Orígenes HTTP/HTTPS del frontend, separados por comas | vacío |
 
 Las variables `DB_*` las consume `src/mikro-orm.config.ts`; `PORT` la consume
 `src/main.ts`.
@@ -130,6 +131,24 @@ Las variables `DB_*` las consume `src/mikro-orm.config.ts`; `PORT` la consume
 > - En producción usá credenciales propias del entorno y `PGSSLMODE=require`
 >   cuando el proveedor de PostgreSQL lo exija.
 > - Los valores de arriba son solo para desarrollo local.
+
+### Orígenes permitidos (CORS)
+
+Para permitir los orígenes del frontend, agregarlos en `.env` y reiniciar el backend:
+
+```dotenv
+CORS_ALLOWED_ORIGINS=https://app.example.com,https://admin.example.com:8443
+```
+
+Un origen incluye esquema, host y puerto no predeterminado, sin una ruta,
+consulta ni comodines. Un valor inválido impide el arranque. Con
+`NODE_ENV=production`, solo se permiten los orígenes configurados; fuera de
+producción, también se permiten `localhost`, `127.0.0.1` y `[::1]` desde cualquier
+puerto, sin configuración adicional.
+
+Para enviar cookies desde un origen permitido, el frontend debe usar
+`credentials: 'include'` (o la opción equivalente de su cliente HTTP).
+CORS no modifica la política `SameSite` de las cookies ni la autenticación.
 
 ### Consultas de entrenamientos
 

@@ -18,11 +18,11 @@ describe('CreatePermisoUseCase', () => {
     );
 
     expect(repositorio.guardados).toHaveLength(1);
-    expect(permiso.nombre).toBe('plan:crear');
-    expect(permiso.descripcion).toBeNull();
-    expect(permiso.createdById).toBe(7);
-    expect(permiso.createdAt).toBeInstanceOf(Date);
-    expect(permiso.updatedAt).toBeNull();
+    expect(permiso).toEqual({ id: 1, nombre: 'plan:crear', descripcion: null });
+    const guardado = await repositorio.findById(permiso.id);
+    expect(guardado?.createdById).toBe(7);
+    expect(guardado?.createdAt).toBeInstanceOf(Date);
+    expect(guardado?.updatedAt).toBeNull();
   });
 
   it('[identidad-usuario] rechaza un nombre que ya existe', async () => {
