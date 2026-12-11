@@ -68,7 +68,7 @@ function armar(
     }),
     { id: 20, createdAt: alta, createdById: 1 },
   );
-  const findByIdParaEdicion = vi.fn(async () =>
+  const findByIdIncluyendoBajaAislado = vi.fn(async () =>
     opciones.inexistente ? null : alumno,
   );
   const existeDocumento = vi.fn(
@@ -87,10 +87,8 @@ function armar(
     existsByNumeroDocumentoIncluyendoBaja: existeDocumento,
     createWithUsuario: async () => 'creado' as const,
     updateWithUsuario,
-    findByIdParaBaja: async () => null,
-    findByIdParaEdicion,
-    findByIdParaReactivacion: async () => null,
-    findByIdParaAsignacion: async () => null,
+    findByIdIncluyendoBajaAislado,
+    findByIdIncluyendoBajaAisladoConProfesor: async () => null,
     assignProfesor: async () => false,
     findAllAsignadosIncluyendoBaja: async () => [],
     deactivateWithUsuario: async () => false,
@@ -127,7 +125,7 @@ function armar(
     caso,
     alumno,
     usuario,
-    findByIdParaEdicion,
+    findByIdIncluyendoBajaAislado,
     existeDocumento,
     updateWithUsuario,
   };

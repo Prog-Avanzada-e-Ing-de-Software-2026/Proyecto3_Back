@@ -7,8 +7,8 @@
 ## 2. Persistencia
 
 - [x] 2.1 Agregar `getEstadoAlumnoParaAsignacion()` y su tipo junto a los helpers de aplicación, con identificador, actividad y Profesor asignado anterior del Alumno (Asignación atómica y conflictos concurrentes).
-- [x] 2.2 Extender `IAlumnoRepository` con `findByIdParaAsignacion()` y `assignProfesor(alumno, esperado)` (Asignación atómica y conflictos concurrentes).
-- [x] 2.3 Implementar `findByIdParaAsignacion()` como lectura aislada con bajas incluidas, sin mapa de identidad y con `FlushMode.COMMIT` (Asignación atómica y conflictos concurrentes).
+- [x] 2.2 Extender `IAlumnoRepository` con `findByIdIncluyendoBajaAisladoConProfesor()` y `assignProfesor(alumno, esperado)` (Asignación atómica y conflictos concurrentes).
+- [x] 2.3 Implementar `findByIdIncluyendoBajaAisladoConProfesor()` como lectura aislada con bajas incluidas, sin mapa de identidad y con `FlushMode.COMMIT` (Asignación atómica y conflictos concurrentes).
 - [x] 2.4 Implementar `assignProfesor()` con el patrón transaccional vigente, bloqueo Profesor de destino → Alumno, revalidación de actividad y asignación, reatachado de la referencia administrada y escritura condicional de la auditoría de edición (Asignación atómica y conflictos concurrentes; Auditoría de la asignación). Verificación posterior de las carreras con la baja de Alumno, la baja de Profesor y dos reasignaciones simultáneas.
 
 ## 3. Aplicación

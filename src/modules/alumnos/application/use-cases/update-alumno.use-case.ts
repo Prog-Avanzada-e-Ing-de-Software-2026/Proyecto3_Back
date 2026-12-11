@@ -22,7 +22,7 @@ export class UpdateAlumnoUseCase {
     actorId: number,
   ): Promise<AlumnoModificadoResult> {
     const actor = exigirActor(actorId);
-    const alumno = await this.alumnos.findByIdParaEdicion(id);
+    const alumno = await this.alumnos.findByIdIncluyendoBajaAislado(id);
     if (alumno === null) {
       throw this.alumnoNoEncontrado();
     }

@@ -14,7 +14,7 @@ export class AssignProfesorUseCase {
     @Inject(ALUMNO_REPOSITORY)
     private readonly alumnos: Pick<
       IAlumnoRepository,
-      'findByIdParaAsignacion' | 'assignProfesor'
+      'findByIdIncluyendoBajaAisladoConProfesor' | 'assignProfesor'
     >,
     private readonly buscarProfesor: FindProfesorByIdIncluyendoBajaUseCase,
   ) {}
@@ -25,7 +25,8 @@ export class AssignProfesorUseCase {
     actorId: number,
   ): Promise<ProfesorAsignadoResult> {
     const actor = exigirActor(actorId);
-    const alumno = await this.alumnos.findByIdParaAsignacion(alumnoId);
+    const alumno =
+      await this.alumnos.findByIdIncluyendoBajaAisladoConProfesor(alumnoId);
     if (alumno === null) {
       throw new ErrorSemantico(
         'no_encontrado',

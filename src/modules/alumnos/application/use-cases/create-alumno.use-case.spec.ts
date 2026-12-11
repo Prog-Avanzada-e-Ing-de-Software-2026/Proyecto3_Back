@@ -82,13 +82,11 @@ function armar(
   const existeDocumento = vi.fn(async () => duplicado);
   const caso = new CreateAlumnoUseCase(
     {
-      findByIdParaBaja: async () => null,
-      findByIdParaEdicion: async () => null,
+      findByIdIncluyendoBajaAislado: async () => null,
+      findByIdIncluyendoBajaAisladoConProfesor: async () => null,
       updateWithUsuario: async () => false,
       findAllAsignadosIncluyendoBaja: async () => [],
       deactivateWithUsuario: async () => false,
-      findByIdParaReactivacion: async () => null,
-      findByIdParaAsignacion: async () => null,
       assignProfesor: async () => false,
       reactivateWithUsuario: async () => false,
       findById: async () => null,

@@ -79,9 +79,9 @@ function escenario(
   );
   const alumnos: Pick<
     IAlumnoRepository,
-    'findByIdParaAsignacion' | 'assignProfesor'
+    'findByIdIncluyendoBajaAisladoConProfesor' | 'assignProfesor'
   > = {
-    findByIdParaAsignacion: vi.fn(async () => alumno),
+    findByIdIncluyendoBajaAisladoConProfesor: vi.fn(async () => alumno),
     assignProfesor,
   };
   const buscarProfesor = new FindProfesorByIdIncluyendoBajaUseCase({
@@ -111,7 +111,9 @@ describe('AssignProfesorUseCase', () => {
       id: 13,
       mensaje: 'El profesor fue asignado correctamente.',
     });
-    expect(alumnos.findByIdParaAsignacion).toHaveBeenCalledExactlyOnceWith(13);
+    expect(
+      alumnos.findByIdIncluyendoBajaAisladoConProfesor,
+    ).toHaveBeenCalledExactlyOnceWith(13);
     expect(assignProfesor).toHaveBeenCalledTimes(1);
 
     const [preparado, esperado] = assignProfesor.mock.calls[0] as [
@@ -188,6 +190,8 @@ describe('AssignProfesorUseCase', () => {
     await expect(caso.execute(13, 99, 0)).rejects.toMatchObject({
       codigo: 'ACTOR_REQUERIDO',
     });
-    expect(alumnos.findByIdParaAsignacion).not.toHaveBeenCalled();
+    expect(
+      alumnos.findByIdIncluyendoBajaAisladoConProfesor,
+    ).not.toHaveBeenCalled();
   });
 });

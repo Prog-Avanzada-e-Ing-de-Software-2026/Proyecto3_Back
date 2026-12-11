@@ -7,7 +7,7 @@
 
 ## 2. Persistencia
 
-- [x] 2.1 Incorporar `findByIdParaEdicion()` como lectura aislada y `updateWithUsuario()` como escritura transaccional con bloqueo Alumno → Usuario, escritura selectiva de fecha de ingreso y observaciones, auditoría y traducción de conflictos únicos (HU 18, Actualización atómica del Alumno y su Usuario; RN-25). Verificación posterior de atomicidad, rollback, campos omitidos y conflictos concurrentes.
+- [x] 2.1 Incorporar `findByIdIncluyendoBajaAislado()` como lectura aislada y `updateWithUsuario()` como escritura transaccional con bloqueo Alumno → Usuario, escritura selectiva de fecha de ingreso y observaciones, auditoría y traducción de conflictos únicos (HU 18, Actualización atómica del Alumno y su Usuario; RN-25). Verificación posterior de atomicidad, rollback, campos omitidos y conflictos concurrentes.
 
 ## 3. Aplicación y presentación
 

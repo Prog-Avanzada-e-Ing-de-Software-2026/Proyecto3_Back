@@ -30,13 +30,15 @@ export interface IAlumnoRepository {
     actualizarObservaciones: boolean,
   ): Promise<boolean>;
 
-  findByIdParaBaja(id: number): Promise<Alumno | null>;
+  /**
+   * Lectura aislada del perfil, incluso si está dado de baja: no entra en la
+   * unidad de trabajo de la petición ni provoca autoflush antes de la escritura
+   * transaccional.
+   */
+  findByIdIncluyendoBajaAislado(id: number): Promise<Alumno | null>;
 
-  findByIdParaEdicion(id: number): Promise<Alumno | null>;
-
-  findByIdParaReactivacion(id: number): Promise<Alumno | null>;
-
-  findByIdParaAsignacion(id: number): Promise<Alumno | null>;
+  /** Variante de la lectura aislada que carga el Profesor asignado. */
+  findByIdIncluyendoBajaAisladoConProfesor(id: number): Promise<Alumno | null>;
 
   assignProfesor(
     alumno: Alumno,

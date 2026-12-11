@@ -293,15 +293,13 @@ export class MikroOrmAlumnoRepository implements IAlumnoRepository {
       },
     );
   }
-  findByIdParaBaja(id: number): Promise<Alumno | null> {
-    return this.alumnos.findOne(id, {
-      filters: false,
-      disableIdentityMap: true,
-      flushMode: FlushMode.COMMIT,
-    });
-  }
-
-  findByIdParaEdicion(id: number): Promise<Alumno | null> {
+  /**
+   * Lectura aislada: recupera el alumno aunque esté dado de baja y lo mantiene
+   * fuera del mapa de identidad, de modo que mutarlo no deje cambios pendientes
+   * en la unidad de trabajo de la petición ni provoque autoflush. La escritura
+   * confirma el estado al cerrar su propia transacción.
+   */
+  findByIdIncluyendoBajaAislado(id: number): Promise<Alumno | null> {
     return this.alumnos.findOne(id, {
       filters: false,
       disableIdentityMap: true,
@@ -310,27 +308,10 @@ export class MikroOrmAlumnoRepository implements IAlumnoRepository {
   }
 
   /**
-   * Lectura del perfil para reactivar: recupera el alumno aunque esté dado de
-   * baja, junto con su profesor asignado y fuera de la identidad de la
-   * petición. La escritura revalida ese estado bajo bloqueo.
+   * Variante que carga el Profesor asignado: reactivar y reasignar deciden a
+   * partir de su estado de actividad.
    */
-  findByIdParaReactivacion(id: number): Promise<Alumno | null> {
-    return this.alumnos.findOne(id, {
-      // Reactivar puede desasignar al profesor: el dominio necesita leer su
-      // estado de actividad para decidirlo.
-      populate: ['profesorAsignado'],
-      // El alumno buscado está dado de baja; el filtro por defecto lo ocultaría.
-      filters: false,
-      // Devuelve una instancia ajena al mapa de identidad para que los cambios
-      // de la reactivación no contaminen la unidad de trabajo de la petición.
-      disableIdentityMap: true,
-      // Sin flush automático al consultar: la escritura se confirma al cerrar
-      // la transacción del puerto.
-      flushMode: FlushMode.COMMIT,
-    });
-  }
-
-  findByIdParaAsignacion(id: number): Promise<Alumno | null> {
+  findByIdIncluyendoBajaAisladoConProfesor(id: number): Promise<Alumno | null> {
     return this.alumnos.findOne(id, {
       populate: ['profesorAsignado'],
       filters: false,
