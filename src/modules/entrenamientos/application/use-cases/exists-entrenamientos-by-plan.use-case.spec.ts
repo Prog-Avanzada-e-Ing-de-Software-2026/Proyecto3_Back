@@ -10,13 +10,13 @@ function construir(existe: boolean) {
 }
 
 describe('ExistsEntrenamientosByPlanUseCase', () => {
-  it('[RN-15] devuelve verdadero cuando el plan tiene un entrenamiento', async () => {
+  it('devuelve verdadero cuando el plan tiene un entrenamiento', async () => {
     const caso = construir(true);
 
     expect(await caso.execute(5)).toBe(true);
   });
 
-  it('[RN-15] devuelve falso cuando el plan no tiene entrenamientos', async () => {
+  it('devuelve falso cuando el plan no tiene entrenamientos', async () => {
     const caso = construir(false);
 
     expect(await caso.execute(5)).toBe(false);
