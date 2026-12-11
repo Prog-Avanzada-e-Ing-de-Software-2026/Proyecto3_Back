@@ -48,9 +48,11 @@ Ver `proposal.md`. El módulo `planes` ya tiene el agregado, el alta, la consult
 
 ### D6. Política de hijos internos
 
-Los hijos internos del agregado (`EjercicioPlanificado`, `PrescripcionSemanal` y `DiaDelPlan`) se reemplazan físicamente en la transacción de edición. No tienen historia independiente y ningún agregado externo los referencia: `Entrenamiento` referencia al `Plan`, no al día ni a la semana. La baja lógica se reserva para el `Plan`, que conserva su auditoría; el historial de entrenamientos no depende de esos hijos. Los VO se reemplazan (nunca se mutan) y, para `DiaDelPlan`, se conserva la identidad de los días existentes reconciliando por `id`; solo se eliminan los días que ya no forman parte del plan.
+Los hijos internos del agregado (`EjercicioPlanificado`, `PrescripcionSemanal` y `DiaDelPlan`) se reemplazan físicamente en la transacción de edición. No tienen historia independiente y ningún agregado externo los referencia: `Entrenamiento` referencia al `Plan`, no al día ni a la semana. La baja lógica se reserva para el `Plan`, que conserva su auditoría; el historial de entrenamientos no depende de esos hijos. Los VO se reemplazan (nunca se mutan) y, para `DiaDelPlan`, se conserva la identidad de los días existentes reconciliando por `id`; solo se eliminan los días que ya no forman parte del plan. Esta excepción puntual a `AGENTS.md` §6.3 queda expresamente aceptada para los días retirados y registrada como DT-004 en `docs/deuda-tecnica.md`; no se extiende a otros agregados.
 
 ## Deuda de auditoría
+
+Registro formal: DT-002 y DT-005 en `docs/deuda-tecnica.md`.
 
 La revisión del cambio señaló una inconsistencia entre la implementación de este
 cambio y `AGENTS.md` §6.2, regla 1: la entidad declara las seis columnas de
@@ -60,7 +62,7 @@ la entidad nunca las escribe. Hoy no se cumple del todo en el dominio del plan.
 ### Métodos afectados
 
 - `PlanFactory.crear` (`src/modules/planes/domain/factories/plan.factory.ts`).
-- `Plan.actualizar` (`src/modules/planes/domain/entities/plan.entity.ts`).
+- `PlanReconciler.preparar` (`src/modules/planes/domain/services/plan.reconciler.ts`), invocado por `Plan.actualizar`.
 
 ### Por qué es inconsistente
 
@@ -88,8 +90,8 @@ modificación) y merece su propio cambio transversal con pruebas propias.
 1. El flujo de **aplicación** asigna la auditoría de creación de los hijos nuevos
    en ambos flujos: `CreatePlanUseCase` y `UpdatePlanUseCase` completan
    `createdAt`/`createdById` de los hijos nuevos, y `PlanFactory.crear` /
-   `Plan.actualizar` dejan de recibir y escribir auditoría. Los hijos conservan
-   solo su contrato de construcción de negocio.
+   `PlanReconciler.preparar` dejan de recibir y escribir auditoría. Los hijos
+   conservan solo su contrato de construcción de negocio.
 2. Se mantiene la regla de que `createdAt`/`createdById` son inmutables.
 3. Deuda 4.3.2: en la edición, **solo los días que cambian** reciben
    `updatedAt`/`updatedById`; los días conservados sin cambios no se reescriben.

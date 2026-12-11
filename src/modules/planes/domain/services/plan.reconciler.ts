@@ -4,41 +4,20 @@ import {
   exigirFechaCalendario,
   exigirMomento,
 } from '../../../../common/domain/validaciones.js';
-import type { ObjetivoPlan } from '../../../catalogo/objetivos-plan/domain/entities/objetivo-plan.entity.js';
 // oxlint-disable-next-line import/no-cycle -- el día del plan declara el lado propietario de la relación.
 import { DiaDelPlan } from '../entities/dia-del-plan.entity.js';
 import type { Plan } from '../entities/plan.entity.js';
 import type { ActualizarPlanInput } from '../interfaces/plan.input.js';
-import type { HijosDelPlanRemovidos } from '../interfaces/plan-edicion.interface.js';
+import type {
+  DiaReconciliado,
+  EdicionPreparada,
+  HijosDelPlanRemovidos,
+} from '../interfaces/plan-edicion.interface.js';
 import { PlanValidator } from './plan.validator.js';
 // oxlint-disable-next-line import/no-cycle -- el catálogo vuelve al plan a través de los entrenamientos.
 import { EjercicioPlanificado } from '../value-objects/ejercicio-planificado.vo.js';
 // oxlint-disable-next-line import/no-cycle -- la prescripción semanal declara el lado propietario de la relación.
 import { PrescripcionSemanal } from '../value-objects/prescripcion-semanal.vo.js';
-
-/** Un día existente que se conserva y se reescribe al aplicar la edición. */
-export interface DiaReconciliado {
-  dia: DiaDelPlan;
-  orden: number;
-  ejercicios: EjercicioPlanificado[];
-}
-
-/**
- * Resultado de reconciliar una edición: los valores ya validados y los hijos que
- * reemplazarán o saldrán del agregado. No muta el plan; `Plan.actualizar` aplica.
- */
-export interface EdicionPreparada {
-  objetivo: ObjetivoPlan;
-  fechaDesde: string;
-  fechaHasta: string;
-  comentario: string | null;
-  movilidad: EjercicioPlanificado[];
-  core: EjercicioPlanificado[];
-  diasConservados: DiaReconciliado[];
-  diasNuevos: DiaDelPlan[];
-  prescripcionesSemanales: PrescripcionSemanal[];
-  removidos: HijosDelPlanRemovidos;
-}
 
 /**
  * Reconciliación pura de una edición del plan. Construye y valida todos los
