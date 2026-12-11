@@ -26,7 +26,7 @@ El sistema SHALL exponer `GET /api/planes/seguimiento?dias=N`, sin paginación, 
 
 ### Requirement: Validar el parámetro de días
 
-El sistema SHALL aceptar `dias` como entero mayor o igual a 1, por defecto 7. Un valor igual a 0 o negativo MUST recibir `400` (HU 5).
+El sistema SHALL aceptar `dias` como entero entre 1 y 365 inclusive, por defecto 7. Un valor igual a 0, negativo o mayor que 365 MUST recibir `400` (HU 5). El máximo 365 está coordinado con el frontend y MUST documentarse en Swagger.
 
 #### Scenario: Días por defecto
 
@@ -39,6 +39,12 @@ El sistema SHALL aceptar `dias` como entero mayor o igual a 1, por defecto 7. Un
 - **Given** una sesión autorizada
 - **When** consulta el seguimiento con `dias=0` o `dias=-1`
 - **Then** la API responde `400`
+
+#### Scenario: Días por encima del máximo
+
+- **Given** una sesión autorizada
+- **When** consulta el seguimiento con `dias=366`
+- **Then** la API responde `400` y explica que el máximo permitido es 365
 
 ### Requirement: Excluir alumnos con plan posterior en la semana próxima
 

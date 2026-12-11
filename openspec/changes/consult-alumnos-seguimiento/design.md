@@ -42,13 +42,15 @@ Dos consultas acotadas, ambas filtradas por `profesorId`, resueltas dentro de `M
 
 Manejo de NULL: sin plan vigente → `fechaFinVigente = null` (LEFT JOIN) → `sin_plan`. Sin plan futuro → sin fila en (2) → `fechaInicioSiguientePlan = null` → sin exclusión RN-40. `MIN(fecha_desde) > hoy` equivale al plan inmediatamente posterior (no hay solapamientos, RN-09).
 
-**Nota sobre la implementación QueryBuilder**: La primera consulta resuelve el plan vigente con un subquery escalar en la cláusula SELECT, en lugar de un LEFT JOIN con varias condiciones en el ON. El subquery usa nombres de columna literales que coinciden con la metadata de la entidad; MikroORM no los traduce en esa expresión, por eso la prueba de integración (`test/integration/alumnos-seguimiento.spec.ts`) actúa como guardia contra schema drift. El `order by fecha_hasta desc limit 1` garantiza orden determinista (S2).
+**Nota sobre la implementación QueryBuilder**: La primera consulta resuelve el plan vigente con un subquery escalar en la cláusula SELECT, en lugar de un LEFT JOIN con varias condiciones en el ON. El subquery usa nombres de columna literales que coinciden con la metadata de la entidad; MikroORM no los traduce en esa expresión. El `order by fecha_hasta desc limit 1` garantiza orden determinista (S2).
+
+**Guardia contra schema drift (6.4.3):** `test/integration/alumnos-seguimiento.spec.ts` ejecuta el repositorio real contra PostgreSQL 18 y el esquema de las migraciones, cubriendo tanto el subquery escalar como la consulta del próximo plan con `MIN(fecha_desde)`. Si una tabla o columna literal cambia, la integración debe fallar antes de integrar el cambio. Evaluar metadatos de MikroORM para reducir esos literales solo es admisible si mantiene la eficiencia y esta guardia en verde; no se requiere un cambio de comportamiento.
 
 ## Archivos
 
 | Archivo | Acción | Descripción |
 |---|---|---|
-| `presentation/dto/seguimiento-query.dto.ts` | Create | `dias?: number = 7`, `@Type(Number)`, `@IsInt`, `@Min(1)`, mensajes en español |
+| `presentation/dto/seguimiento-query.dto.ts` | Create | `dias?: number = 7`, `@Type(Number)`, `@IsInt`, `@Min(1)`, `@Max(365)`, Swagger con `maximum: 365`, mensajes en español |
 | `application/results/alumnos-seguimiento.result.ts` | Create | `AlumnosSeguimientoResult` y `ItemAlumnoSeguimiento` |
 | `domain/interfaces/alumnos-seguimiento.interface.ts` | Create | `FilaAlumnoSeguimiento` (fila cruda del puerto) |
 | `domain/interfaces/clasificacion-seguimiento.interface.ts` | Create | Tipos de la clasificación de dominio |
@@ -74,7 +76,7 @@ Afecta solo `planes.module.ts`. **Sin migración**: se lee `alumno` y `plan` exi
 | Dominio | `rangoSemanaProxima` (domingo/sábado/lunes, cambio de mes/año); `clasificarAlumnoSeguimiento` (sin_plan, por_terminar, fuera de rango, excluido RN-40) | Unitarias puras, fechas fijas |
 | Aplicación | `ListAlumnosSeguimientoUseCase` con doble del puerto: profesor inactivo → 403, vacío → `{ items: [] }`, clasificación correcta | Unitarias con doble de `IPlanRepository` y `FindProfesorActivoByUsuarioIdUseCase` |
 | Persistencia | `MikroOrmPlanRepository.buscarSeguimiento` contra PostgreSQL 18 (Testcontainers): excluye dados de baja y no asignados, LEFT JOIN clasifica, `MIN(fecha_desde)` y semana próxima | Integración real |
-| HTTP | `200` con estructura; `401` sin sesión; `403` sin permiso; `400` con `dias=0`/`-1`; `/seguimiento` no capturado por `:planId` | e2e en `test/planes.e2e-spec.ts` |
+| HTTP | `200` con estructura; `401` sin sesión; `403` sin permiso; `400` con `dias=0`/`-1`/`366`; `/seguimiento` no capturado por `:planId` | e2e en `test/planes.e2e-spec.ts` |
 
 ## Threat matrix
 
@@ -90,7 +92,7 @@ Afecta solo `planes.module.ts`. **Sin migración**: se lee `alumno` y `plan` exi
 
 ## Frontera con el frontend
 
-La página, el hook y el método `getSeguimiento` son un cambio OpenSpec separado en el repositorio frontend; este `design.md` solo cubre el backend. No se agregan tests unitarios de UI (convención del equipo: la UI se verifica manualmente).
+La página, el hook y el método `getSeguimiento` son un cambio OpenSpec separado en el repositorio frontend; este `design.md` solo cubre el backend. No se agregan tests unitarios de UI (convención del equipo: la UI se verifica manualmente). El rango aceptado por ambos lados queda coordinado en `1..365` días, con 365 como máximo inclusivo.
 
 ## Open Questions
 

@@ -52,6 +52,18 @@ describe('SeguimientoQueryDto', () => {
     ]);
   });
 
+  it('acepta dias = 365', async () => {
+    await expect(transformar({ dias: '365' })).resolves.toEqual({ dias: 365 });
+  });
+
+  it('rechaza dias = 366 con mensaje en español', async () => {
+    const error = await rechazar({ dias: '366' });
+
+    expect(error.errores).toEqual([
+      { campo: 'dias', mensaje: 'Los días deben ser menores o iguales a 365.' },
+    ]);
+  });
+
   it('rechaza dias no entero', async () => {
     const error = await rechazar({ dias: '2.5' });
 

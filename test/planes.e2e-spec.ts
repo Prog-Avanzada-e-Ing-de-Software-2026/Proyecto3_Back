@@ -922,6 +922,19 @@ describe('GET /api/planes/seguimiento', () => {
     await profesor.get('/api/planes/seguimiento?dias=-1').expect(400);
   });
 
+  it('responde 400 con dias=366 y explica el máximo en español', async () => {
+    const semilla = await seed();
+    const profesor = await sesionDe(semilla.profesorEmail);
+
+    const respuesta = await profesor
+      .get('/api/planes/seguimiento?dias=366')
+      .expect(400);
+
+    expect(respuesta.body.errores).toEqual([
+      { campo: 'dias', mensaje: 'Los días deben ser menores o iguales a 365.' },
+    ]);
+  });
+
   it('responde 401 sin sesión', async () => {
     await seed();
 

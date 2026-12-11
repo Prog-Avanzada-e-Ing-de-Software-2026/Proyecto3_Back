@@ -1,4 +1,6 @@
-export type EstadoSeguimiento = 'sin_plan' | 'por_terminar';
+import type { EstadoSeguimientoDominio } from '../../domain/interfaces/clasificacion-seguimiento.interface.js';
+
+export type EstadoSeguimiento = EstadoSeguimientoDominio;
 
 export interface ItemAlumnoSeguimiento {
   alumno: { id: number; nombre: string };
