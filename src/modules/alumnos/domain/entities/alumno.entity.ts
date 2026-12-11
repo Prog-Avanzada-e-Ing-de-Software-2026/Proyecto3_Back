@@ -109,6 +109,9 @@ export class Alumno {
     }
 
     const alumno = new Alumno();
+
+    // Reutiliza el comportamiento de edición para centralizar
+    // las validaciones de los datos personales del alumno.
     alumno.modificarDatos(datos);
     alumno.activo = true;
     if (datos.profesorAsignado) {
@@ -119,6 +122,11 @@ export class Alumno {
     return alumno;
   }
 
+  /**
+   * Centraliza la validación y modificación de los datos
+   * personales del alumno, reutilizando el mismo comportamiento
+   * de dominio tanto en el alta como en la edición.
+   */
   modificarDatos(datos: DatosAlumnoInput): void {
     const nombre = normalizarTextoObligatorio(datos.nombre, 'NOMBRE');
     const fechaNacimiento = exigirFechaCalendario(
