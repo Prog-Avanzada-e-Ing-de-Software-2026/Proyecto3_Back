@@ -97,12 +97,13 @@ modificación) y merece su propio cambio transversal con pruebas propias.
    `PlanReconciler.preparar` dejan de recibir y escribir auditoría. Los hijos
    conservan solo su contrato de construcción de negocio.
 2. Se mantiene la regla de que `createdAt`/`createdById` son inmutables.
-3. Deuda 4.3.2: hoy `UpdatePlanUseCase` asigna `updatedAt`/`updatedById` a
-   **todos** los días existentes (`dia.id !== undefined`), aunque solo se haya
-   reordenado el plan o cambiado el contenido de algunos. El refactor debe
+3. Deudas 4.3.2 y 5.3.1: hoy `UpdatePlanUseCase` asigna
+   `updatedAt`/`updatedById` a **todos** los días existentes
+   (`dia.id !== undefined`), aunque solo se haya reordenado el plan o cambiado
+   el contenido de algunos. El refactor debe comparar contenido y orden para
    actualizar solo los días que realmente cambian y no marcar como editados a
    los días conservados sin cambios; un reordenamiento no debe reescribir la
-   auditoría de edición de los días.
+   auditoría de edición de los demás días.
 4. La corrección aplica a los dos flujos de forma consistente y se demuestra con
    pruebas de dominio, aplicación e integración de auditoría.
 

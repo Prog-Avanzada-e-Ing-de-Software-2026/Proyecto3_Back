@@ -117,9 +117,9 @@ export class UpdatePlanUseCase {
       }
     }
 
-    const fotos = await resolverFotosDelPlan(plan, this.fotoUrl).catch(
-      () => new Map<number, string | null>(),
-    );
+    const fotos = await resolverFotosDelPlan(plan, this.fotoUrl, {
+      tolerateStorageFailures: true,
+    });
 
     const actualizado = await this.planes.actualizar(plan, removidos);
     return toPlanDetallado(actualizado, fotos, fechaDeNegocio);

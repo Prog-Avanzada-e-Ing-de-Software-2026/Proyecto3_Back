@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { initOrmMetadata } from '../../../../../test/support/orm-metadata.js';
+import { ObjectStorageError } from '../../../../common/application/storage/object-storage.error.js';
 import type { ResolveFotoUrl } from '../../../../common/application/storage/resolve-foto-url.js';
 import { ErrorSemantico } from '../../../../common/domain/errors/error-semantico.js';
 import type { FindAlumnoByIdIncluyendoBajaUseCase } from '../../../alumnos/application/use-cases/find-alumno-by-id-incluyendo-baja.use-case.js';
@@ -27,7 +28,11 @@ function alumnoAsignado(profesorAsignado: unknown = profesor): Alumno {
 }
 
 function ejercicio(id: number): Ejercicio {
-  return Object.assign(new Ejercicio(), { id, nombre: `Ejercicio ${id}` });
+  return Object.assign(new Ejercicio(), {
+    id,
+    nombre: `Ejercicio ${id}`,
+    foto: `ejercicio-${id}.png`,
+  });
 }
 
 function plan(fechaDesde = '2026-12-01'): Plan {
@@ -120,7 +125,9 @@ function construir(
   const repo = {
     findById: vi
       .fn()
-      .mockResolvedValue(overrides.plan === undefined ? plan() : overrides.plan),
+      .mockResolvedValue(
+        overrides.plan === undefined ? plan() : overrides.plan,
+      ),
     actualizar,
   } as unknown as IPlanRepository;
   const fotoUrl = (overrides.fotoUrl ?? {
@@ -194,7 +201,11 @@ describe('UpdatePlanUseCase', () => {
 
   it('tolera el fallo de las fotos y confirma la modificación', async () => {
     const fotoUrl = {
-      execute: vi.fn().mockRejectedValue(new Error('storage caído')),
+      execute: vi
+        .fn()
+        .mockRejectedValue(
+          new ObjectStorageError('getReadUrl', new Error('storage caído')),
+        ),
     };
     const { useCase, actualizar } = construir({ fotoUrl });
 
@@ -202,6 +213,34 @@ describe('UpdatePlanUseCase', () => {
 
     expect(actualizar).toHaveBeenCalledOnce();
     expect(resultado.id).toBe(5);
+  });
+
+  it('conserva las URLs resueltas cuando falla otra foto en almacenamiento', async () => {
+    const fotoUrl = {
+      execute: vi.fn(async (clave: string | null) => {
+        if (clave === 'ejercicio-2.png') {
+          throw new ObjectStorageError('getReadUrl', new Error('S3 caído'));
+        }
+        return `url:${clave}`;
+      }),
+    };
+    const { useCase, actualizar } = construir({ fotoUrl });
+
+    const resultado = await useCase.execute(5, dto(), 99);
+
+    expect(actualizar).toHaveBeenCalledOnce();
+    expect(resultado.movilidad[0].foto).toBe('url:ejercicio-1.png');
+    expect(resultado.core[0].foto).toBeNull();
+    expect(resultado.dias[0].ejercicios[0].foto).toBe('url:ejercicio-3.png');
+  });
+
+  it('propaga un error inesperado al resolver las fotos', async () => {
+    const error = new Error('fallo inesperado');
+    const fotoUrl = { execute: vi.fn().mockRejectedValue(error) };
+    const { useCase, actualizar } = construir({ fotoUrl });
+
+    await expect(useCase.execute(5, dto(), 99)).rejects.toBe(error);
+    expect(actualizar).not.toHaveBeenCalled();
   });
 
   it('rechaza un plan inexistente', async () => {

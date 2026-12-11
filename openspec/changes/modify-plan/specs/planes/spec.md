@@ -82,3 +82,20 @@ El detalle de un plan SHALL incluir el `id` de cada `DiaDelPlan` para que el cli
 - **Then** la API responde `200`
 - **And** los `id` de los días se conservan: solo cambia su orden
 
+### Requirement: Resolver las fotos disponibles al modificar un plan
+
+La modificación SHALL conservar las URLs de las fotos que sí se resolvieron cuando el almacenamiento falla para otra foto, y SHALL devolver `null` únicamente para las fotos afectadas por ese fallo. MUST propagar los errores inesperados que no pertenezcan al almacenamiento, sin descartarlos ni convertirlos en fotos ausentes.
+
+#### Scenario: Fallo individual de almacenamiento
+- **Given** un plan con varias fotos y un profesor autorizado para modificarlo
+- **When** el almacenamiento rechaza la resolución de una foto y resuelve las demás durante una modificación válida
+- **Then** la API responde `200` y confirma la modificación
+- **And** la foto afectada se devuelve con valor `null`
+- **And** las demás fotos conservan las URLs resueltas
+
+#### Scenario: Error inesperado al resolver fotos
+- **Given** una modificación válida de un plan con fotos
+- **When** la resolución rechaza por un error inesperado que no pertenece al almacenamiento
+- **Then** la operación se rechaza propagando el error
+- **And** no se confirma la modificación del plan
+
