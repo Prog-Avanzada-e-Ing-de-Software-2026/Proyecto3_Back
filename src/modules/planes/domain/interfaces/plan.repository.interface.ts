@@ -13,8 +13,8 @@ export interface IPlanRepository {
    */
   registrar(plan: Plan): Promise<Plan>;
 
-  /** Persiste la baja lógica del plan en una transacción, sin borrar la fila. */
-  eliminar(plan: Plan): Promise<void>;
+  /** Persiste el estado actual del agregado en una transacción. */
+  save(plan: Plan): Promise<void>;
 
   /**
    * Persiste una edición del plan y elimina los hijos que quedaron fuera del

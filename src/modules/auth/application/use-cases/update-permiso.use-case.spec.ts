@@ -27,9 +27,12 @@ describe('UpdatePermisoUseCase', () => {
       3,
     );
 
-    expect(permiso.nombre).toBe('recurso:editar');
-    expect(permiso.descripcion).toBe('Alta y baja de material');
-    expect(permiso.updatedById).toBe(3);
+    expect(permiso).toEqual({
+      id: 1,
+      nombre: 'recurso:editar',
+      descripcion: 'Alta y baja de material',
+    });
+    expect((await permisos.findById(permiso.id))?.updatedById).toBe(3);
   });
 
   it('[identidad-usuario] rechaza renombrar un permiso requerido', async () => {
@@ -134,8 +137,9 @@ describe('nombres requeridos de gestión del MVP', () => {
     );
     expect(actualizado.nombre).toBe(nombre);
     expect(actualizado.descripcion).toBe('Descripción actualizada');
-    expect(actualizado.updatedAt).toBeInstanceOf(Date);
-    expect(actualizado.updatedById).toBe(3);
-    expect(actualizado.createdAt).toEqual(new Date('2026-01-01T10:00:00.000Z'));
+    const guardado = await permisos.findById(actualizado.id);
+    expect(guardado?.updatedAt).toBeInstanceOf(Date);
+    expect(guardado?.updatedById).toBe(3);
+    expect(guardado?.createdAt).toEqual(new Date('2026-01-01T10:00:00.000Z'));
   });
 });

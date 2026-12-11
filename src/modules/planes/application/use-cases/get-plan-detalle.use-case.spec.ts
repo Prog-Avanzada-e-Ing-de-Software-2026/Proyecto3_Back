@@ -47,7 +47,7 @@ function construir(actor: ActorConPerfil, detalle: Plan | null) {
     findVigenteByAlumno: vi.fn(),
     registrar: vi.fn(),
     listar: vi.fn(),
-    eliminar: vi.fn(),
+    save: vi.fn(),
     actualizar: vi.fn(),
   } as IPlanRepository;
   const fotoUrl = {

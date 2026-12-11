@@ -7,8 +7,8 @@
 
 ## 2. Persistencia
 
-- [x] 2.1 Escribir primero la prueba de integración de `IPlanRepository.eliminar`: baja lógica con auditoría, la fila permanece y las lecturas posteriores excluyen el plan; verificado en `test/integration/plan-registrar.spec.ts` contra PostgreSQL real.
-- [x] 2.2 Implementar `eliminar` en `IPlanRepository` y en `MikroOrmPlanRepository` con `@Transactional`; verificado con la prueba del punto 2.1.
+- [x] 2.1 Escribir primero la prueba de integración de `IPlanRepository.save`: baja lógica con auditoría, la fila permanece y las lecturas posteriores excluyen el plan; verificado en `test/integration/plan-registrar.spec.ts` contra PostgreSQL real.
+- [x] 2.2 Implementar `save` en `IPlanRepository` y en `MikroOrmPlanRepository` con `@Transactional`, `persist` y `flush`; verificado con la prueba del punto 2.1.
 
 ## 3. Entrenamientos
 

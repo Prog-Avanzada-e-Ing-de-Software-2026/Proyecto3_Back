@@ -21,7 +21,10 @@ import {
   vaciarTablas,
 } from '../support/postgres.js';
 
+const PERMISO_NOMINA = 'alumno:consultar-nomina';
+
 const PERMISOS_ADICIONALES = [
+  PERMISO_NOMINA,
   'plan:consultar',
   'entrenamiento:crear',
   'entrenamiento:consultar',
@@ -110,11 +113,11 @@ afterAll(async () => {
 });
 
 describe('seed catalogo-identidad', () => {
-  it('[identidad-usuario] deja 43 permisos y asigna al Profesor los de HU 1', async () => {
+  it('[identidad-usuario] carga el catálogo y asigna los permisos iniciales', async () => {
     await correrSeed();
 
     expect(await contar('rol')).toBe(3);
-    expect(await contar('permiso')).toBe(43);
+    expect(await contar('permiso')).toBe(45);
     const nombres = await orm.em
       .getConnection()
       .execute<{ nombre: string; descripcion: string }[]>(
@@ -126,15 +129,26 @@ describe('seed catalogo-identidad', () => {
     expect(nombres.map((fila) => fila.nombre)).toEqual(
       expect.arrayContaining(PERMISOS_ADICIONALES),
     );
+    expect(nombres).toContainEqual({
+      nombre: PERMISO_NOMINA,
+      descripcion: 'Consultar la nómina general de alumnos.',
+    });
     expect(nombres.every((fila) => fila.descripcion.trim().length > 0)).toBe(
       true,
     );
-    expect(await contar('rol_permiso')).toBe(13);
+    expect(await contar('rol_permiso')).toBe(20);
 
     expect(await permisosDeRol(NOMBRES_ROL.ADMINISTRADOR)).toEqual([
+      NOMBRES_PERMISO.ALUMNO_ASIGNAR,
+      PERMISO_NOMINA,
+      NOMBRES_PERMISO.ALUMNO_CREAR,
+      NOMBRES_PERMISO.ALUMNO_EDITAR,
+      NOMBRES_PERMISO.ALUMNO_REACTIVAR,
       NOMBRES_PERMISO.PERMISO_CONSULTAR,
       NOMBRES_PERMISO.PERMISO_CREAR,
       NOMBRES_PERMISO.PERMISO_EDITAR,
+      NOMBRES_PERMISO.PROFESOR_CONSULTAR,
+      NOMBRES_PERMISO.PROFESOR_REACTIVAR,
       NOMBRES_PERMISO.ROL_CONSULTAR,
       NOMBRES_PERMISO.ROL_CREAR,
       NOMBRES_PERMISO.ROL_EDITAR,
@@ -154,6 +168,13 @@ describe('seed catalogo-identidad', () => {
 
   it('[seeder] una segunda ejecución no agrega ni modifica filas', async () => {
     await correrSeed();
+    await RequestContext.create(orm.em, () =>
+      modulo.get(CreateRolUseCase).execute({
+        nombre: 'Operador de nómina',
+        descripcion: 'Rol personalizado con una concesión explícita',
+        permisos: [PERMISO_NOMINA],
+      }),
+    );
     const antes = await orm.em
       .getConnection()
       .execute<{ id: number; nombre: string }[]>(
@@ -184,8 +205,9 @@ describe('seed catalogo-identidad', () => {
       );
 
     expect(despues).toEqual(antes);
-    expect(await contar('rol')).toBe(3);
-    expect(await contar('permiso')).toBe(43);
+    expect(await permisosDeRol('Operador de nómina')).toEqual([PERMISO_NOMINA]);
+    expect(await contar('rol')).toBe(4);
+    expect(await contar('permiso')).toBe(45);
   });
 
   it('[seeder] completa permisos faltantes sin quitar los personalizados', async () => {
@@ -221,7 +243,7 @@ describe('seed catalogo-identidad', () => {
       .getConnection()
       .execute('select * from permiso order by id;');
     await correrSeed();
-    expect(await contar('permiso')).toBe(44);
+    expect(await contar('permiso')).toBe(46);
     // La reconciliación no recrea roles: identidad y descripción se conservan.
     expect(
       await orm.em
@@ -240,9 +262,16 @@ describe('seed catalogo-identidad', () => {
     expect(await permisosDeRol(NOMBRES_ROL.ADMINISTRADOR)).toEqual(
       [
         'especial:consultar',
+        PERMISO_NOMINA,
+        NOMBRES_PERMISO.ALUMNO_ASIGNAR,
+        NOMBRES_PERMISO.ALUMNO_CREAR,
+        NOMBRES_PERMISO.ALUMNO_EDITAR,
+        NOMBRES_PERMISO.ALUMNO_REACTIVAR,
         NOMBRES_PERMISO.PERMISO_CONSULTAR,
         NOMBRES_PERMISO.PERMISO_CREAR,
         NOMBRES_PERMISO.PERMISO_EDITAR,
+        NOMBRES_PERMISO.PROFESOR_CONSULTAR,
+        NOMBRES_PERMISO.PROFESOR_REACTIVAR,
         NOMBRES_PERMISO.ROL_CONSULTAR,
         NOMBRES_PERMISO.ROL_CREAR,
         NOMBRES_PERMISO.ROL_EDITAR,
@@ -277,9 +306,9 @@ describe('seed catalogo-identidad', () => {
 
     await correrSeed();
 
-    expect(await contar('permiso')).toBe(43);
+    expect(await contar('permiso')).toBe(45);
     expect(await contar('rol')).toBe(3);
-    expect(await contar('rol_permiso')).toBe(13);
+    expect(await contar('rol_permiso')).toBe(20);
   });
 });
 

@@ -72,12 +72,12 @@ function construir(
   const existeUC = {
     execute: vi.fn().mockResolvedValue(overrides.existe ?? false),
   } as unknown as ExistsEntrenamientosByPlanUseCase;
-  const eliminar = vi.fn().mockResolvedValue(undefined);
+  const save = vi.fn().mockResolvedValue(undefined);
   const repo = {
     findById: vi
       .fn()
       .mockResolvedValue(overrides.plan === undefined ? plan() : overrides.plan),
-    eliminar,
+    save,
   } as unknown as IPlanRepository;
   const useCase = new DeletePlanUseCase(
     profesorUC,
@@ -86,7 +86,7 @@ function construir(
     repo,
   );
 
-  return { useCase, eliminar };
+  return { useCase, save };
 }
 
 async function codigo(promesa: Promise<unknown>): Promise<string> {
@@ -101,32 +101,32 @@ async function codigo(promesa: Promise<unknown>): Promise<string> {
 
 describe('DeletePlanUseCase', () => {
   it('[RN-12] da de baja el plan del alumno asignado', async () => {
-    const { useCase, eliminar } = construir();
+    const { useCase, save } = construir();
 
     await useCase.execute(5, 99);
 
-    expect(eliminar).toHaveBeenCalledOnce();
-    const [planBorrado] = eliminar.mock.calls[0];
+    expect(save).toHaveBeenCalledOnce();
+    const [planBorrado] = save.mock.calls[0];
     expect(planBorrado.deletedById).toBe(99);
     expect(planBorrado.deletedAt).toBeInstanceOf(Date);
   });
 
   it('[RN-15] rechaza la baja de un plan con entrenamientos', async () => {
-    const { useCase, eliminar } = construir({ existe: true });
+    const { useCase, save } = construir({ existe: true });
 
     expect(await codigo(useCase.execute(5, 99))).toBe(
       'PLAN_CON_ENTRENAMIENTOS',
     );
-    expect(eliminar).not.toHaveBeenCalled();
+    expect(save).not.toHaveBeenCalled();
   });
 
   it('[RN-12] rechaza a un profesor no asignado al alumno', async () => {
-    const { useCase, eliminar } = construir({
+    const { useCase, save } = construir({
       alumno: alumnoAsignado({ id: 11 }),
     });
 
     expect(await codigo(useCase.execute(5, 99))).toBe('ALUMNO_NO_ASIGNADO');
-    expect(eliminar).not.toHaveBeenCalled();
+    expect(save).not.toHaveBeenCalled();
   });
 
   it('rechaza un plan inexistente', async () => {

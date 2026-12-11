@@ -5,6 +5,8 @@ import { PERMISO_REPOSITORY } from '../../auth.repository-tokens.js';
 import { Permiso } from '../../domain/entities/permiso.entity.js';
 import type { IPermisoRepository } from '../../domain/interfaces/permiso.repository.interface.js';
 import type { CreatePermisoDto } from '../../presentation/dto/create-permiso.dto.js';
+import { toPermisoResumen } from '../mappers/permiso.mapper.js';
+import type { PermisoResumen } from '../results/permiso-resumen.result.js';
 
 /** Alta de un permiso del catálogo; el nombre no se libera con la baja. */
 @Injectable()
@@ -13,7 +15,10 @@ export class CreatePermisoUseCase {
     @Inject(PERMISO_REPOSITORY) private readonly permisos: IPermisoRepository,
   ) {}
 
-  async execute(dto: CreatePermisoDto, actorId?: number | null): Promise<Permiso> {
+  async execute(
+    dto: CreatePermisoDto,
+    actorId?: number | null,
+  ): Promise<PermisoResumen> {
     const nombre = normalizarTextoObligatorio(dto.nombre, 'NOMBRE');
 
     if (await this.permisos.existeNombre(nombre)) {
@@ -29,6 +34,6 @@ export class CreatePermisoUseCase {
 
     await this.permisos.save(permiso);
 
-    return permiso;
+    return toPermisoResumen(permiso);
   }
 }

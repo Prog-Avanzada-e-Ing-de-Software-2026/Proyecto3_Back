@@ -3,10 +3,11 @@ import { ErrorSemantico } from '../../../../common/domain/errors/error-semantico
 import { normalizarTextoObligatorio } from '../../../../common/domain/validaciones.js';
 import { PERMISO_REPOSITORY } from '../../auth.repository-tokens.js';
 import { NOMBRES_PERMISO_REQUERIDOS } from '../../domain/catalogos.js';
-import type { Permiso } from '../../domain/entities/permiso.entity.js';
 import type { IPermisoRepository } from '../../domain/interfaces/permiso.repository.interface.js';
 import { exigirNombreEditable } from '../../domain/services/nombres-requeridos.js';
 import type { UpdatePermisoDto } from '../../presentation/dto/update-permiso.dto.js';
+import { toPermisoResumen } from '../mappers/permiso.mapper.js';
+import type { PermisoResumen } from '../results/permiso-resumen.result.js';
 
 /** Edición de un permiso del catálogo. */
 @Injectable()
@@ -15,7 +16,11 @@ export class UpdatePermisoUseCase {
     @Inject(PERMISO_REPOSITORY) private readonly permisos: IPermisoRepository,
   ) {}
 
-  async execute(id: number, dto: UpdatePermisoDto, actorId?: number | null): Promise<Permiso> {
+  async execute(
+    id: number,
+    dto: UpdatePermisoDto,
+    actorId?: number | null,
+  ): Promise<PermisoResumen> {
     const permiso = await this.permisos.findById(id);
 
     if (permiso === null) {
@@ -55,6 +60,6 @@ export class UpdatePermisoUseCase {
 
     await this.permisos.save(permiso);
 
-    return permiso;
+    return toPermisoResumen(permiso);
   }
 }

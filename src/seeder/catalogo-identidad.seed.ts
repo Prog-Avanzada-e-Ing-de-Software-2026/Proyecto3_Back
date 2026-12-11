@@ -90,6 +90,10 @@ const PERMISOS_INICIALES: readonly PermisoInicial[] = [
     descripcion: 'Consultar alumnos.',
   },
   {
+    nombre: NOMBRES_PERMISO.ALUMNO_CONSULTAR_NOMINA,
+    descripcion: 'Consultar la nómina general de alumnos.',
+  },
+  {
     nombre: NOMBRES_PERMISO.ALUMNO_EDITAR,
     descripcion: 'Editar alumnos.',
   },
@@ -120,6 +124,10 @@ const PERMISOS_INICIALES: readonly PermisoInicial[] = [
   {
     nombre: NOMBRES_PERMISO.PROFESOR_ELIMINAR,
     descripcion: 'Eliminar profesores.',
+  },
+  {
+    nombre: NOMBRES_PERMISO.PROFESOR_REACTIVAR,
+    descripcion: 'Reactivar profesores.',
   },
   {
     nombre: NOMBRES_PERMISO.EJERCICIO_CREAR,
@@ -207,6 +215,12 @@ const ROLES_INICIALES: readonly RolInicial[] = [
   {
     nombre: NOMBRES_ROL.ADMINISTRADOR,
     permisos: [
+      NOMBRES_PERMISO.ALUMNO_CONSULTAR_NOMINA,
+      NOMBRES_PERMISO.ALUMNO_CREAR,
+      NOMBRES_PERMISO.ALUMNO_ASIGNAR,
+      NOMBRES_PERMISO.ALUMNO_EDITAR,
+      NOMBRES_PERMISO.ALUMNO_REACTIVAR,
+      NOMBRES_PERMISO.PROFESOR_CONSULTAR,
       NOMBRES_PERMISO.ROL_CONSULTAR,
       NOMBRES_PERMISO.ROL_CREAR,
       NOMBRES_PERMISO.ROL_EDITAR,
@@ -214,6 +228,7 @@ const ROLES_INICIALES: readonly RolInicial[] = [
       NOMBRES_PERMISO.PERMISO_CONSULTAR,
       NOMBRES_PERMISO.PERMISO_CREAR,
       NOMBRES_PERMISO.PERMISO_EDITAR,
+      NOMBRES_PERMISO.PROFESOR_REACTIVAR,
     ],
   },
   {
