@@ -28,7 +28,7 @@ function escenario(estado: 'activo' | 'baja' | 'inexistente' = 'activo') {
     profesorAsignado: { id: 99 } as Profesor,
   });
   const alumnos = {
-    findByIdParaBaja: vi
+    findByIdIncluyendoBajaAislado: vi
       .fn()
       .mockResolvedValue(estado === 'inexistente' ? null : alumno),
     deactivateWithUsuario: vi.fn().mockResolvedValue(true),
@@ -97,7 +97,7 @@ describe('DeactivateAlumnoUseCase', () => {
       usuario: alumno.usuario,
       activo: false,
     });
-    alumnos.findByIdParaBaja
+    alumnos.findByIdIncluyendoBajaAislado
       .mockResolvedValueOnce(alumno)
       .mockResolvedValueOnce(dadoDeBaja);
     usuarios.execute.mockResolvedValueOnce(null);

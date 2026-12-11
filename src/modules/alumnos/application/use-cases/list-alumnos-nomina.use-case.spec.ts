@@ -8,10 +8,12 @@ function crearCasoDeUso(
   return new ListAlumnosNominaUseCase({
     existsByNumeroDocumentoIncluyendoBaja: vi.fn(),
     createWithUsuario: vi.fn(),
-    findByIdParaBaja: vi.fn(),
+    updateWithUsuario: vi.fn(),
+    findByIdIncluyendoBajaAislado: vi.fn(),
+    findByIdIncluyendoBajaAisladoConProfesor: vi.fn(),
     findAllAsignadosIncluyendoBaja: vi.fn(),
     deactivateWithUsuario: vi.fn(),
-    findByIdParaReactivacion: vi.fn(),
+    assignProfesor: vi.fn(),
     reactivateWithUsuario: vi.fn(),
     findById: vi.fn(),
     listarAsignados: vi.fn(),
@@ -29,6 +31,8 @@ describe('ListAlumnosNominaUseCase', () => {
       numeroDocumento: '200',
       numeroTelefono: '123',
       fechaNacimiento: '2001-04-12',
+      fechaIngreso: '2026-01-01T10:00:00.000Z',
+      observaciones: null,
       email: 'ana@gym.test',
       activo: true,
     };
@@ -55,11 +59,19 @@ describe('ListAlumnosNominaUseCase', () => {
       activo: false,
       conProfesor: true,
     };
+    const proyectado = (
+      data: typeof conProfesor,
+      profesorAsignado: { id: number; nombre: string } | null,
+    ) => ({
+      ...data,
+      fechaIngreso: new Date(data.fechaIngreso),
+      profesorAsignado,
+    });
 
     await expect(useCase.execute(criterios)).resolves.toEqual({
       items: [
-        { ...conProfesor, profesorAsignado: { id: 8, nombre: 'Martín Pérez' } },
-        { ...sinProfesor, profesorAsignado: null },
+        proyectado(conProfesor, { id: 8, nombre: 'Martín Pérez' }),
+        proyectado(sinProfesor, null),
       ],
       page: 2,
       limit: 2,

@@ -2,7 +2,7 @@
 
 ## Context
 
-`Alumno.reactivar()` ya rechaza un perfil activo con `ALUMNO_ACTIVO` y pone `activo = true`, pero no aplica la RN-31. `IAlumnoRepository.findByIdIncluyendoBaja` carga al Profesor asignado con la unidad de trabajo de la petición, `findByIdParaBaja` es aislada pero no carga esa relación, y `deactivateWithUsuario` ya resuelve la baja conjunta de Alumno y Usuario. `FindUsuarioByIdIncluyendoBajaUseCase` existe y su adaptador lee con `filters: false` y `disableIdentityMap`. La HU 31 aporta el patrón de comando, resultado, uso del actor y transacción.
+`Alumno.reactivar()` ya rechaza un perfil activo con `ALUMNO_ACTIVO` y pone `activo = true`, pero no aplica la RN-31. `IAlumnoRepository.findByIdIncluyendoBaja` carga al Profesor asignado con la unidad de trabajo de la petición, `findByIdIncluyendoBajaAislado` es aislada pero no carga esa relación, y `deactivateWithUsuario` ya resuelve la baja conjunta de Alumno y Usuario. `FindUsuarioByIdIncluyendoBajaUseCase` existe y su adaptador lee con `filters: false` y `disableIdentityMap`. La HU 31 aporta el patrón de comando, resultado, uso del actor y transacción.
 
 **Leer primero:** [propuesta](proposal.md) para el alcance y [delta de identidad](specs/identidad-usuario/spec.md) para el comportamiento observable.
 
@@ -26,12 +26,12 @@ La entidad valida la transición (`ALUMNO_ACTIVO`), desasigna al Profesor cuando
 
 ### 2. Lectura aislada específica
 
-Se agrega `findByIdParaReactivacion(id)` a `IAlumnoRepository` y su adaptador delega en una única lectura con `populate: ['profesorAsignado']`, `filters: false`, `disableIdentityMap: true` y `flushMode: FlushMode.COMMIT`. Devuelve una instancia desacoplada de la unidad de trabajo de la petición, de modo que mutarla no deje cambios pendientes ni provoque un autoflush.
+Se agrega `findByIdIncluyendoBajaAisladoConProfesor(id)` a `IAlumnoRepository` y su adaptador delega en una única lectura con `populate: ['profesorAsignado']`, `filters: false`, `disableIdentityMap: true` y `flushMode: FlushMode.COMMIT`. Devuelve una instancia desacoplada de la unidad de trabajo de la petición, de modo que mutarla no deje cambios pendientes ni provoque un autoflush. La misma variante se reutiliza en la asignación, que también necesita el estado del Profesor.
 
 | Alternativa descartada | Motivo |
 | --- | --- |
 | Añadir `populate` a `findByIdIncluyendoBaja` | Cambia el costo y el alcance de las lecturas de otros consumidores. |
-| Reutilizar `findByIdParaBaja` | No carga el Profesor y no permite distinguir «sin asignación» de «Profesor inactivo». |
+| Reutilizar `findByIdIncluyendoBajaAislado` | No carga el Profesor y no permite distinguir «sin asignación» de «Profesor inactivo». |
 | Reutilizar `findByIdIncluyendoBaja` | Comparte la unidad de trabajo ordinaria; mutar antes de la transacción deja estado pendiente. |
 
 ### 3. Instantánea del estado esperado
@@ -60,7 +60,7 @@ Dentro de la transacción, con `LockMode.PESSIMISTIC_WRITE`:
 `ReactivateAlumnoUseCase.execute(id, actorId)`:
 
 1. `exigirActor(actorId)` y un único `Date` para toda la operación exitosa.
-2. Lee el perfil con `findByIdParaReactivacion`; si no existe, `ALUMNO_NO_ENCONTRADO`.
+2. Lee el perfil con `findByIdIncluyendoBajaAisladoConProfesor`; si no existe, `ALUMNO_NO_ENCONTRADO`.
 3. Captura la instantánea del Alumno y del Profesor, invoca `alumno.reactivar()` —que produce `ALUMNO_ACTIVO` con precedencia, igual que la reactivación de Profesor— y luego resuelve la cuenta con `FindUsuarioByIdIncluyendoBajaUseCase`; si no existe, `USUARIO_NO_ENCONTRADO`.
 4. Captura la auditoría previa de la cuenta, prepara la auditoría del Alumno y, cuando corresponde, la de la cuenta con el mismo actor e instante, y delega la escritura.
 5. Ante `false`, repite con lecturas nuevas y reevalúa la transición, hasta dos intentos totales. Las entidades mutadas no se reutilizan.

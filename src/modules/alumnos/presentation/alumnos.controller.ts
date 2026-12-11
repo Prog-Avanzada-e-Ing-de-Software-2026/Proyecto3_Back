@@ -7,6 +7,7 @@ import {
   HttpStatus,
   Param,
   Post,
+  Put,
   Query,
 } from '@nestjs/common';
 import {
@@ -28,20 +29,26 @@ import { RequierePermiso } from '../../../common/presentation/auth/requiere-perm
 import { ApiSolicitudInvalida } from '../../../common/presentation/swagger/solicitud-invalida.decorator.js';
 import { NOMBRES_PERMISO } from '../../auth/domain/catalogos.js';
 import type { AlumnoAsignadoResult } from '../application/results/alumno-asignado.result.js';
+import type { AlumnoModificadoResult } from '../application/results/alumno-modificado.result.js';
 import type { AlumnoNominaResult } from '../application/results/alumno-nomina.result.js';
 import type { AlumnoReactivadoResult } from '../application/results/alumno-reactivado.result.js';
 import type { AlumnoRegistradoResult } from '../application/results/alumno-registrado.result.js';
 import type { PerfilAlumnoResult } from '../application/results/perfil-alumno.result.js';
+import type { ProfesorAsignadoResult } from '../application/results/profesor-asignado.result.js';
+import { AssignProfesorUseCase } from '../application/use-cases/assign-profesor.use-case.js';
 import { CreateAlumnoUseCase } from '../application/use-cases/create-alumno.use-case.js';
 import { DeactivateAlumnoUseCase } from '../application/use-cases/deactivate-alumno.use-case.js';
 import { ListAlumnosAsignadosUseCase } from '../application/use-cases/list-alumnos-asignados.use-case.js';
 import { ListAlumnosNominaUseCase } from '../application/use-cases/list-alumnos-nomina.use-case.js';
 import { ReadMiPerfilAlumnoUseCase } from '../application/use-cases/read-mi-perfil-alumno.use-case.js';
 import { ReactivateAlumnoUseCase } from '../application/use-cases/reactivate-alumno.use-case.js';
+import { UpdateAlumnoUseCase } from '../application/use-cases/update-alumno.use-case.js';
 import { AlumnoIdParamsDto } from './dto/alumno-id-params.dto.js';
+import { AssignProfesorDto } from './dto/assign-profesor.dto.js';
 import { CreateAlumnoDto } from './dto/create-alumno.dto.js';
 import { ListAlumnosAsignadosDto } from './dto/list-alumnos-asignados.dto.js';
 import { ListAlumnosNominaDto } from './dto/list-alumnos-nomina.dto.js';
+import { UpdateAlumnoDto } from './dto/update-alumno.dto.js';
 import { ListAlumnosNominaQueryFactory } from './factories/list-alumnos-nomina-query.factory.js';
 import { PageAlumnosNominaResponse } from './swagger/alumno-nomina.response.js';
 import { PageAlumnosAsignadosResponse } from './swagger/alumno-asignado.response.js';
@@ -57,7 +64,9 @@ export class AlumnosController {
     private readonly listNomina: ListAlumnosNominaUseCase,
     private readonly deactivateAlumno: DeactivateAlumnoUseCase,
     private readonly createAlumno: CreateAlumnoUseCase,
+    private readonly updateAlumno: UpdateAlumnoUseCase,
     private readonly reactivateAlumno: ReactivateAlumnoUseCase,
+    private readonly assignProfesor: AssignProfesorUseCase,
   ) {}
 
   @Post()
@@ -96,6 +105,43 @@ export class AlumnosController {
     @ActorActual() actorId: number,
   ): Promise<AlumnoRegistradoResult> {
     return this.createAlumno.execute(dto, actorId);
+  }
+
+  @Put(':id')
+  @RequierePermiso(NOMBRES_PERMISO.ALUMNO_EDITAR)
+  @ApiOperation({
+    summary: 'Modifica los datos del alumno y el email de su usuario',
+    description:
+      'Admite alumnos activos y dados de baja. La edición conserva el estado del perfil, su profesor asignado y su cuenta.',
+  })
+  @ApiOkResponse({
+    schema: {
+      type: 'object',
+      required: ['id', 'mensaje'],
+      properties: {
+        id: { type: 'integer', example: 1 },
+        mensaje: {
+          type: 'string',
+          example: 'El alumno fue modificado correctamente.',
+        },
+      },
+    },
+  })
+  @ApiSolicitudInvalida()
+  @ApiUnauthorizedResponse({ description: 'La sesión no es válida.' })
+  @ApiForbiddenResponse({ description: 'Falta el permiso alumno:editar.' })
+  @ApiNotFoundResponse({
+    description: 'El alumno o su usuario no está disponible.',
+  })
+  @ApiConflictResponse({
+    description: 'El email o el documento ya están registrados.',
+  })
+  update(
+    @Param() { id }: AlumnoIdParamsDto,
+    @Body() dto: UpdateAlumnoDto,
+    @ActorActual() actorId: number,
+  ): Promise<AlumnoModificadoResult> {
+    return this.updateAlumno.execute(id, dto, actorId);
   }
 
   @Delete(':id')
@@ -153,6 +199,44 @@ export class AlumnosController {
     @ActorActual() actorId: number,
   ): Promise<AlumnoReactivadoResult> {
     return this.reactivateAlumno.execute(id, actorId);
+  }
+
+  @Put(':id/profesor')
+  @RequierePermiso(NOMBRES_PERMISO.ALUMNO_ASIGNAR)
+  @ApiOperation({
+    summary: 'Asigna o reasigna el profesor de un alumno activo',
+    description:
+      'Admite alumnos activos con o sin profesor previo y exige un profesor activo. Conserva los planes, los entrenamientos y la autoría histórica.',
+  })
+  @ApiOkResponse({
+    schema: {
+      type: 'object',
+      required: ['id', 'mensaje'],
+      properties: {
+        id: { type: 'integer', example: 1 },
+        mensaje: {
+          type: 'string',
+          example: 'El profesor fue asignado correctamente.',
+        },
+      },
+    },
+  })
+  @ApiSolicitudInvalida()
+  @ApiUnauthorizedResponse({ description: 'La sesión no es válida.' })
+  @ApiForbiddenResponse({ description: 'Falta el permiso alumno:asignar.' })
+  @ApiNotFoundResponse({
+    description: 'El alumno o el profesor no existe.',
+  })
+  @ApiConflictResponse({
+    description:
+      'El alumno o el profesor está inactivo, o el estado cambió durante la operación.',
+  })
+  asignarProfesor(
+    @Param() { id }: AlumnoIdParamsDto,
+    @Body() dto: AssignProfesorDto,
+    @ActorActual() actorId: number,
+  ): Promise<ProfesorAsignadoResult> {
+    return this.assignProfesor.execute(id, dto.profesorId, actorId);
   }
 
   @Get('asignados')

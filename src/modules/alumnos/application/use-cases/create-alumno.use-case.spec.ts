@@ -82,10 +82,12 @@ function armar(
   const existeDocumento = vi.fn(async () => duplicado);
   const caso = new CreateAlumnoUseCase(
     {
-      findByIdParaBaja: async () => null,
+      findByIdIncluyendoBajaAislado: async () => null,
+      findByIdIncluyendoBajaAisladoConProfesor: async () => null,
+      updateWithUsuario: async () => false,
       findAllAsignadosIncluyendoBaja: async () => [],
       deactivateWithUsuario: async () => false,
-      findByIdParaReactivacion: async () => null,
+      assignProfesor: async () => false,
       reactivateWithUsuario: async () => false,
       findById: async () => null,
       listarAsignados: async () => ({
@@ -139,7 +141,10 @@ it.each([undefined, '2025-12-07T19:00:00-03:00'])(
       id: 1,
       mensaje: 'El alumno fue registrado correctamente.',
     });
-    expect(existeDocumento).toHaveBeenCalledExactlyOnceWith('0123456');
+    expect(existeDocumento).toHaveBeenCalledExactlyOnceWith(
+      '0123456',
+      undefined,
+    );
     expect(buscarProfesor).toHaveBeenCalledExactlyOnceWith(dto.profesorId);
     const auditoria = {
       createdAt: momento,
