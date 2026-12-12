@@ -366,3 +366,31 @@ describe('Plan.abarcaRangoDeFechas', () => {
     expect(sujeto.abarcaRangoDeFechas('2026-02-02', '2026-02-10')).toBe(false);
   });
 });
+
+describe('Plan.asegurarPuedeDarseDeBaja', () => {
+  it('permite la baja de un plan sin entrenamientos', () => {
+    const plan = PlanFactory.crear(crear());
+
+    expect(() => plan.asegurarPuedeDarseDeBaja(false)).not.toThrow();
+    expect(plan.deletedAt).toBeNull();
+    expect(plan.updatedAt).toBeNull();
+  });
+
+  it('[RN-15] rechaza la baja de un plan con entrenamientos', () => {
+    const plan = PlanFactory.crear(crear());
+
+    expect(codigo(() => plan.asegurarPuedeDarseDeBaja(true))).toBe(
+      'PLAN_CON_ENTRENAMIENTOS',
+    );
+    expect(plan.deletedAt).toBeNull();
+  });
+
+  it('rechaza una segunda baja', () => {
+    const plan = PlanFactory.crear(crear());
+    plan.deletedAt = new Date('2026-02-10T12:00:00Z');
+
+    expect(codigo(() => plan.asegurarPuedeDarseDeBaja(false))).toBe(
+      'PLAN_YA_DADO_DE_BAJA',
+    );
+  });
+});

@@ -1,9 +1,20 @@
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+  Query,
+} from '@nestjs/common';
 import {
   ApiConflictResponse,
   ApiCookieAuth,
   ApiCreatedResponse,
   ApiForbiddenResponse,
+  ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
@@ -18,6 +29,7 @@ import { NOMBRES_PERMISO } from '../../auth/domain/catalogos.js';
 import type { PlanListadoResult } from '../application/results/plan-listado.result.js';
 import type { PlanDetalladoResult } from '../application/results/plan-detallado.result.js';
 import { CreatePlanUseCase } from '../application/use-cases/create-plan.use-case.js';
+import { DeletePlanUseCase } from '../application/use-cases/delete-plan.use-case.js';
 import { GetPlanDetalleUseCase } from '../application/use-cases/get-plan-detalle.use-case.js';
 import { GetPlanVigenteUseCase } from '../application/use-cases/get-plan-vigente.use-case.js';
 import { ListPlanesUseCase } from '../application/use-cases/list-planes.use-case.js';
@@ -34,6 +46,7 @@ import { PlanDetalladoResponse } from './swagger/plan-detallado.response.js';
 export class PlanesController {
   constructor(
     private readonly createPlan: CreatePlanUseCase,
+    private readonly deletePlan: DeletePlanUseCase,
     private readonly listPlanes: ListPlanesUseCase,
     private readonly getPlanVigente: GetPlanVigenteUseCase,
     private readonly getPlanDetalle: GetPlanDetalleUseCase,
@@ -60,6 +73,30 @@ export class PlanesController {
     @ActorActual() actorId: number,
   ): Promise<PlanDetalladoResult> {
     return await this.createPlan.execute(dto, actorId);
+  }
+
+  @Delete(':planId')
+  @RequierePermiso(NOMBRES_PERMISO.PLAN_ELIMINAR)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Elimina un plan del profesor autenticado' })
+  @ApiNoContentResponse({ description: 'El plan fue eliminado.' })
+  @ApiSolicitudInvalida()
+  @ApiUnauthorizedResponse({ description: 'La sesión no es válida.' })
+  @ApiForbiddenResponse({
+    description:
+      'Falta el permiso, el perfil de profesor o la asignación del alumno.',
+  })
+  @ApiNotFoundResponse({
+    description: 'El plan no existe o está dado de baja.',
+  })
+  @ApiConflictResponse({
+    description: 'El plan tiene entrenamientos asociados.',
+  })
+  async remove(
+    @Param() { planId }: PlanParamsDto,
+    @ActorActual() actorId: number,
+  ): Promise<void> {
+    await this.deletePlan.execute(planId, actorId);
   }
 
   @Get()
@@ -109,14 +146,13 @@ export class PlanesController {
   @Get(':planId')
   @RequierePermiso(NOMBRES_PERMISO.PLAN_CONSULTAR)
   @ApiOperation({
-    summary:
-      'Consulta un plan por identificador, propio o de un alumno asignado',
+    summary: 'Consulta un plan por identificador, propio o de un alumno asignado',
   })
   @ApiOkResponse({ type: PlanDetalladoResponse })
   @ApiSolicitudInvalida()
   @ApiUnauthorizedResponse({ description: 'La sesión no es válida.' })
   @ApiForbiddenResponse({
-    description: 'Falta el permiso, el perfil activo o la pertenencia al plan.',
+    description: 'Falta el permiso, el perfil activo o la pertenencia del plan.',
   })
   @ApiNotFoundResponse({
     description: 'El plan no existe o está dado de baja.',

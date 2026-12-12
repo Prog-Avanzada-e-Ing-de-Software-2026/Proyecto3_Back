@@ -183,6 +183,14 @@ export class Alumno {
   }
 
   /**
+   * Solo el profesor asignado al alumno puede crear, modificar o eliminar su
+   * plan. Decisión pura del dominio; la aplicación traduce el rechazo a HTTP.
+   */
+  puedeAlterarPlan(profesor: Profesor): boolean {
+    return this.estaAsignadoA(profesor.id);
+  }
+
+  /**
    * Elegibilidad para recibir un plan de `profesorId`: activo, no dado de baja
    * lógica y asignado a ese profesor. El caso de uso traduce el resultado al
    * error semántico correspondiente.
