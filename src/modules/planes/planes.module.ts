@@ -6,6 +6,7 @@ import { AlumnosModule } from '../alumnos/alumnos.module.js';
 import { EjerciciosModule } from '../catalogo/ejercicios/ejercicios.module.js';
 import { ObjetivosPlanModule } from '../catalogo/objetivos-plan/objetivos-plan.module.js';
 import { ProfesoresModule } from '../profesores/profesores.module.js';
+import { ListAlumnosSeguimientoUseCase } from './application/use-cases/list-alumnos-seguimiento.use-case.js';
 import { CreatePlanUseCase } from './application/use-cases/create-plan.use-case.js';
 import { FindPlanVigenteByAlumnoIdUseCase } from './application/use-cases/find-plan-vigente-by-alumno-id.use-case.js';
 import { GetPlanDetalleUseCase } from './application/use-cases/get-plan-detalle.use-case.js';
@@ -35,6 +36,7 @@ import { PlanesController } from './presentation/planes.controller.js';
     GetPlanVigenteUseCase,
     FindPlanVigenteByAlumnoIdUseCase,
     GetPlanDetalleUseCase,
+    ListAlumnosSeguimientoUseCase,
     { provide: PLAN_REPOSITORY, useClass: MikroOrmPlanRepository },
   ],
   exports: [FindPlanVigenteByAlumnoIdUseCase],
