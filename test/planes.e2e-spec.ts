@@ -1074,6 +1074,167 @@ describe('PUT /api/planes/:planId', () => {
       .expect(400);
   });
 
+  it('[RN-03] responde 400 con más de cinco días', async () => {
+    const semilla = await seed();
+    const profesor = await sesionDe(semilla.profesorEmail);
+    const plan = await crearPlanVigente(profesor, semilla);
+
+    const respuesta = await profesor
+      .put(`/api/planes/${plan.id}`)
+      .send(
+        cuerpoSinAlumno(semilla, {
+          fechaDesde: fechaVigente(),
+          dias: Array.from({ length: 6 }, () => ({ fuerza: semilla.fuerza })),
+        }),
+      )
+      .expect(400);
+
+    expect(respuesta.body.code).toBe('PLAN_DIAS_FUERA_DE_RANGO');
+  });
+
+  it('[RN-03] responde 400 cuando el plan no incluye días', async () => {
+    const semilla = await seed();
+    const profesor = await sesionDe(semilla.profesorEmail);
+    const plan = await crearPlanVigente(profesor, semilla);
+
+    const respuesta = await profesor
+      .put(`/api/planes/${plan.id}`)
+      .send(cuerpoSinAlumno(semilla, { fechaDesde: fechaVigente(), dias: [] }))
+      .expect(400);
+
+    expect(respuesta.body.errores).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          campo: 'dias',
+          mensaje: 'El plan debe incluir al menos un día.',
+        }),
+      ]),
+    );
+  });
+
+  it('[RN-07] responde 400 con menos prescripciones que semanas', async () => {
+    const semilla = await seed();
+    const profesor = await sesionDe(semilla.profesorEmail);
+    const plan = await crearPlanVigente(profesor, semilla);
+    const base = cuerpo(semilla);
+
+    const respuesta = await profesor
+      .put(`/api/planes/${plan.id}`)
+      .send(
+        cuerpoSinAlumno(semilla, {
+          fechaDesde: fechaVigente(),
+          cantidadSemanas: 4,
+          prescripcionesSemanales: base.prescripcionesSemanales.slice(0, 3),
+        }),
+      )
+      .expect(400);
+
+    expect(respuesta.body.code).toBe('PRESCRIPCIONES_INCOMPLETAS');
+  });
+
+  it('[RN-07] responde 400 con más prescripciones que semanas', async () => {
+    const semilla = await seed();
+    const profesor = await sesionDe(semilla.profesorEmail);
+    const plan = await crearPlanVigente(profesor, semilla);
+    const base = cuerpo(semilla);
+
+    const respuesta = await profesor
+      .put(`/api/planes/${plan.id}`)
+      .send(
+        cuerpoSinAlumno(semilla, {
+          fechaDesde: fechaVigente(),
+          cantidadSemanas: 4,
+          prescripcionesSemanales: [
+            ...base.prescripcionesSemanales,
+            {
+              series: 3,
+              cantidadObjetivo: 10,
+              rir: 2,
+              segundosDeDescanso: 90,
+            },
+          ],
+        }),
+      )
+      .expect(400);
+
+    expect(respuesta.body.code).toBe('PRESCRIPCIONES_INCOMPLETAS');
+  });
+
+  it('[RN-05] responde 400 con un ejercicio repetido en la fuerza de un día', async () => {
+    const semilla = await seed();
+    const profesor = await sesionDe(semilla.profesorEmail);
+    const plan = await crearPlanVigente(profesor, semilla);
+
+    const respuesta = await profesor
+      .put(`/api/planes/${plan.id}`)
+      .send(
+        cuerpoSinAlumno(semilla, {
+          fechaDesde: fechaVigente(),
+          dias: [{ fuerza: [...semilla.fuerza, ...semilla.fuerza] }],
+        }),
+      )
+      .expect(400);
+
+    expect(respuesta.body.code).toBe('EJERCICIO_REPETIDO_EN_DIA');
+  });
+
+  it('[RN-05] responde 400 con el mismo ejercicio en movilidad y core', async () => {
+    const semilla = await seed();
+    const profesor = await sesionDe(semilla.profesorEmail);
+    const plan = await crearPlanVigente(profesor, semilla);
+
+    const respuesta = await profesor
+      .put(`/api/planes/${plan.id}`)
+      .send(
+        cuerpoSinAlumno(semilla, {
+          fechaDesde: fechaVigente(),
+          movilidad: semilla.movilidad,
+          core: semilla.movilidad,
+        }),
+      )
+      .expect(400);
+
+    expect(respuesta.body.code).toBe('EJERCICIO_REPETIDO_EN_DIA');
+  });
+
+  it('responde 400 cuando el cuerpo incluye numeroPlan', async () => {
+    const semilla = await seed();
+    const profesor = await sesionDe(semilla.profesorEmail);
+    const plan = await crearPlanVigente(profesor, semilla);
+
+    const respuesta = await profesor
+      .put(`/api/planes/${plan.id}`)
+      .send(
+        cuerpoSinAlumno(semilla, {
+          fechaDesde: fechaVigente(),
+          numeroPlan: 1,
+        }),
+      )
+      .expect(400);
+
+    expect(respuesta.body.errores).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ campo: 'numeroPlan' }),
+      ]),
+    );
+  });
+
+  it('devuelve la foto del ejercicio en la respuesta de la modificación', async () => {
+    const semilla = await seed();
+    const profesor = await sesionDe(semilla.profesorEmail);
+    const plan = await crearPlanVigente(profesor, semilla);
+
+    const respuesta = await profesor
+      .put(`/api/planes/${plan.id}`)
+      .send(cuerpoSinAlumno(semilla, { fechaDesde: fechaVigente() }))
+      .expect(200);
+
+    expect(respuesta.body.movilidad[0]).toMatchObject({
+      ejercicioId: semilla.movilidad[0],
+      foto: 'http://almacenamiento/movilidad-clave',
+    });
+  });
+
   it('responde 401 sin sesión', async () => {
     const semilla = await seed();
     const profesor = await sesionDe(semilla.profesorEmail);
