@@ -15,7 +15,7 @@
 
 ## 3. Consultas y presentación
 
-- [x] 3.1 Registrar SeguimientoModule, sus tres casos de uso y las dependencias exportadas. Probar con dobles que cada operación consulta directamente puedeSerConsultadoPor y rechaza el acceso ajeno antes de leer el catálogo o historial (Autorizar el seguimiento del alumno, HU 11 a 13, RN-34 y RN-35).
+- [x] 3.1 Registrar SeguimientoModule, sus tres casos de uso y las dependencias exportadas. Probar con dobles que cada operación autoriza mediante el colaborador compartido, que consulta puedeSerConsultadoPor y rechaza el acceso ajeno antes de leer el catálogo o historial (Autorizar el seguimiento del alumno, HU 11 a 13, RN-34 y RN-35).
 - [x] 3.2 Integrar los DTOs de ruta y filtros, las tres interfaces Query y sus factories en presentación. Verificar conversión, agrupamiento omitido, identificadores inválidos y errores 400 (Autorizar el seguimiento del alumno y Acotar el período y seleccionar el agrupamiento).
 - [x] 3.3 Exponer y documentar asistencias en Swagger. Verificar por HTTP fechas, conteos opcionales e intervalos vacíos (Consultar asistencias, HU 11).
 - [x] 3.4 Resolver el ejercicio mediante Ejercicios y exponer el récord con Swagger. Probar por HTTP una mejor serie de un plan anterior, ejercicio no disponible y récord nulo (Consultar el récord histórico, HU 12).
@@ -51,3 +51,13 @@
 ### Evidencia del desacoplamiento
 
 Pasaron typecheck, build, check:docs, formato y la validación estricta de add-seguimiento. Lint finalizó con 19 advertencias en archivos ajenos al ajuste. Las 107 pruebas e2e pasaron. La suite general se interrumpió a pedido del usuario antes de obtener un resultado final. La compatibilidad de SerieRegistrada con SerieParaSeguimiento se verificó mediante typecheck.
+
+## 7. Correcciones aprobadas de revisión
+
+- [x] 7.1 Exigir entrenamiento:consultar en el controller y documentar el rechazo por ausencia del permiso. Probar en las tres rutas que retirar y restituir el permiso del Alumno o Profesor modifica el acceso con la misma sesión (Autorizar el seguimiento del alumno, HU 11–13, RN-34).
+- [x] 7.2 Compartir la resolución del actor, titular y error de autorización en AuthorizeSeguimientoService. Conservar puedeSerConsultadoPor en Alumno y verificar el rechazo previo a consultar catálogo o historial (Autorizar el seguimiento del alumno, RN-35).
+- [x] 7.3 Completar typecheck, lint, referencias documentales, suite general, e2e y validación estricta del cambio.
+
+### Evidencia de revisión
+
+RED observado en PostgreSQL: retirar el permiso de Alex o Juan devolvía 200 en lugar de 403. Tras la corrección pasaron 340 pruebas focalizadas de Seguimiento e integración de Entrenamientos, incluidas las regresiones de retirada y restitución; también pasaron las 107 e2e, typecheck, lint con las 19 advertencias ajenas al ajuste, referencias documentales y validación estricta. La suite general aprobó 1314 pruebas en 125 archivos.

@@ -8,6 +8,7 @@ import { ListSeriesEjercicioUseCase } from '../../../entrenamientos/application/
 import { ListAsistenciasUseCase } from './list-asistencias.use-case.js';
 import { FindRecordUseCase } from './find-record.use-case.js';
 import { GetEvolucionUseCase } from './get-evolucion.use-case.js';
+import { AuthorizeSeguimientoService } from '../services/authorize-seguimiento.service.js';
 
 it('[HU 11–13, RN-35] comprueba titularidad antes de buscar el ejercicio o los entrenamientos', async () => {
   const actor = { tipo: 'alumno', id: 1 };
@@ -18,6 +19,7 @@ it('[HU 11–13, RN-35] comprueba titularidad antes de buscar el ejercicio o los
       ListAsistenciasUseCase,
       FindRecordUseCase,
       GetEvolucionUseCase,
+      AuthorizeSeguimientoService,
       {
         provide: ResolveActorPerfilHelper,
         useValue: { resolve: async () => actor },

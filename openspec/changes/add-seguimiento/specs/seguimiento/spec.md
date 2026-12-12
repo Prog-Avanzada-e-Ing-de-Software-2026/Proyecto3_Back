@@ -8,7 +8,14 @@ Permitir al Alumno y a su Profesor asignado consultar la constancia, el récord 
 
 ### Requirement: Autorizar el seguimiento del alumno
 
-Las tres consultas SHALL exigir sesión válida y un perfil activo de Alumno titular o Profesor asignado al titular, incluso si el Alumno asignado está dado de baja. Los identificadores de ruta MUST ser enteros positivos (HU 11, HU 12, HU 13, RN-34 y RN-35).
+Las tres consultas SHALL exigir sesión válida, el permiso efectivo `entrenamiento:consultar` y un perfil activo de Alumno titular o Profesor asignado al titular, incluso si el Alumno asignado está dado de baja. El permiso MUST NOT sustituir los controles de actividad y pertenencia. Los identificadores de ruta MUST ser enteros positivos (HU 11, HU 12, HU 13, RN-34 y RN-35).
+
+#### Scenario: Retirar y restituir el permiso de consulta
+
+- **Given** un Alumno titular o Profesor asignado con sesión válida y acceso al seguimiento
+- **When** se retira `entrenamiento:consultar` de su rol
+- **Then** las tres consultas responden 403 con `SIN_PERMISO`, incluso usando la sesión anterior
+- **And** al restituir el permiso las consultas vuelven a estar habilitadas si el perfil y la pertenencia siguen siendo válidos
 
 #### Scenario: Consultar datos propios o de un alumno asignado
 

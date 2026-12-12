@@ -1,4 +1,9 @@
-import { prepararDatosEntrenamientos, alta, CLAVE_FOTO, cookie } from '../support/datos-entrenamientos.js';
+import {
+  prepararDatosEntrenamientos,
+  alta,
+  CLAVE_FOTO,
+  cookie,
+} from '../support/datos-entrenamientos.js';
 import { PROFESOR_REPOSITORY } from '../../src/modules/profesores/profesores.repository-tokens.js';
 import type { IProfesorRepository } from '../../src/modules/profesores/domain/interfaces/profesor.repository.interface.js';
 import { ALUMNO_REPOSITORY } from '../../src/modules/alumnos/alumnos.repository-tokens.js';
@@ -177,9 +182,14 @@ describe('Seguimiento de entrenamientos', () => {
   });
 
   it('[HU 11–13] valida filtros e identificadores y distingue resultados vacíos de ejercicios inexistentes', async () => {
-    const { sinPermiso, ejercicio } = await prepararDatos();
-    const [asistencias, record, evolucion] = rutas(sinPermiso.id, ejercicio.id);
-    const acceso = await cookie(sinPermiso.usuario);
+    const { crearAlumno, em, ejercicio } = await prepararDatos();
+    const sinHistorial = crearAlumno('Sin historial', '290');
+    await em.flush();
+    const [asistencias, record, evolucion] = rutas(
+      sinHistorial.id,
+      ejercicio.id,
+    );
+    const acceso = await cookie(sinHistorial.usuario);
     const get = (ruta: string) =>
       request(app.getHttpServer()).get(ruta).set('Cookie', acceso);
     await get(asistencias).expect(200, { fechas: [] });
@@ -190,9 +200,9 @@ describe('Seguimiento de entrenamientos', () => {
       ultima: null,
     });
     for (const ruta of rutas(0, ejercicio.id)) await get(ruta).expect(400);
-    for (const ruta of rutas(sinPermiso.id, 1.5).slice(1))
+    for (const ruta of rutas(sinHistorial.id, 1.5).slice(1))
       await get(ruta).expect(400);
-    for (const ruta of rutas(sinPermiso.id, 2147483647).slice(1))
+    for (const ruta of rutas(sinHistorial.id, 2147483647).slice(1))
       await get(ruta).expect(404);
     for (const filtro of [
       { agruparPor: 'dia' },

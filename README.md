@@ -598,7 +598,7 @@ permisos forman parte de `catalogo-identidad`.
 
 | Comando | Qué carga | Requisitos específicos |
 | --- | --- | --- |
-| `yarn db:seed catalogo-identidad` | Roles iniciales y catálogo de 43 permisos; crea solo los faltantes, sin cambiar roles ni asignaciones existentes | Migraciones aplicadas |
+| `yarn db:seed catalogo-identidad` | Catálogo de 45 permisos y roles iniciales; completa asignaciones faltantes y conserva las personalizadas | Migraciones aplicadas |
 | `yarn db:seed usuario-inicial` | Administrador inicial; no restablece la contraseña si el email ya existe | Rol Administrador, `ADMIN_INICIAL_EMAIL` y `ADMIN_INICIAL_PASSWORD` |
 | `yarn db:seed categorias-ejercicio` | 8 categorías de ejercicio | Administrador activo identificado por `ADMIN_INICIAL_EMAIL` |
 | `yarn db:seed materiales` | 3 materiales | Administrador activo identificado por `ADMIN_INICIAL_EMAIL` |
@@ -627,8 +627,27 @@ yarn db:seed planes
 
 Los comandos compuestos `catalogo` y `personas` ya incluyen sus seeds individuales;
 no hace falta ejecutar ambos recorridos. Repetir `catalogo-identidad` incorpora
-los permisos faltantes, pero **no los asigna a ningún rol existente**. Revisar la
-base de destino antes de ejecutar cualquier carga y, para `catalogo` o
+los permisos y las asignaciones faltantes a los roles iniciales, conservando los
+permisos personalizados. Las asignaciones se derivan de las operaciones de cada
+HU y de las consultas necesarias para realizarlas; no se asignan por cantidad.
+
+| Rol | HU | Permisos necesarios |
+| --- | --- | --- |
+| Administrador | HU 16–21, 23–25, 30 y 31 | Altas, edición, baja, reactivación y nómina de alumnos y profesores; asignación de profesor. La nómina de alumnos usa `alumno:consultar-nomina`, mientras `alumno:consultar` corresponde a los alumnos asignados del Profesor. |
+| Administrador | HU 2 y 26–29 | Crear, consultar, editar y eliminar ejercicios, categorías de ejercicio, materiales, unidades y objetivos de plan. |
+| Profesor | HU 1, 3–7 y 22 | Crear, consultar, editar y eliminar planes; consultar sus alumnos asignados, ejercicios y objetivos de plan. |
+| Profesor | HU 9 y 11–13 | `entrenamiento:consultar`, conservando el control de alumno asignado. |
+| Alumno | HU 3, 4 y 8–13 | `plan:consultar`, `ejercicio:consultar`, `entrenamiento:crear` y `entrenamiento:consultar`, conservando el control de titularidad. |
+
+Los siete permisos de administración de roles y permisos ya existentes se
+conservan en Administrador para los endpoints de autorización; no provienen de
+una HU de gestión del gimnasio. HU 14 y 15 corresponden a autenticación y
+restauración de contraseña y no requieren permisos de gestión.
+
+Los controles de actividad y pertenencia siguen vigentes. Administrador no recibe
+por defecto permisos de planes o entrenamientos. Repetir el seed no retira
+concesiones manuales previas de ningún rol.
+Revisar la base de destino antes de ejecutar cualquier carga y, para `catalogo` o
 `ejercicios`, también el bucket y las credenciales de S3. Los detalles de
 reintentos y datos ficticios se describen en las secciones siguientes.
 
@@ -739,6 +758,10 @@ Para servir esos datos al frontend local, iniciá el backend con `node --env-fil
 Con Ana, el historial muestra 10 entrenamientos en la primera página y 2 en la segunda. El filtro del 1 de junio de 2026 incluye ambos extremos del día. El rango del 3 al 4 de junio queda vacío. La última carga de «Sentadilla completa con barra» es del 2 de julio de 2026, aunque haya una sesión posterior con otros ejercicios. Con Bruno, el historial cabe en una sola página.
 
 ### Datos para probar el seguimiento (HU 11 a 13)
+
+Las tres consultas requieren `entrenamiento:consultar`, además de un perfil activo
+de Alumno titular o Profesor asignado. Retirar el permiso revoca el acceso incluso
+con una sesión vigente; conservarlo no habilita consultar alumnos ajenos.
 
 En la base de desarrollo, con las migraciones aplicadas, `ADMIN_INICIAL_EMAIL` debe corresponder al administrador activo. Para una base nueva, ejecutar en orden:
 

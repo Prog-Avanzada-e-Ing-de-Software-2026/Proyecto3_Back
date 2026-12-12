@@ -1,7 +1,6 @@
+import { AuthorizeSeguimientoService } from '../services/authorize-seguimiento.service.js';
 import { Injectable } from '@nestjs/common';
-import { ResolveActorPerfilHelper } from '../../../../common/application/perfiles/resolve-actor-perfil.helper.js';
 import { ErrorSemantico } from '../../../../common/domain/errors/error-semantico.js';
-import { FindAlumnoByIdIncluyendoBajaUseCase } from '../../../alumnos/application/use-cases/find-alumno-by-id-incluyendo-baja.use-case.js';
 import { FindEjercicioByIdUseCase } from '../../../catalogo/ejercicios/application/use-cases/find-ejercicio-by-id.use-case.js';
 import { ListSeriesEjercicioUseCase } from '../../../entrenamientos/application/use-cases/list-series-ejercicio.use-case.js';
 import { toMejorSerie } from '../mappers/mejor-serie.mapper.js';
@@ -13,8 +12,7 @@ import type { RecordResult } from '../results/record.result.js';
 @Injectable()
 export class FindRecordUseCase {
   constructor(
-    private readonly resolveActor: ResolveActorPerfilHelper,
-    private readonly findAlumno: FindAlumnoByIdIncluyendoBajaUseCase,
+    private readonly authorizeSeguimiento: AuthorizeSeguimientoService,
     private readonly findEjercicio: FindEjercicioByIdUseCase,
     private readonly listSeries: ListSeriesEjercicioUseCase,
   ) {}
@@ -23,14 +21,7 @@ export class FindRecordUseCase {
     query: FindRecordQuery,
     usuarioId: number,
   ): Promise<RecordResult> {
-    const actor = await this.resolveActor.resolve(usuarioId);
-    const titular = await this.findAlumno.execute(query.alumnoId);
-    if (!titular?.puedeSerConsultadoPor(actor))
-      throw new ErrorSemantico(
-        'prohibido',
-        'SEGUIMIENTO_AJENO',
-        'Solo podés consultar tu seguimiento o el de tus alumnos asignados.',
-      );
+    await this.authorizeSeguimiento.authorize(query.alumnoId, usuarioId);
 
     const ejercicio = await this.findEjercicio.execute(query.ejercicioId);
     if (!ejercicio)

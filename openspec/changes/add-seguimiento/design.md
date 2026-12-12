@@ -14,7 +14,7 @@ Calcular asistencias, récord y evolución bajo demanda. El frontend reutiliza l
 
 Registrar SeguimientoModule en AppModule, con un controller y tres casos de uso. Usar DTOs de ruta para alumnoId y para el par alumnoId y ejercicioId con conversión a número, entero y mínimo uno. Compartir el segundo DTO entre récord y evolución. En presentación, cada factory estática fromDto adapta la ruta y los filtros a la interfaz Query de la operación en domain/interfaces. El identificador del Usuario proviene de la sesión y se entrega por separado.
 
-Cada caso de uso resuelve el actor con ResolveActorPerfilHelper y el titular con FindAlumnoByIdIncluyendoBajaUseCase. Comprueba directamente titular?.puedeSerConsultadoPor(actor) antes de consultar datos. La ausencia de titular o el rechazo producen el mismo error semántico de acceso. Se aplica la regla de pertenencia de AGENTS.md §5.10. Duplicar el predicado en Seguimiento podría desalinear la autorización con la RN-35.
+El controller exige `entrenamiento:consultar` mediante el guard global, además de la sesión. Cada caso de uso invoca `AuthorizeSeguimientoService` antes de consultar datos. Este colaborador de aplicación resuelve el actor con ResolveActorPerfilHelper y el titular con FindAlumnoByIdIncluyendoBajaUseCase, y comprueba titular?.puedeSerConsultadoPor(actor). La ausencia de titular o el rechazo producen el mismo error semántico de acceso. La regla permanece en Alumno; el servicio comparte únicamente la orquestación y el error entre las tres consultas. Se descarta repetir ese bloque o trasladar la regla a presentación. Retirar el permiso revoca el acceso sin esperar el vencimiento de la sesión y conservarlo nunca habilita datos ajenos.
 
 ### Datos y límites de módulos
 

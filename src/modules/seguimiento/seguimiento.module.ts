@@ -8,6 +8,7 @@ import { ListAsistenciasUseCase } from './application/use-cases/list-asistencias
 import { FindRecordUseCase } from './application/use-cases/find-record.use-case.js';
 import { GetEvolucionUseCase } from './application/use-cases/get-evolucion.use-case.js';
 import { SeguimientoController } from './presentation/seguimiento.controller.js';
+import { AuthorizeSeguimientoService } from './application/services/authorize-seguimiento.service.js';
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { SeguimientoController } from './presentation/seguimiento.controller.js'
   controllers: [SeguimientoController],
   providers: [
     ResolveActorPerfilHelper,
+    AuthorizeSeguimientoService,
     ListAsistenciasUseCase,
     FindRecordUseCase,
     GetEvolucionUseCase,

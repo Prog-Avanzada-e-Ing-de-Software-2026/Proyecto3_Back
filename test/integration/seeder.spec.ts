@@ -23,6 +23,65 @@ import {
 
 const PERMISO_NOMINA = 'alumno:consultar-nomina';
 
+const PERMISOS_ESPERADOS = {
+  Administrador: [
+    'alumno:consultar-nomina',
+    'alumno:crear',
+    'alumno:editar',
+    'alumno:eliminar',
+    'alumno:asignar',
+    'alumno:reactivar',
+    'profesor:crear',
+    'profesor:consultar',
+    'profesor:editar',
+    'profesor:eliminar',
+    'profesor:reactivar',
+    'ejercicio:crear',
+    'ejercicio:consultar',
+    'ejercicio:editar',
+    'ejercicio:eliminar',
+    'categoria-ejercicio:crear',
+    'categoria-ejercicio:consultar',
+    'categoria-ejercicio:editar',
+    'categoria-ejercicio:eliminar',
+    'material:crear',
+    'material:consultar',
+    'material:editar',
+    'material:eliminar',
+    'unidad:crear',
+    'unidad:consultar',
+    'unidad:editar',
+    'unidad:eliminar',
+    'objetivo-plan:crear',
+    'objetivo-plan:consultar',
+    'objetivo-plan:editar',
+    'objetivo-plan:eliminar',
+    'rol:consultar',
+    'rol:crear',
+    'rol:editar',
+    'rol:permisos',
+    'permiso:consultar',
+    'permiso:crear',
+    'permiso:editar',
+  ],
+  Profesor: [
+    'alumno:consultar',
+    'plan:crear',
+    'plan:consultar',
+    'plan:editar',
+    'plan:eliminar',
+    'entrenamiento:consultar',
+    'ejercicio:consultar',
+    'objetivo-plan:consultar',
+  ],
+  Alumno: [
+    'plan:consultar',
+    'ejercicio:consultar',
+    'entrenamiento:crear',
+    'entrenamiento:consultar',
+  ],
+};
+
 const PERMISOS_ADICIONALES = [
   PERMISO_NOMINA,
   'plan:consultar',
@@ -113,7 +172,7 @@ afterAll(async () => {
 });
 
 describe('seed catalogo-identidad', () => {
-  it('[identidad-usuario] carga el catálogo y asigna los permisos iniciales', async () => {
+  it('[identidad-usuario] carga el catálogo y asigna los permisos de las HU sin conceder operaciones de otros roles', async () => {
     await correrSeed();
 
     expect(await contar('rol')).toBe(3);
@@ -136,32 +195,13 @@ describe('seed catalogo-identidad', () => {
     expect(nombres.every((fila) => fila.descripcion.trim().length > 0)).toBe(
       true,
     );
-    expect(await contar('rol_permiso')).toBe(18);
+    expect(await contar('rol_permiso')).toBe(50);
 
-    expect(await permisosDeRol(NOMBRES_ROL.ADMINISTRADOR)).toEqual([
-      PERMISO_NOMINA,
-      NOMBRES_PERMISO.ALUMNO_CREAR,
-      NOMBRES_PERMISO.ALUMNO_REACTIVAR,
-      NOMBRES_PERMISO.PERMISO_CONSULTAR,
-      NOMBRES_PERMISO.PERMISO_CREAR,
-      NOMBRES_PERMISO.PERMISO_EDITAR,
-      NOMBRES_PERMISO.PROFESOR_CONSULTAR,
-      NOMBRES_PERMISO.PROFESOR_REACTIVAR,
-      NOMBRES_PERMISO.ROL_CONSULTAR,
-      NOMBRES_PERMISO.ROL_CREAR,
-      NOMBRES_PERMISO.ROL_EDITAR,
-      NOMBRES_PERMISO.ROL_PERMISOS,
-    ]);
-    expect(await permisosDeRol(NOMBRES_ROL.PROFESOR)).toEqual([
-      NOMBRES_PERMISO.ALUMNO_CONSULTAR,
-      NOMBRES_PERMISO.EJERCICIO_CONSULTAR,
-      NOMBRES_PERMISO.OBJETIVO_PLAN_CONSULTAR,
-      NOMBRES_PERMISO.PLAN_CONSULTAR,
-      NOMBRES_PERMISO.PLAN_CREAR,
-    ]);
-    expect(await permisosDeRol(NOMBRES_ROL.ALUMNO)).toEqual([
-      NOMBRES_PERMISO.PLAN_CONSULTAR,
-    ]);
+    for (const nombre of Object.values(NOMBRES_ROL)) {
+      expect(await permisosDeRol(nombre), nombre).toEqual(
+        [...PERMISOS_ESPERADOS[nombre]].sort(),
+      );
+    }
   });
 
   it('[seeder] una segunda ejecución no agrega ni modifica filas', async () => {
@@ -257,36 +297,11 @@ describe('seed catalogo-identidad', () => {
     ).toEqual(permisosAntes);
 
     // Cada rol inicial suma sus permisos esperados sin perder el personalizado.
-    expect(await permisosDeRol(NOMBRES_ROL.ADMINISTRADOR)).toEqual(
-      [
-        'especial:consultar',
-        PERMISO_NOMINA,
-        NOMBRES_PERMISO.ALUMNO_CREAR,
-        NOMBRES_PERMISO.ALUMNO_REACTIVAR,
-        NOMBRES_PERMISO.PERMISO_CONSULTAR,
-        NOMBRES_PERMISO.PERMISO_CREAR,
-        NOMBRES_PERMISO.PERMISO_EDITAR,
-        NOMBRES_PERMISO.PROFESOR_CONSULTAR,
-        NOMBRES_PERMISO.PROFESOR_REACTIVAR,
-        NOMBRES_PERMISO.ROL_CONSULTAR,
-        NOMBRES_PERMISO.ROL_CREAR,
-        NOMBRES_PERMISO.ROL_EDITAR,
-        NOMBRES_PERMISO.ROL_PERMISOS,
-      ].sort(),
-    );
-    expect(await permisosDeRol(NOMBRES_ROL.PROFESOR)).toEqual(
-      [
-        'especial:consultar',
-        NOMBRES_PERMISO.ALUMNO_CONSULTAR,
-        NOMBRES_PERMISO.EJERCICIO_CONSULTAR,
-        NOMBRES_PERMISO.OBJETIVO_PLAN_CONSULTAR,
-        NOMBRES_PERMISO.PLAN_CONSULTAR,
-        NOMBRES_PERMISO.PLAN_CREAR,
-      ].sort(),
-    );
-    expect(await permisosDeRol(NOMBRES_ROL.ALUMNO)).toEqual(
-      ['especial:consultar', NOMBRES_PERMISO.PLAN_CONSULTAR].sort(),
-    );
+    for (const nombre of Object.values(NOMBRES_ROL)) {
+      expect(await permisosDeRol(nombre), nombre).toEqual(
+        ['especial:consultar', ...PERMISOS_ESPERADOS[nombre]].sort(),
+      );
+    }
     expect(await permisosDeRol('Personalizado')).toEqual([
       'especial:consultar',
     ]);
@@ -304,7 +319,7 @@ describe('seed catalogo-identidad', () => {
 
     expect(await contar('permiso')).toBe(45);
     expect(await contar('rol')).toBe(3);
-    expect(await contar('rol_permiso')).toBe(18);
+    expect(await contar('rol_permiso')).toBe(50);
   });
 });
 

@@ -36,6 +36,7 @@ import {
 } from '../../test/support/datos-entrenamientos.js';
 import { historialAlex } from '../../test/support/seguimiento/historial-alex.js';
 import type { Usuario } from '../../src/modules/auth/domain/entities/usuario.entity.js';
+import { NOMBRES_PERMISO } from '../../src/modules/auth/domain/catalogos.js';
 let entorno: EntornoPostgres;
 let storage: EntornoS3Mock;
 let app: INestApplication;
@@ -194,6 +195,31 @@ function rutas(
     'evolucion/' + alumno + '/' + ejercicio,
   ] as const;
 }
+it.each(['Alex', 'Juan'] as const)(
+  '[HU 11–13, RN-34] revoca las tres consultas al retirar el permiso de %s y las habilita al restituirlo',
+  async (nombre) => {
+    const usuario = datos.actores[nombre].usuario;
+    const { rol } = usuario;
+    await datos.em.populate(rol, ['permisos']);
+    const permiso = rol.permisos
+      .getItems()
+      .find((p) => p.nombre === NOMBRES_PERMISO.ENTRENAMIENTO_CONSULTAR)!;
+    const get = await cliente(usuario);
+    const urls = rutas(datos.actores.Alex.id);
+    for (const ruta of urls) await get(ruta).query(rango).expect(200);
+
+    rol.quitarPermiso(permiso);
+    await datos.em.flush();
+    for (const ruta of urls) {
+      const respuesta = await get(ruta).query(rango).expect(403);
+      expect(respuesta.body.code).toBe('SIN_PERMISO');
+    }
+
+    rol.asignarPermiso(permiso);
+    await datos.em.flush();
+    for (const ruta of urls) await get(ruta).query(rango).expect(200);
+  },
+);
 it.each([
   ['Alex', 'Alex', false, 50, 'E35', 45],
   ['Juan', 'Alex', false, 50, 'E35', 45],

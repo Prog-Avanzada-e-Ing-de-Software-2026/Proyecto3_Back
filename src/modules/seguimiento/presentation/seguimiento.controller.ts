@@ -9,6 +9,8 @@ import {
   ApiNotFoundResponse,
 } from '@nestjs/swagger';
 import { ActorActual } from '../../../common/presentation/auth/actor-actual.decorator.js';
+import { RequierePermiso } from '../../../common/presentation/auth/requiere-permiso.decorator.js';
+import { NOMBRES_PERMISO } from '../../auth/domain/catalogos.js';
 import { ApiSolicitudInvalida } from '../../../common/presentation/swagger/solicitud-invalida.decorator.js';
 import { ListAsistenciasUseCase } from '../application/use-cases/list-asistencias.use-case.js';
 import { FindRecordUseCase } from '../application/use-cases/find-record.use-case.js';
@@ -34,8 +36,10 @@ import {
 @ApiCookieAuth('access')
 @ApiUnauthorizedResponse({ description: 'La sesión no es válida.' })
 @ApiForbiddenResponse({
-  description: 'La consulta requiere al alumno titular o su profesor asignado.',
+  description:
+    'La consulta requiere entrenamiento:consultar y al alumno titular o su profesor asignado.',
 })
+@RequierePermiso(NOMBRES_PERMISO.ENTRENAMIENTO_CONSULTAR)
 @Controller('seguimiento')
 export class SeguimientoController {
   constructor(
