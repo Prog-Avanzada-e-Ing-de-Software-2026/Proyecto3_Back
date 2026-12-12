@@ -6,7 +6,7 @@
 
 ## 2. Persistencia
 
-- [x] 2.1 Agregar `findByIdParaReactivacion` al puerto y al adaptador de Alumno, con el Profesor asignado cargado, lectura aislada y sin alterar los consumidores actuales (HU 24, Reactivación conjunta de Alumno y Usuario). Verificación: integración con PostgreSQL real que distingue ausencia de asignación de Profesor inactivo. Evidencia: casos de `alumnos-reactivar.spec.ts` con Profesor activo, inactivo y ausente.
+- [x] 2.1 Agregar `findByIdIncluyendoBajaAisladoConProfesor` al puerto y al adaptador de Alumno, con el Profesor asignado cargado, lectura aislada y sin alterar los consumidores actuales (HU 24, Reactivación conjunta de Alumno y Usuario). Verificación: integración con PostgreSQL real que distingue ausencia de asignación de Profesor inactivo. Evidencia: casos de `alumnos-reactivar.spec.ts` con Profesor activo, inactivo y ausente.
 - [x] 2.2 Definir `getEstadoAlumnoParaReactivacion` y `EstadoReactivacionAlumno` reutilizando las instantáneas de baja existentes (HU 24, Reactivación conjunta de Alumno y Usuario). Verificación: unitaria de la instantánea con y sin Profesor. Evidencia: `reactivate-alumno.use-case.spec.ts` compara la instantánea enviada al puerto.
 - [x] 2.3 Implementar `reactivateWithUsuario` en el puerto y el adaptador con una sola transacción, bloqueo Profesor → Alumno → Usuario, comparación de la instantánea y escritura limitada a los campos preparados (HU 24, Reactivación conjunta de Alumno y Usuario). Verificación: integración con PostgreSQL real de éxito, estado cambiado sin escritura, reversión ante fallo y conflicto concurrente. Evidencia: `alumnos-reactivar.spec.ts` y `deactivateWithUsuario` sin cambios de comportamiento en la suite completa.
 

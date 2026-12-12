@@ -1,3 +1,4 @@
+import { wrap } from '@mikro-orm/core';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { FindAlumnoByIdUseCase } from '../../src/modules/alumnos/application/use-cases/find-alumno-by-id.use-case.js';
 import { ListAlumnosAsignadosUseCase } from '../../src/modules/alumnos/application/use-cases/list-alumnos-asignados.use-case.js';
@@ -25,6 +26,7 @@ interface Semilla {
   alumnoSinProfesorUsuarioId: number;
   alumnoId: number;
   alumnoEliminadoId: number;
+  alumnoSinProfesorId: number;
 }
 
 async function seed(): Promise<Semilla> {
@@ -109,14 +111,29 @@ async function seed(): Promise<Semilla> {
     return alumno;
   };
   const sofia = crearAlumno('Sofía Pérez', '200', usuariosAlumno[0], profesor1);
-  const martin = crearAlumno('Martín Gómez', '201', usuariosAlumno[1], profesor1);
+  const martin = crearAlumno(
+    'Martín Gómez',
+    '201',
+    usuariosAlumno[1],
+    profesor1,
+  );
   const ana = crearAlumno('Ana Díaz', '202', usuariosAlumno[2], profesor1);
-  const sofiaOtro = crearAlumno('Sofía Otro', '203', usuariosAlumno[3], profesor2);
+  const sofiaOtro = crearAlumno(
+    'Sofía Otro',
+    '203',
+    usuariosAlumno[3],
+    profesor2,
+  );
   const baja = crearAlumno('Sofía Baja', '204', usuariosAlumno[4], profesor1);
   baja.activo = false;
   baja.deletedAt = alta;
   baja.deletedById = usuariosProfesor[0].id;
-  const sinProfesor = crearAlumno('Sin Profesor', '205', usuariosAlumno[5], null);
+  const sinProfesor = crearAlumno(
+    'Sin Profesor',
+    '205',
+    usuariosAlumno[5],
+    null,
+  );
   em.persist([sofia, martin, ana, sofiaOtro, baja, sinProfesor]);
   await em.flush();
 
@@ -126,6 +143,7 @@ async function seed(): Promise<Semilla> {
     alumnoSinProfesorUsuarioId: usuariosAlumno[5].id,
     alumnoId: sofia.id,
     alumnoEliminadoId: baja.id,
+    alumnoSinProfesorId: sinProfesor.id,
   };
 }
 
@@ -141,9 +159,12 @@ function casos() {
   const findProfesor = new FindProfesorActivoByUsuarioIdUseCase(
     profesorRepository,
   );
-  const listar = new ListAlumnosAsignadosUseCase(findProfesor, alumnoRepository);
+  const listar = new ListAlumnosAsignadosUseCase(
+    findProfesor,
+    alumnoRepository,
+  );
 
-  return { em, findAlumno, findProfesor, listar };
+  return { em, alumnoRepository, findAlumno, findProfesor, listar };
 }
 
 beforeAll(async () => {
@@ -175,9 +196,15 @@ describe('lecturas de apoyo del alta de plan', () => {
     const { findProfesor } = casos();
     const semilla = await seed();
 
-    expect(await findProfesor.execute(semilla.profesor1UsuarioId)).not.toBeNull();
-    expect(await findProfesor.execute(semilla.profesorInactivoUsuarioId)).toBeNull();
-    expect(await findProfesor.execute(semilla.alumnoSinProfesorUsuarioId)).toBeNull();
+    expect(
+      await findProfesor.execute(semilla.profesor1UsuarioId),
+    ).not.toBeNull();
+    expect(
+      await findProfesor.execute(semilla.profesorInactivoUsuarioId),
+    ).toBeNull();
+    expect(
+      await findProfesor.execute(semilla.alumnoSinProfesorUsuarioId),
+    ).toBeNull();
     expect(await findProfesor.execute(999_999)).toBeNull();
   });
 
@@ -269,10 +296,79 @@ describe('lecturas de apoyo del alta de plan', () => {
     const semilla = await seed();
 
     await expect(
-      listar.execute({ page: 1, limit: 10 }, semilla.alumnoSinProfesorUsuarioId),
+      listar.execute(
+        { page: 1, limit: 10 },
+        semilla.alumnoSinProfesorUsuarioId,
+      ),
     ).rejects.toMatchObject({
       codigo: 'PROFESOR_NO_ACTIVO',
       categoria: 'prohibido',
     });
+  });
+});
+
+describe('lecturas aisladas de Alumno', () => {
+  it('recupera activos e inactivos y devuelve null para identificadores inexistentes', async () => {
+    const { alumnoRepository } = casos();
+    const semilla = await seed();
+
+    await expect(
+      alumnoRepository.findByIdIncluyendoBajaAislado(semilla.alumnoId),
+    ).resolves.toMatchObject({ id: semilla.alumnoId, activo: true });
+    await expect(
+      alumnoRepository.findByIdIncluyendoBajaAislado(semilla.alumnoEliminadoId),
+    ).resolves.toMatchObject({ id: semilla.alumnoEliminadoId, activo: false });
+    await expect(
+      alumnoRepository.findByIdIncluyendoBajaAislado(999_999),
+    ).resolves.toBeNull();
+    await expect(
+      alumnoRepository.findByIdIncluyendoBajaAisladoConProfesor(999_999),
+    ).resolves.toBeNull();
+  });
+
+  it('carga el Profesor asignado solo en la variante con Profesor', async () => {
+    const { alumnoRepository } = casos();
+    const semilla = await seed();
+
+    const conProfesor =
+      await alumnoRepository.findByIdIncluyendoBajaAisladoConProfesor(
+        semilla.alumnoId,
+      );
+    expect(conProfesor?.profesorAsignado?.nombre).toBe('Profesor 100');
+    expect(wrap(conProfesor!.profesorAsignado!).isInitialized()).toBe(true);
+
+    const sinProfesor =
+      await alumnoRepository.findByIdIncluyendoBajaAisladoConProfesor(
+        semilla.alumnoSinProfesorId,
+      );
+    expect(sinProfesor?.profesorAsignado).toBeNull();
+
+    const sinRelacion = await alumnoRepository.findByIdIncluyendoBajaAislado(
+      semilla.alumnoId,
+    );
+    expect(wrap(sinRelacion!.profesorAsignado!).isInitialized()).toBe(false);
+  });
+
+  it('mantiene la lectura fuera del mapa de identidad de la petición', async () => {
+    const { em, alumnoRepository } = casos();
+    const semilla = await seed();
+
+    const administrado = await em.findOneOrFail(Alumno, {
+      id: semilla.alumnoId,
+    });
+    const aislado = await alumnoRepository.findByIdIncluyendoBajaAislado(
+      semilla.alumnoId,
+    );
+
+    expect(aislado === administrado).toBe(false);
+    aislado!.nombre = 'Nombre mutado';
+    expect(administrado.nombre).toBe('Sofía Pérez');
+
+    const [persistido] = await em
+      .getConnection()
+      .execute<{ nombre: string }[]>('select nombre from alumno where id = ?', [
+        semilla.alumnoId,
+      ]);
+    expect(persistido.nombre).toBe('Sofía Pérez');
   });
 });

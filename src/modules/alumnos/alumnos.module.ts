@@ -4,6 +4,7 @@ import { AuthModule } from '../auth/auth.module.js';
 // oxlint-disable-next-line import/no-cycle -- Nest resolves this module pair through forwardRef on both sides.
 import { ProfesoresModule } from '../profesores/profesores.module.js';
 import { ALUMNO_REPOSITORY } from './alumnos.repository-tokens.js';
+import { AssignProfesorUseCase } from './application/use-cases/assign-profesor.use-case.js';
 import { CreateAlumnoUseCase } from './application/use-cases/create-alumno.use-case.js';
 import { DeactivateAlumnoUseCase } from './application/use-cases/deactivate-alumno.use-case.js';
 import { FindAlumnoActivoByUsuarioIdUseCase } from './application/use-cases/find-alumno-activo-by-usuario-id.use-case.js';
@@ -14,6 +15,7 @@ import { FindAlumnosAsignadosIncluyendoBajaUseCase } from './application/use-cas
 import { ListAlumnosAsignadosUseCase } from './application/use-cases/list-alumnos-asignados.use-case.js';
 import { ListAlumnosNominaUseCase } from './application/use-cases/list-alumnos-nomina.use-case.js';
 import { ReactivateAlumnoUseCase } from './application/use-cases/reactivate-alumno.use-case.js';
+import { UpdateAlumnoUseCase } from './application/use-cases/update-alumno.use-case.js';
 import { Alumno } from './domain/entities/alumno.entity.js';
 import { MikroOrmAlumnoRepository } from './infrastructure/repositories/mikro-orm-alumno.repository.js';
 import { AlumnosController } from './presentation/alumnos.controller.js';
@@ -26,6 +28,7 @@ import { AlumnosController } from './presentation/alumnos.controller.js';
   ],
   controllers: [AlumnosController],
   providers: [
+    AssignProfesorUseCase,
     CreateAlumnoUseCase,
     DeactivateAlumnoUseCase,
     FindAlumnoByIdUseCase,
@@ -36,6 +39,7 @@ import { AlumnosController } from './presentation/alumnos.controller.js';
     ListAlumnosAsignadosUseCase,
     ListAlumnosNominaUseCase,
     ReactivateAlumnoUseCase,
+    UpdateAlumnoUseCase,
     { provide: ALUMNO_REPOSITORY, useClass: MikroOrmAlumnoRepository },
   ],
   exports: [

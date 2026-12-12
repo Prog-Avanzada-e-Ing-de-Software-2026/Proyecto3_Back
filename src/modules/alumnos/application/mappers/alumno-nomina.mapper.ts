@@ -8,6 +8,8 @@ export function toAlumnoNomina(data: AlumnoNominaData): AlumnoNominaResult {
     numeroDocumento: data.numeroDocumento,
     numeroTelefono: data.numeroTelefono,
     fechaNacimiento: data.fechaNacimiento,
+    fechaIngreso: new Date(data.fechaIngreso),
+    observaciones: data.observaciones,
     email: data.email,
     activo: data.activo,
     profesorAsignado:

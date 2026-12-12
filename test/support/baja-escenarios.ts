@@ -60,6 +60,8 @@ export async function crearEscenarioBaja(em: EntityManager) {
     permisos: [
       alumnoEliminar,
       profesorEliminar,
+      permiso(NOMBRES_PERMISO.ALUMNO_ASIGNAR),
+      permiso(NOMBRES_PERMISO.ALUMNO_CONSULTAR_NOMINA),
       permiso(NOMBRES_PERMISO.ALUMNO_REACTIVAR),
       permiso(NOMBRES_PERMISO.PROFESOR_CONSULTAR),
       permiso(NOMBRES_PERMISO.PROFESOR_REACTIVAR),
@@ -86,9 +88,13 @@ export async function crearEscenarioBaja(em: EntityManager) {
     createdAt: ALTA,
   });
 
-  const crearUsuario = (nombre: string, rol: Rol) => {
+  const crearUsuario = (
+    nombre: string,
+    rol: Rol,
+    email = `${nombre}@gym.test`,
+  ) => {
     const usuario = Usuario.crear({
-      email: `${nombre}@gym.test`,
+      email,
       passwordHash: 'hash',
       rol,
     });
@@ -104,9 +110,10 @@ export async function crearEscenarioBaja(em: EntityManager) {
     nombre: string,
     documento: string,
     rol: Rol = rolProfesor,
+    email = `${nombre}@gym.test`,
   ) => {
     const perfil = Profesor.crear({
-      usuario: crearUsuario(nombre, rol),
+      usuario: crearUsuario(nombre, rol, email),
       nombre,
       fechaNacimiento: '1980-01-01',
       numeroDocumento: documento,
@@ -247,6 +254,8 @@ export async function crearEscenarioBaja(em: EntityManager) {
     planHistorico,
     entrenamiento,
     ejercicioRealizado,
+    crearProfesor,
+    crearAlumno,
   };
 }
 

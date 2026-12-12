@@ -73,15 +73,17 @@ function cuentaEnBaja(): Usuario {
 function escenario(estado: 'baja' | 'activo' | 'inexistente' = 'baja') {
   const profesor = crearProfesor();
   const alumnos = {
-    findByIdParaReactivacion: vi.fn(),
+    findByIdIncluyendoBajaAisladoConProfesor: vi.fn(),
     reactivateWithUsuario: vi.fn().mockResolvedValue(true),
   };
-  alumnos.findByIdParaReactivacion.mockImplementation(async () => {
-    if (estado === 'inexistente') return null;
-    const perfil = perfilEnBaja(profesor);
-    if (estado === 'activo') Object.assign(perfil, { activo: true });
-    return perfil;
-  });
+  alumnos.findByIdIncluyendoBajaAisladoConProfesor.mockImplementation(
+    async () => {
+      if (estado === 'inexistente') return null;
+      const perfil = perfilEnBaja(profesor);
+      if (estado === 'activo') Object.assign(perfil, { activo: true });
+      return perfil;
+    },
+  );
   const usuarios = {
     execute: vi.fn().mockImplementation(async () => cuentaEnBaja()),
   };
@@ -200,7 +202,9 @@ describe('ReactivateAlumnoUseCase', () => {
 
     await expect(caso.execute(13, 19)).resolves.toMatchObject({ id: 13 });
 
-    expect(alumnos.findByIdParaReactivacion).toHaveBeenCalledTimes(2);
+    expect(
+      alumnos.findByIdIncluyendoBajaAisladoConProfesor,
+    ).toHaveBeenCalledTimes(2);
     expect(alumnos.reactivateWithUsuario).toHaveBeenCalledTimes(2);
   });
 
@@ -220,7 +224,7 @@ describe('ReactivateAlumnoUseCase', () => {
     const ganador = perfilEnBaja(crearProfesor());
     ganador.activo = true;
     alumnos.reactivateWithUsuario.mockResolvedValue(false);
-    alumnos.findByIdParaReactivacion
+    alumnos.findByIdIncluyendoBajaAisladoConProfesor
       .mockImplementationOnce(async () => perfilEnBaja(crearProfesor()))
       .mockImplementationOnce(async () => perfilEnBaja(crearProfesor()))
       .mockImplementationOnce(async () => ganador);
@@ -237,6 +241,8 @@ describe('ReactivateAlumnoUseCase', () => {
       codigo: 'ACTOR_REQUERIDO',
     });
 
-    expect(alumnos.findByIdParaReactivacion).not.toHaveBeenCalled();
+    expect(
+      alumnos.findByIdIncluyendoBajaAisladoConProfesor,
+    ).not.toHaveBeenCalled();
   });
 });

@@ -15,7 +15,7 @@ export class ReactivateAlumnoUseCase {
     @Inject(ALUMNO_REPOSITORY)
     private readonly alumnos: Pick<
       IAlumnoRepository,
-      'findByIdParaReactivacion' | 'reactivateWithUsuario'
+      'findByIdIncluyendoBajaAisladoConProfesor' | 'reactivateWithUsuario'
     >,
     @Inject(FindUsuarioByIdIncluyendoBajaUseCase)
     private readonly usuarios: Pick<
@@ -65,7 +65,8 @@ export class ReactivateAlumnoUseCase {
   }
 
   private async findPerfilParaReactivar(id: number) {
-    const alumno = await this.alumnos.findByIdParaReactivacion(id);
+    const alumno =
+      await this.alumnos.findByIdIncluyendoBajaAisladoConProfesor(id);
     if (alumno === null) {
       throw new ErrorSemantico(
         'no_encontrado',

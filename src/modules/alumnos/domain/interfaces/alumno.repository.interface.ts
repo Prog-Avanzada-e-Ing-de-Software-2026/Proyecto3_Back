@@ -3,6 +3,7 @@ import type { EstadoCuentaParaBaja } from '../../../../common/domain/perfiles/es
 import type { EstadoAlumnoParaBajaHelper } from '../../application/helpers/estado-alumno-para-baja.helper.js';
 import type { EstadoProfesorParaAltaAlumno } from '../../application/helpers/estado-profesor-para-alta-alumno.helper.js';
 import type { EstadoReactivacionAlumno } from '../../application/helpers/estado-alumno-para-reactivacion.helper.js';
+import type { EstadoAlumnoParaAsignacion } from '../../application/helpers/estado-alumno-para-asignacion.helper.js';
 import type { Page } from '../../../../common/application/pagination/page.interface.js';
 import type { Alumno } from '../entities/alumno.entity.js';
 import type { BuscarAlumnosAsignadosQuery } from './alumnos-asignados.query.interface.js';
@@ -15,15 +16,34 @@ export type ResultadoPersistenciaAltaAlumno =
 export interface IAlumnoRepository {
   existsByNumeroDocumentoIncluyendoBaja(
     numeroDocumento: string,
+    excluirAlumnoId?: number,
   ): Promise<boolean>;
   createWithUsuario(
     alumno: Alumno,
     esperado: EstadoProfesorParaAltaAlumno,
   ): Promise<ResultadoPersistenciaAltaAlumno>;
 
-  findByIdParaBaja(id: number): Promise<Alumno | null>;
+  updateWithUsuario(
+    alumno: Alumno,
+    email: string,
+    actualizarFechaIngreso: boolean,
+    actualizarObservaciones: boolean,
+  ): Promise<boolean>;
 
-  findByIdParaReactivacion(id: number): Promise<Alumno | null>;
+  /**
+   * Lectura aislada del perfil, incluso si está dado de baja: no entra en la
+   * unidad de trabajo de la petición ni provoca autoflush antes de la escritura
+   * transaccional.
+   */
+  findByIdIncluyendoBajaAislado(id: number): Promise<Alumno | null>;
+
+  /** Variante de la lectura aislada que carga el Profesor asignado. */
+  findByIdIncluyendoBajaAisladoConProfesor(id: number): Promise<Alumno | null>;
+
+  assignProfesor(
+    alumno: Alumno,
+    esperado: EstadoAlumnoParaAsignacion,
+  ): Promise<boolean>;
 
   findAllAsignadosIncluyendoBaja(profesorId: number): Promise<Alumno[]>;
 
@@ -31,7 +51,10 @@ export interface IAlumnoRepository {
   deactivateWithUsuario(
     alumno: Alumno,
     usuario: Usuario,
-    esperado: { alumno: EstadoAlumnoParaBajaHelper; usuario: EstadoCuentaParaBaja },
+    esperado: {
+      alumno: EstadoAlumnoParaBajaHelper;
+      usuario: EstadoCuentaParaBaja;
+    },
   ): Promise<boolean>;
 
   reactivateWithUsuario(

@@ -5,12 +5,18 @@ import type { IAlumnoRepository } from '../interfaces/alumno.repository.interfac
 export async function exigirDocumentoAlumnoDisponible(
   numeroDocumento: string,
   alumnos: IAlumnoRepository,
+  excluirAlumnoId?: number,
 ): Promise<string> {
   const documento = normalizarTextoObligatorio(
     numeroDocumento,
     'NUMERO_DOCUMENTO',
   );
-  if (await alumnos.existsByNumeroDocumentoIncluyendoBaja(documento)) {
+  if (
+    await alumnos.existsByNumeroDocumentoIncluyendoBaja(
+      documento,
+      excluirAlumnoId,
+    )
+  ) {
     throw new AlumnoDocumentoDuplicadoError();
   }
   return documento;

@@ -14,7 +14,7 @@ export class DeactivateAlumnoUseCase {
     @Inject(ALUMNO_REPOSITORY)
     private readonly alumnos: Pick<
       IAlumnoRepository,
-      'findByIdParaBaja' | 'deactivateWithUsuario'
+      'findByIdIncluyendoBajaAislado' | 'deactivateWithUsuario'
     >,
     @Inject(FindUsuarioByIdUseCase)
     private readonly usuarios: Pick<FindUsuarioByIdUseCase, 'execute'>,
@@ -61,7 +61,7 @@ export class DeactivateAlumnoUseCase {
   }
 
   private async findPerfilParaBaja(id: number) {
-    const alumno = await this.alumnos.findByIdParaBaja(id);
+    const alumno = await this.alumnos.findByIdIncluyendoBajaAislado(id);
     if (alumno === null) {
       throw new ErrorSemantico(
         'no_encontrado',

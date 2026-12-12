@@ -49,12 +49,15 @@ export function usarAplicacionProfesores() {
 
 export function crearFixturesProfesores(
   em: EntityManager,
-  permisoAdmin: string,
+  permisoAdmin: string | readonly string[],
 ) {
-  const permiso = em.create(Permiso, { nombre: permisoAdmin, createdAt: ALTA });
+  const nombresPermiso =
+    typeof permisoAdmin === 'string' ? [permisoAdmin] : permisoAdmin;
   const rolAdmin = em.create(Rol, {
     nombre: 'Administrador',
-    permisos: [permiso],
+    permisos: nombresPermiso.map((nombre) =>
+      em.create(Permiso, { nombre, createdAt: ALTA }),
+    ),
     createdAt: ALTA,
   });
   const rolProfesor = em.create(Rol, { nombre: 'Profesor', createdAt: ALTA });

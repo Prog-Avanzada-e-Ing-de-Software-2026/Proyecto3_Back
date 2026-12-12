@@ -26,6 +26,12 @@ class AlumnoNominaResponse implements AlumnoNominaResult {
   @ApiProperty({ format: 'date' })
   fechaNacimiento!: string;
 
+  @ApiProperty({ type: String, format: 'date-time' })
+  fechaIngreso!: Date;
+
+  @ApiProperty({ type: String, nullable: true })
+  observaciones!: string | null;
+
   @ApiProperty({ format: 'email' })
   email!: string;
 
