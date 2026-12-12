@@ -12,6 +12,9 @@ export interface IPlanRepository {
    */
   registrar(plan: Plan): Promise<Plan>;
 
+  /** Persiste el estado actual del agregado en una transacción. */
+  save(plan: Plan): Promise<void>;
+
   /**
    * Devuelve el plan no dado de baja del alumno cuyas fechas incluyen `hoy`
    * (formato `YYYY-MM-DD`), con sus bloques y prescripciones cargados.

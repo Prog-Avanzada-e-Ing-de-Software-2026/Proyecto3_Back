@@ -134,4 +134,12 @@ export class MikroOrmEntrenamientoRepository implements IEntrenamientoRepository
       orderBy: { series: { id: 'asc' } },
     });
   }
+
+  async existsByPlan(planId: number): Promise<boolean> {
+    const entrenamiento = await this.entrenamientos.findOne(
+      { plan: planId },
+      { fields: ['id'] },
+    );
+    return entrenamiento !== null;
+  }
 }

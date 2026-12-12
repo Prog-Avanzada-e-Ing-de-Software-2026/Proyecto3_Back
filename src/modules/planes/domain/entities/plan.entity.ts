@@ -155,4 +155,26 @@ export class Plan {
 
     this.numeroPlan = numero;
   }
+
+  /**
+   * Valida que el plan pueda darse de baja. La regla vive en la raíz; el flujo
+   * de aplicación completa la auditoría y persiste.
+   */
+  asegurarPuedeDarseDeBaja(tieneEntrenamientos: boolean): void {
+    if (this.deletedAt !== null) {
+      throw new ErrorSemantico(
+        'conflicto',
+        'PLAN_YA_DADO_DE_BAJA',
+        'El plan ya está dado de baja.',
+      );
+    }
+
+    if (tieneEntrenamientos) {
+      throw new ErrorSemantico(
+        'conflicto',
+        'PLAN_CON_ENTRENAMIENTOS',
+        'No se puede eliminar un plan con entrenamientos asociados.',
+      );
+    }
+  }
 }

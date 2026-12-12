@@ -1,12 +1,14 @@
 import { MikroOrmModule } from '@mikro-orm/nestjs';
-import { Module } from '@nestjs/common';
+import { forwardRef, Module } from '@nestjs/common';
 import { ResolveActorPerfilHelper } from '../../common/application/perfiles/resolve-actor-perfil.helper.js';
 import { ObjectStorageModule } from '../../common/infrastructure/storage/object-storage.module.js';
 import { AlumnosModule } from '../alumnos/alumnos.module.js';
 import { EjerciciosModule } from '../catalogo/ejercicios/ejercicios.module.js';
+// oxlint-disable-next-line import/no-cycle -- excepción puntual resuelta con forwardRef en ambos módulos.
 import { PlanesModule } from '../planes/planes.module.js';
 import { ProfesoresModule } from '../profesores/profesores.module.js';
 import { CreateEntrenamientoUseCase } from './application/use-cases/create-entrenamiento.use-case.js';
+import { ExistsEntrenamientosByPlanUseCase } from './application/use-cases/exists-entrenamientos-by-plan.use-case.js';
 import { FindUltimaCargaUseCase } from './application/use-cases/find-ultima-carga.use-case.js';
 import { FindEntrenamientoByIdUseCase } from './application/use-cases/find-entrenamiento-by-id.use-case.js';
 import { ListEntrenamientosUseCase } from './application/use-cases/list-entrenamientos.use-case.js';
@@ -21,7 +23,7 @@ import { EntrenamientosController } from './presentation/entrenamientos.controll
     AlumnosModule,
     ProfesoresModule,
     EjerciciosModule,
-    PlanesModule,
+    forwardRef(() => PlanesModule),
     ObjectStorageModule,
     MikroOrmModule.forFeature([Entrenamiento]),
   ],
@@ -33,10 +35,12 @@ import { EntrenamientosController } from './presentation/entrenamientos.controll
     ConsultaEntrenamientosValidator,
     ListEntrenamientosUseCase,
     FindEntrenamientoByIdUseCase,
+    ExistsEntrenamientosByPlanUseCase,
     {
       provide: ENTRENAMIENTO_REPOSITORY,
       useClass: MikroOrmEntrenamientoRepository,
     },
   ],
+  exports: [ExistsEntrenamientosByPlanUseCase],
 })
 export class EntrenamientosModule {}

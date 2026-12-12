@@ -45,11 +45,11 @@ import { Entrenamiento } from '../../src/modules/entrenamientos/domain/entities/
 import { Serie } from '../../src/modules/entrenamientos/domain/value-objects/serie.vo.js';
 import { EntrenamientosModule } from '../../src/modules/entrenamientos/entrenamientos.module.js';
 import { FindPlanVigenteByAlumnoIdUseCase } from '../../src/modules/planes/application/use-cases/find-plan-vigente-by-alumno-id.use-case.js';
+import { PlanesModule } from '../../src/modules/planes/planes.module.js';
 import { DiaDelPlan } from '../../src/modules/planes/domain/entities/dia-del-plan.entity.js';
 import { Plan } from '../../src/modules/planes/domain/entities/plan.entity.js';
 import { EjercicioPlanificado } from '../../src/modules/planes/domain/value-objects/ejercicio-planificado.vo.js';
 import { PrescripcionSemanal } from '../../src/modules/planes/domain/value-objects/prescripcion-semanal.vo.js';
-import { PlanesModule } from '../../src/modules/planes/planes.module.js';
 import { Profesor } from '../../src/modules/profesores/domain/entities/profesor.entity.js';
 import { MikroOrmProfesorRepository } from '../../src/modules/profesores/infrastructure/repositories/mikro-orm-profesor.repository.js';
 import { deferred } from '../support/deferred.js';

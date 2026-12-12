@@ -15,4 +15,7 @@ export interface IEntrenamientoRepository {
     alumnoId: number,
     ejercicioId: number,
   ): Promise<EjercicioRealizado | null>;
+
+  /** Indica si el plan tiene al menos un entrenamiento asociado. */
+  existsByPlan(planId: number): Promise<boolean>;
 }

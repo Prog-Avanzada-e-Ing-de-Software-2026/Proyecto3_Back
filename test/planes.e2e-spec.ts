@@ -25,6 +25,8 @@ import { CategoriaEjercicio } from '../src/modules/catalogo/categorias-ejercicio
 import { Ejercicio } from '../src/modules/catalogo/ejercicios/domain/entities/ejercicio.entity.js';
 import { ObjetivoPlan } from '../src/modules/catalogo/objetivos-plan/domain/entities/objetivo-plan.entity.js';
 import { Unidad } from '../src/modules/catalogo/unidades/domain/entities/unidad.entity.js';
+import { Entrenamiento } from '../src/modules/entrenamientos/domain/entities/entrenamiento.entity.js';
+import { Plan } from '../src/modules/planes/domain/entities/plan.entity.js';
 import { PlanesModule } from '../src/modules/planes/planes.module.js';
 import { Profesor } from '../src/modules/profesores/domain/entities/profesor.entity.js';
 import { ProfesoresModule } from '../src/modules/profesores/profesores.module.js';
@@ -123,6 +125,7 @@ async function seed(): Promise<Semilla> {
   const permisos = [
     NOMBRES_PERMISO.PLAN_CREAR,
     NOMBRES_PERMISO.PLAN_CONSULTAR,
+    NOMBRES_PERMISO.PLAN_ELIMINAR,
     NOMBRES_PERMISO.ALUMNO_CONSULTAR,
     NOMBRES_PERMISO.EJERCICIO_CONSULTAR,
     NOMBRES_PERMISO.OBJETIVO_PLAN_CONSULTAR,
@@ -831,5 +834,90 @@ describe('GET /api/planes/:planId', () => {
     const profesor = await sesionDe(semilla.profesorEmail);
 
     await profesor.get('/api/planes/abc').expect(400);
+  });
+});
+
+describe('DELETE /api/planes/:planId', () => {
+  it('elimina un plan sin entrenamientos y responde 204', async () => {
+    const semilla = await seed();
+    const profesor = await sesionDe(semilla.profesorEmail);
+    const plan = await crearPlanVigente(profesor, semilla);
+
+    await profesor.delete(`/api/planes/${plan.id}`).expect(204);
+    await profesor.get(`/api/planes/${plan.id}`).expect(404);
+  });
+
+  it('responde 409 cuando el plan tiene entrenamientos', async () => {
+    const semilla = await seed();
+    const profesor = await sesionDe(semilla.profesorEmail);
+    const plan = await crearPlanVigente(profesor, semilla);
+
+    const em = baseDeDatos().em.fork();
+    const alumno = await em.findOneOrFail(Alumno, semilla.alumnoId);
+    const planRef = await em.findOneOrFail(Plan, plan.id);
+    em.persist(
+      Object.assign(new Entrenamiento(), {
+        fecha: new Date(),
+        alumno,
+        plan: planRef,
+        createdAt: alta,
+      }),
+    );
+    await em.flush();
+
+    const respuesta = await profesor
+      .delete(`/api/planes/${plan.id}`)
+      .expect(409);
+
+    expect(respuesta.body.code).toBe('PLAN_CON_ENTRENAMIENTOS');
+    await profesor.get(`/api/planes/${plan.id}`).expect(200);
+  });
+
+  it('responde 401 sin sesión', async () => {
+    await seed();
+
+    await servidor().delete('/api/planes/1').expect(401);
+  });
+
+  it('responde 403 cuando la sesión no tiene plan:eliminar', async () => {
+    const semilla = await seed();
+    const profesor = await sesionDe(semilla.profesorEmail);
+    const plan = await crearPlanVigente(profesor, semilla);
+    const sinPermiso = await sesionDe(semilla.sinPermisoEmail);
+
+    const respuesta = await sinPermiso
+      .delete(`/api/planes/${plan.id}`)
+      .expect(403);
+
+    expect(respuesta.body.code).toBe('SIN_PERMISO');
+  });
+
+  it('responde 403 cuando el plan es de un alumno no asignado', async () => {
+    const semilla = await seed();
+    const profesor = await sesionDe(semilla.profesorEmail);
+    const plan = await crearPlanVigente(profesor, semilla);
+    const profesorAjeno = await sesionDe(semilla.profesor2Email);
+
+    const respuesta = await profesorAjeno
+      .delete(`/api/planes/${plan.id}`)
+      .expect(403);
+
+    expect(respuesta.body.code).toBe('ALUMNO_NO_ASIGNADO');
+  });
+
+  it('responde 404 cuando el plan no existe', async () => {
+    const semilla = await seed();
+    const profesor = await sesionDe(semilla.profesorEmail);
+
+    const respuesta = await profesor.delete('/api/planes/999999').expect(404);
+
+    expect(respuesta.body.code).toBe('PLAN_NO_ENCONTRADO');
+  });
+
+  it('responde 400 con un identificador inválido', async () => {
+    const semilla = await seed();
+    const profesor = await sesionDe(semilla.profesorEmail);
+
+    await profesor.delete('/api/planes/abc').expect(400);
   });
 });
