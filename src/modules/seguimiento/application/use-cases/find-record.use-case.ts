@@ -4,7 +4,7 @@ import { ErrorSemantico } from '../../../../common/domain/errors/error-semantico
 import { FindAlumnoByIdIncluyendoBajaUseCase } from '../../../alumnos/application/use-cases/find-alumno-by-id-incluyendo-baja.use-case.js';
 import { FindEjercicioByIdUseCase } from '../../../catalogo/ejercicios/application/use-cases/find-ejercicio-by-id.use-case.js';
 import { ListSeriesEjercicioUseCase } from '../../../entrenamientos/application/use-cases/list-series-ejercicio.use-case.js';
-import { toMarca } from '../mappers/marca.mapper.js';
+import { toMejorSerie } from '../mappers/mejor-serie.mapper.js';
 import { MejorSerieDomainService } from '../../domain/services/mejor-serie.domain-service.js';
 
 import type { FindRecordQuery } from '../../domain/interfaces/find-record-query.interface.js';
@@ -41,7 +41,7 @@ export class FindRecordUseCase {
       );
     const datos = await this.listSeries.execute(query.alumnoId, ejercicio.id);
     const record = MejorSerieDomainService.seleccionar(datos);
-    // `&&` solo ejecuta `toMarca(record)` si `record` existe; si no, devuelve ese valor vacío.
-    return { record: record && toMarca(record) };
+    // `&&` solo ejecuta `toMejorSerie(record)` si `record` existe; si no, devuelve ese valor vacío.
+    return { record: record && toMejorSerie(record) };
   }
 }

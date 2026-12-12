@@ -1,16 +1,17 @@
 import { raw, TransactionContext } from '@mikro-orm/core';
-import type { PeriodoEntrenamientos } from '../../domain/interfaces/periodo-entrenamientos.interface.js';
-import type { SerieEntrenamiento } from '../../domain/interfaces/serie-entrenamiento.interface.js';
 import { Transactional } from '@mikro-orm/decorators/legacy';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { type EntityRepository } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import { ErrorSemantico } from '../../../../common/domain/errors/error-semantico.js';
+import type { Periodo } from '../../../../common/domain/tiempo/periodo.interface.js';
 import { PaginationQueryHelper } from '../../../../common/infrastructure/queries/pagination-query-helper.js';
 import type { IEntrenamientoRepository } from '../../domain/interfaces/entrenamiento.repository.interface.js';
 import type { ListEntrenamientosQuery } from '../../domain/interfaces/list-entrenamientos-query.interface.js';
 import { Entrenamiento } from '../../domain/entities/entrenamiento.entity.js';
 import { EjercicioRealizado } from '../../domain/entities/ejercicio-realizado.entity.js';
+import type { SerieRegistrada } from '../../domain/interfaces/serie-registrada.interface.js';
+import { EntrenamientoQueryHelper } from '../queries/entrenamiento-query.helper.js';
 
 @Injectable()
 export class MikroOrmEntrenamientoRepository implements IEntrenamientoRepository {
@@ -57,37 +58,12 @@ export class MikroOrmEntrenamientoRepository implements IEntrenamientoRepository
     }
   }
 
-  private buildConsultaAlumno(
-    alumnoId: number,
-    query: Partial<PeriodoEntrenamientos> = {},
-  ) {
-    const builder = this.entrenamientos
-      .createQueryBuilder('e')
-      .where({ alumno: alumnoId, deletedAt: null });
-
-    if (query.desde) {
-      // Se convierte la fecha del filtro a medianoche argentina para comparar contra el timestamp guardado.
-      builder.andWhere(
-        "e.fecha >= (?::date::timestamp at time zone 'America/Argentina/Buenos_Aires')",
-        [query.desde],
-      );
-    }
-    if (query.hasta) {
-      // Excluir el inicio del día siguiente incluye incluso las fracciones de segundo del último día.
-      builder.andWhere(
-        "e.fecha < ((?::date + 1)::timestamp at time zone 'America/Argentina/Buenos_Aires')",
-        [query.hasta],
-      );
-    }
-
-    return builder;
-  }
-
-  async findFechasEntrenamientos(
-    alumnoId: number,
-    periodo: PeriodoEntrenamientos,
-  ) {
-    const filas = await this.buildConsultaAlumno(alumnoId, periodo)
+  async findFechasEntrenamientos(alumnoId: number, periodo: Periodo) {
+    const filas = await EntrenamientoQueryHelper.buildConsultaAlumno(
+      this.entrenamientos,
+      alumnoId,
+      periodo,
+    )
       .select('e.fecha')
       .orderBy({ fecha: 'asc', id: 'asc' })
       .execute<{ fecha: string }[]>('all', false);
@@ -97,9 +73,13 @@ export class MikroOrmEntrenamientoRepository implements IEntrenamientoRepository
   async findSeriesEjercicio(
     alumnoId: number,
     ejercicioId: number,
-    periodo?: PeriodoEntrenamientos,
+    periodo?: Periodo,
   ) {
-    const filas = await this.buildConsultaAlumno(alumnoId, periodo)
+    const filas = await EntrenamientoQueryHelper.buildConsultaAlumno(
+      this.entrenamientos,
+      alumnoId,
+      periodo,
+    )
       .innerJoin('e.ejerciciosRealizados', 'er', {
         ejercicio: ejercicioId,
         deletedAt: null,
@@ -113,7 +93,7 @@ export class MikroOrmEntrenamientoRepository implements IEntrenamientoRepository
         raw('??::float8', ['s.peso']).as('peso'),
       ])
       .orderBy({ 'e.fecha': 'asc', 'e.id': 'asc', 's.id': 'asc' })
-      .execute<(Omit<SerieEntrenamiento, 'fecha'> & { fecha: string })[]>(
+      .execute<(Omit<SerieRegistrada, 'fecha'> & { fecha: string })[]>(
         'all',
         false,
       );
@@ -124,7 +104,11 @@ export class MikroOrmEntrenamientoRepository implements IEntrenamientoRepository
     alumnoId: number,
     query: ListEntrenamientosQuery,
   ): Promise<{ items: Entrenamiento[]; total: number }> {
-    const builder = this.buildConsultaAlumno(alumnoId, query)
+    const builder = EntrenamientoQueryHelper.buildConsultaAlumno(
+      this.entrenamientos,
+      alumnoId,
+      query,
+    )
       .select('*')
       .innerJoinAndSelect('e.plan', 'plan')
       .orderBy({ fecha: 'desc', id: 'desc' });

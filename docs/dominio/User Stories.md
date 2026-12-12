@@ -216,7 +216,7 @@ Como alumno o profesor, quiero consultar las fechas en que un alumno entrenó y 
 
 ### HU 12 - Consultar record histórico por ejercicio
 
-Como alumno o profesor, quiero ver el récord histórico de un alumno en un ejercicio, para conocer su mejor marca y motivar su progreso.
+Como alumno o profesor, quiero ver el récord histórico de un alumno en un ejercicio, para conocer su mejor serie y motivar su progreso.
 
 **Estimación:** 1 story points.
 
@@ -245,8 +245,9 @@ Como alumno o profesor, quiero ver la evolución de un alumno en un ejercicio du
 - El sistema no debe permitir acceder a información de un alumno a otro alumno ni a un profesor que no lo tenga asignado.
 - El sistema debe permitir seleccionar un ejercicio, buscándolo por nombre, y un período (fecha desde y hasta).
 - La fecha hasta es por defecto la fecha actual y la fecha desde es por defecto 6 meses antes de la fecha actual.
-- El sistema debe permitir seleccionar el agrupamiento de la evolución: ninguno, por semana o por mes. Si no se indica, se muestran las mejores series de cada entrenamiento. La agrupación semanal considera semanas de lunes a domingo y la mensual, meses calendario. En todos los casos, las marcas se ordenan cronológicamente y muestran fecha, cantidad y peso.
-- El sistema debe mostrar la variación entre la primera y la última mejor serie del período.
+- El sistema debe permitir seleccionar el agrupamiento de la evolución: ninguno, por semana o por mes. Si no se indica, se muestran las mejores series de cada entrenamiento. La agrupación semanal considera semanas de lunes a domingo y la mensual, meses calendario. En todos los casos, las mejores series se ordenan cronológicamente y muestran fecha, cantidad y peso.
+- Solo se muestran los intervalos con registros del ejercicio. Cada punto agrupado representa la mejor serie de esos entrenamientos e identifica en el gráfico el intervalo cubierto dentro del filtro al consultar el punto.
+- El sistema debe mostrar la mejor serie del primer entrenamiento y la mejor serie del último entrenamiento del período que incluyan el ejercicio, con su fecha, cantidad y peso.
 - Si no hay registros en el período, el sistema debe informarlo.
 - Los datos de mejor serie por ejercicio deben poder verse en formato de lista o en un gráfico.
 

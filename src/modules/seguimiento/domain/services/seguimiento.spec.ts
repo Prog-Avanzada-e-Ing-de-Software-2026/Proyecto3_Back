@@ -93,7 +93,7 @@ it('[RN-41] prioriza peso, cantidad y antigüedad', () => {
 });
 
 it.each(['ninguno', 'semana', 'mes'] as const)(
-  '[HU 13, RN-42] conserva la variación al agrupar por %s',
+  '[HU 13, RN-42] conserva los extremos al agrupar por %s',
   (modo) => {
     const sesiones = [
       serie(1, 5, 60.2, 8),
@@ -101,28 +101,38 @@ it.each(['ninguno', 'semana', 'mes'] as const)(
       serie(3, 9, 70),
       serie(4, 12, 65.1, 7),
     ];
-    const resultado = EvolucionDomainService.calcular(sesiones, modo);
+    const resultado = EvolucionDomainService.calcular(sesiones, modo, periodo);
     expect(resultado.series.map((s) => s.peso)).toEqual(
       { ninguno: [60.2, 70, 65.1], semana: [70, 65.1], mes: [70] }[modo],
     );
-    expect(resultado.variacion).toEqual({ cantidad: -1, peso: 4.9 });
     expect(resultado.primera?.fecha).toEqual(sesiones[0].fecha);
     expect(resultado.ultima?.fecha).toEqual(sesiones[3].fecha);
   },
 );
 
 it('[HU 13] distingue ausencia de sesiones, una sesión y peso ausente', () => {
-  expect(EvolucionDomainService.calcular([], 'mes')).toEqual({
+  expect(EvolucionDomainService.calcular([], 'mes', periodo)).toEqual({
     series: [],
     primera: null,
     ultima: null,
-    variacion: null,
   });
   const unica = serie(1, 1, null);
-  const resultado = EvolucionDomainService.calcular([unica], 'semana');
+  const resultado = EvolucionDomainService.calcular([unica], 'semana', {
+    desde: '2026-01-01',
+    hasta: '2026-01-03',
+  });
   expect(resultado.primera).toEqual(resultado.ultima);
-  expect(resultado.variacion).toBeNull();
+  expect(resultado.series[0].intervalo).toEqual({
+    desde: '2026-01-01',
+    hasta: '2026-01-03',
+  });
+});
+
+it('[HU 13] recorta una semana que cruza de mes a ambos límites consultados', () => {
   expect(
-    EvolucionDomainService.calcular([unica, serie(2, 62, 10)], 'mes').variacion,
-  ).toEqual({ cantidad: 0, peso: null });
+    PeriodoDomainService.intervalo('2026-07-01', 'semana', {
+      desde: '2026-06-30',
+      hasta: '2026-07-02',
+    }),
+  ).toEqual({ desde: '2026-06-30', hasta: '2026-07-02' });
 });

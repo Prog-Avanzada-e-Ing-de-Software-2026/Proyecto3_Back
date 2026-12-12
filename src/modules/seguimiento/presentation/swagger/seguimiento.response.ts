@@ -1,10 +1,12 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
-class IntervaloResponse {
+class PeriodoResponse {
   @ApiProperty({ type: String, format: 'date' }) desde!: string;
 
   @ApiProperty({ type: String, format: 'date' }) hasta!: string;
+}
 
+class IntervaloResponse extends PeriodoResponse {
   @ApiProperty({ minimum: 0 }) cantidad!: number;
 }
 
@@ -19,13 +21,7 @@ export class AsistenciasResponse {
   agrupacion?: IntervaloResponse[];
 }
 
-class VariacionResponse {
-  @ApiProperty() cantidad!: number;
-
-  @ApiProperty({ type: Number, nullable: true }) peso!: number | null;
-}
-
-class MarcaResponse {
+class MejorSerieResponse {
   @ApiProperty({ type: String, format: 'date-time' }) fecha!: Date;
 
   @ApiProperty() cantidad!: number;
@@ -34,24 +30,26 @@ class MarcaResponse {
 }
 
 export class RecordResponse {
-  @ApiProperty({ type: MarcaResponse, nullable: true })
-  record!: MarcaResponse | null;
+  @ApiProperty({ type: MejorSerieResponse, nullable: true })
+  record!: MejorSerieResponse | null;
+}
+
+class PuntoEvolucionResponse extends MejorSerieResponse {
+  @ApiPropertyOptional({
+    type: PeriodoResponse,
+    description:
+      'Intervalo semanal o mensual recortado al período consultado, inclusive.',
+  })
+  intervalo?: PeriodoResponse;
 }
 
 export class EvolucionResponse {
-  @ApiProperty({ type: [MarcaResponse] }) series!: MarcaResponse[];
+  @ApiProperty({ type: [PuntoEvolucionResponse] })
+  series!: PuntoEvolucionResponse[];
 
-  @ApiProperty({ type: MarcaResponse, nullable: true })
-  primera!: MarcaResponse | null;
+  @ApiProperty({ type: MejorSerieResponse, nullable: true })
+  primera!: MejorSerieResponse | null;
 
-  @ApiProperty({ type: MarcaResponse, nullable: true })
-  ultima!: MarcaResponse | null;
-
-  @ApiProperty({
-    type: VariacionResponse,
-    nullable: true,
-    description:
-      'Diferencia entre la última y la primera sesión del período, independiente del agrupamiento.',
-  })
-  variacion!: VariacionResponse | null;
+  @ApiProperty({ type: MejorSerieResponse, nullable: true })
+  ultima!: MejorSerieResponse | null;
 }

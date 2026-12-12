@@ -1,5 +1,5 @@
-import type { PeriodoEntrenamientos } from './periodo-entrenamientos.interface.js';
-import type { SerieEntrenamiento } from './serie-entrenamiento.interface.js';
+import type { Periodo } from '../../../../common/domain/tiempo/periodo.interface.js';
+import type { SerieRegistrada } from './serie-registrada.interface.js';
 import type { Entrenamiento } from '../entities/entrenamiento.entity.js';
 import type { EjercicioRealizado } from '../entities/ejercicio-realizado.entity.js';
 import type { ListEntrenamientosQuery } from './list-entrenamientos-query.interface.js';
@@ -7,15 +7,12 @@ import type { ListEntrenamientosQuery } from './list-entrenamientos-query.interf
 export const ENTRENAMIENTO_REPOSITORY = Symbol('IEntrenamientoRepository');
 
 export interface IEntrenamientoRepository {
-  findFechasEntrenamientos(
-    alumnoId: number,
-    periodo: PeriodoEntrenamientos,
-  ): Promise<Date[]>;
+  findFechasEntrenamientos(alumnoId: number, periodo: Periodo): Promise<Date[]>;
   findSeriesEjercicio(
     alumnoId: number,
     ejercicioId: number,
-    periodo?: PeriodoEntrenamientos,
-  ): Promise<SerieEntrenamiento[]>;
+    periodo?: Periodo,
+  ): Promise<SerieRegistrada[]>;
   saveEntrenamiento(entrenamiento: Entrenamiento): Promise<void>;
   findHistorial(
     alumnoId: number,

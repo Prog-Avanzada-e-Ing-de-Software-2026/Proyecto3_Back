@@ -1,5 +1,5 @@
-import type { MarcaResult } from './marca.result.js';
+import type { MejorSerieResult } from './mejor-serie.result.js';
 
 export interface RecordResult {
-  record: MarcaResult | null;
+  record: MejorSerieResult | null;
 }

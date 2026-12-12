@@ -1,9 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common';
+import type { Periodo } from '../../../../common/domain/tiempo/periodo.interface.js';
 import {
   ENTRENAMIENTO_REPOSITORY,
   type IEntrenamientoRepository,
 } from '../../domain/interfaces/entrenamiento.repository.interface.js';
-import type { PeriodoEntrenamientos } from '../../domain/interfaces/periodo-entrenamientos.interface.js';
+import type { SerieRegistrada } from '../../domain/interfaces/serie-registrada.interface.js';
+
+export type { SerieRegistrada } from '../../domain/interfaces/serie-registrada.interface.js';
 
 @Injectable()
 export class ListSeriesEjercicioUseCase {
@@ -15,8 +18,8 @@ export class ListSeriesEjercicioUseCase {
   execute(
     alumnoId: number,
     ejercicioId: number,
-    periodo?: PeriodoEntrenamientos,
-  ) {
+    periodo?: Periodo,
+  ): Promise<SerieRegistrada[]> {
     return this.entrenamientos.findSeriesEjercicio(
       alumnoId,
       ejercicioId,

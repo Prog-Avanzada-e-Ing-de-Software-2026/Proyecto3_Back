@@ -1,6 +1,7 @@
 import { ErrorSemantico } from '../../../../common/domain/errors/error-semantico.js';
 import { fechaHoyArgentina } from '../../../../common/domain/tiempo/fecha-hoy-argentina.js';
-import type { Agrupamiento, Periodo } from '../interfaces/periodo.interface.js';
+import type { Periodo } from '../../../../common/domain/tiempo/periodo.interface.js';
+import type { Agrupamiento } from '../interfaces/filtros-periodo.interface.js';
 
 export class PeriodoDomainService {
   static resolver(
@@ -45,6 +46,23 @@ export class PeriodoDomainService {
       fecha.setUTCDate(fecha.getUTCDate() + diasHastaDomingo);
     }
     return this.fechaCalendario(fecha);
+  }
+
+  static intervalo(
+    dia: string,
+    modo: Exclude<Agrupamiento, 'ninguno'>,
+    periodo: Periodo,
+  ): Periodo {
+    const inicio = new Date(dia);
+    if (modo === 'mes') inicio.setUTCDate(1);
+    else
+      inicio.setUTCDate(inicio.getUTCDate() - ((inicio.getUTCDay() + 6) % 7));
+    const desde =
+      inicio < new Date(periodo.desde)
+        ? periodo.desde
+        : this.fechaCalendario(inicio);
+    const fin = this.finIntervalo(dia, modo);
+    return { desde, hasta: fin > periodo.hasta ? periodo.hasta : fin };
   }
 
   static siguienteDia(dia: string) {

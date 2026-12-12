@@ -13,7 +13,7 @@ import { Alumno } from '../modules/alumnos/domain/entities/alumno.entity.js';
 import { PROFESORES, ALUMNOS } from './data/personas.js';
 import type { PersonaInicial } from './data/personas.js';
 
-async function findAdministrador(em: EntityManager): Promise<Usuario> {
+export async function findAdministrador(em: EntityManager): Promise<Usuario> {
   const email = process.env.ADMIN_INICIAL_EMAIL?.trim();
   if (!email)
     throw new Error(

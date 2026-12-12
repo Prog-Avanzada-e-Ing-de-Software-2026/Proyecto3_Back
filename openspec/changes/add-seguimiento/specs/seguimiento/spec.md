@@ -68,7 +68,7 @@ GET /api/seguimiento/asistencias/{alumnoId} SHALL devolver fechas ordenadas de f
 
 ### Requirement: Elegir la mejor serie del ejercicio
 
-Récord y evolución SHALL considerar solo series del Alumno y ejercicio seleccionados en entrenamientos finalizados vigentes. Gana el mayor peso positivo y después la mayor cantidad. Si todos los pesos son cero o ausentes gana la mayor cantidad. En empate total MUST ganar la más antigua. Cada marca SHALL indicar fecha real del entrenamiento, cantidad y peso. Un ejercicio inexistente o dado de baja SHALL producir 404 para el solicitante autorizado (HU 12, HU 13, RN-41 y RN-42).
+Récord y evolución SHALL considerar solo series del Alumno y ejercicio seleccionados en entrenamientos finalizados vigentes. Gana el mayor peso positivo y después la mayor cantidad. Si todos los pesos son cero o ausentes gana la mayor cantidad. En empate total MUST ganar la más antigua. Cada mejor serie SHALL indicar fecha real del entrenamiento, cantidad y peso. Un ejercicio inexistente o dado de baja SHALL producir 404 para el solicitante autorizado (HU 12, HU 13, RN-41 y RN-42).
 
 #### Scenario: Resolver prioridades y empates
 
@@ -86,11 +86,11 @@ Récord y evolución SHALL considerar solo series del Alumno y ejercicio selecci
 
 GET /api/seguimiento/record/{alumnoId}/{ejercicioId} SHALL devolver en record la mejor serie de todo el historial del ejercicio elegido en el catálogo (HU 12, RN-41 y RN-42).
 
-#### Scenario: Recuperar una marca de un plan anterior
+#### Scenario: Recuperar una mejor serie de un plan anterior
 
-- **Given** que la mejor marca corresponde a un plan anterior y la última sesión tiene una marca inferior
+- **Given** que la mejor serie corresponde a un plan anterior y la última sesión tiene una mejor serie inferior
 - **When** se consulta el récord
-- **Then** se devuelve la marca del plan anterior con su fecha
+- **Then** se devuelve la mejor serie del plan anterior con su fecha
 
 #### Scenario: Ejercicio disponible nunca realizado
 
@@ -100,13 +100,13 @@ GET /api/seguimiento/record/{alumnoId}/{ejercicioId} SHALL devolver en record la
 
 ### Requirement: Consultar la evolución del ejercicio
 
-GET /api/seguimiento/evolucion/{alumnoId}/{ejercicioId} SHALL devolver en series las mejores marcas en orden cronológico para lista o gráfico. Sin agrupamiento corresponde una marca por entrenamiento con el ejercicio. Al agrupar SHALL devolver la mejor marca de cada semana o mes con registros, limitada al período y con su fecha real (HU 13, RN-40, RN-41 y RN-42).
+GET /api/seguimiento/evolucion/{alumnoId}/{ejercicioId} SHALL devolver en series las mejores series en orden cronológico para lista o gráfico. Sin agrupamiento corresponde una mejor serie por entrenamiento con el ejercicio. Al agrupar SHALL devolver la mejor serie de cada semana o mes con registros, limitada al período y con su fecha real (HU 13, RN-40, RN-41 y RN-42).
 
 #### Scenario: Comparar los tres modos sobre las mismas sesiones
 
 - **Given** que en enero de 2026 las mejores series son 60 kg el lunes 5, 70 kg el viernes 9 y 65 kg el lunes 12, y en marzo hay 75 kg el día 2
 - **When** se consulta de enero a marzo sin agrupar o con ninguno
-- **Then** se reciben las cuatro marcas en ese orden
+- **Then** se reciben las cuatro mejores series en ese orden
 - **And** por semana se reciben las del 9 y 12 de enero y 2 de marzo
 - **And** por mes se reciben las del 9 de enero y 2 de marzo, sin punto en febrero
 
@@ -114,27 +114,27 @@ GET /api/seguimiento/evolucion/{alumnoId}/{ejercicioId} SHALL devolver en series
 
 - **Given** un lunes con 80 kg y un viernes de la misma semana con 60 kg
 - **When** se agrupa por semana desde el martes hasta el viernes
-- **Then** solo aparece la marca del viernes
+- **Then** solo aparece la mejor serie del viernes, con intervalo.desde igual al martes e intervalo.hasta igual al viernes. En agrupación mensual también se recorta el mes a los límites inclusivos del filtro. Sin agrupar, la mejor serie solo contiene fecha, cantidad y peso.
 
 ### Requirement: Comparar los extremos de la evolución
 
-La evolución SHALL devolver primera y ultima con las mejores series del primer y último entrenamiento del período que incluyen el ejercicio. La variacion MUST restar la primera marca a la última por cantidad y peso, independientemente del agrupamiento. Si falta algún peso, la diferencia de peso es nula (HU 13 y RN-42).
+La evolución SHALL devolver primera y ultima con las mejores series del primer y último entrenamiento del período que incluyen el ejercicio. Cada extremo SHALL incluir fecha, cantidad y peso original, independientemente del agrupamiento. La respuesta omite variacion (HU 13 y RN-42).
 
 #### Scenario: Conservar los extremos aunque el gráfico muestre un único punto
 
 - **Given** tres sesiones de la misma semana con 8 repeticiones a 60 kg, 5 a 70 kg y 7 a 65 kg en ese orden
 - **When** se consulta la evolución semanal
-- **Then** la marca visible es la de 70 kg y los extremos son las series de 60 y 65 kg
-- **And** la variación es −1 en cantidad y +5 kg en peso, igual que al consultar por entrenamiento o mes
+- **Then** la mejor serie visible es la de 70 kg y los extremos son las series de 60 y 65 kg
+- **And** los extremos son idénticos al consultar por entrenamiento o mes
 
 #### Scenario: Una única sesión
 
 - **Given** una sola sesión con el ejercicio en el período
 - **When** se consulta la evolución
-- **Then** primera y ultima contienen la misma mejor serie y variacion es nula
+- **Then** primera y ultima contienen la misma mejor serie
 
 #### Scenario: Sin registros en el período
 
 - **Given** un ejercicio disponible sin registros del Alumno en el rango
 - **When** se consulta la evolución con cualquier agrupamiento
-- **Then** la respuesta es 200 con series vacías y primera, ultima y variacion nulas
+- **Then** la respuesta es 200 con series vacías y primera y ultima nulas

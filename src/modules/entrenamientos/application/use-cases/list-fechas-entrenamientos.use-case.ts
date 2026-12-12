@@ -1,9 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
+import type { Periodo } from '../../../../common/domain/tiempo/periodo.interface.js';
 import {
   ENTRENAMIENTO_REPOSITORY,
   type IEntrenamientoRepository,
 } from '../../domain/interfaces/entrenamiento.repository.interface.js';
-import type { PeriodoEntrenamientos } from '../../domain/interfaces/periodo-entrenamientos.interface.js';
 
 @Injectable()
 export class ListFechasEntrenamientosUseCase {
@@ -12,7 +12,7 @@ export class ListFechasEntrenamientosUseCase {
     private readonly entrenamientos: IEntrenamientoRepository,
   ) {}
 
-  execute(alumnoId: number, periodo: PeriodoEntrenamientos) {
+  execute(alumnoId: number, periodo: Periodo) {
     return this.entrenamientos.findFechasEntrenamientos(alumnoId, periodo);
   }
 }

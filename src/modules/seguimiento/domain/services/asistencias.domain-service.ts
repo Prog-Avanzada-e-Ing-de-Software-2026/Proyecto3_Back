@@ -1,5 +1,6 @@
 import { fechaHoyArgentina } from '../../../../common/domain/tiempo/fecha-hoy-argentina.js';
-import type { Agrupamiento, Periodo } from '../interfaces/periodo.interface.js';
+import type { Periodo } from '../../../../common/domain/tiempo/periodo.interface.js';
+import type { Agrupamiento } from '../interfaces/filtros-periodo.interface.js';
 import { PeriodoDomainService } from './periodo.domain-service.js';
 
 export class AsistenciasDomainService {

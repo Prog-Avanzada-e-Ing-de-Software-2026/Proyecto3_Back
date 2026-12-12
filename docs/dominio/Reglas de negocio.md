@@ -14,6 +14,7 @@ Cada regla tiene un identificador estable `RN-nn` que se usa para trazabilidad e
 | **2.2** | Sincronización con el análisis de dominio revisado: se ajusta el texto de las reglas y se retiran RN-19 y RN-20 sin renumerar las 40 reglas vigentes. | 2026-12-03 |
 | **2.3** | Se actualizan RN-12, RN-29 y RN-35, y se retira RN-13: el origen de la copia depende de la asignación vigente y no de la autoría (HU 1). | 2026-12-06 |
 | **2.4** | Se precisa la selección de la mejor serie por semana o mes y el cálculo de la variación en RN-42 (HU 13). | 2026-12-10 |
+| **2.5** | Se precisan el intervalo efectivo y los extremos de la evolución en RN-42 (HU 13). | 2026-12-11 |
 
 ## Convenciones
 
@@ -64,7 +65,7 @@ Cada regla tiene un identificador estable `RN-nn` que se usa para trazabilidad e
 | RN-39 | Catálogo                               | La foto de un ejercicio es opcional.                                                                                                                                                                                                                                                                                                                               |
 | RN-40 | Seguimiento                            | La semana va de lunes a domingo y el mes es calendario.                                                                                                                                                                                                                                                                                                            |
 | RN-41 | Seguimiento                            | La mejor serie de un ejercicio se determina así: si las series del ejercicio tienen peso, es la de mayor peso y, si empatan, la de mayor cantidad; si ninguna tiene peso (peso ausente o igual a 0), es la de mayor cantidad. Si hay empate total entre series, gana la más antigua. La unidad define qué significa la cantidad (repeticiones, segundos o metros). |
-| RN-42 | Seguimiento | El récord de un ejercicio es la mejor serie de todo el historial del alumno. La evolución muestra la mejor serie de cada entrenamiento finalizado del período o, si se agrupa, la mejor de cada semana o mes con registros. La variación compara las mejores series del primer y último entrenamiento del período en que se realizó el ejercicio, independientemente del agrupamiento. |
+| RN-42 | Seguimiento | El récord de un ejercicio es la mejor serie de todo el historial del alumno. La evolución muestra la mejor serie de cada entrenamiento finalizado del período o, si se agrupa, la mejor de cada semana o mes con registros. Cada mejor serie agrupada identifica la parte de la semana o mes comprendida dentro del filtro. La evolución muestra por separado las mejores series del primer y último entrenamiento del período en que se realizó el ejercicio, independientemente del agrupamiento. |
 
 ## Cobertura de test
 

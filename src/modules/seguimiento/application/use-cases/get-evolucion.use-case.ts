@@ -4,7 +4,7 @@ import { ErrorSemantico } from '../../../../common/domain/errors/error-semantico
 import { FindAlumnoByIdIncluyendoBajaUseCase } from '../../../alumnos/application/use-cases/find-alumno-by-id-incluyendo-baja.use-case.js';
 import { FindEjercicioByIdUseCase } from '../../../catalogo/ejercicios/application/use-cases/find-ejercicio-by-id.use-case.js';
 import { ListSeriesEjercicioUseCase } from '../../../entrenamientos/application/use-cases/list-series-ejercicio.use-case.js';
-import { toMarca } from '../mappers/marca.mapper.js';
+import { toMejorSerie } from '../mappers/mejor-serie.mapper.js';
 import { EvolucionDomainService } from '../../domain/services/evolucion.domain-service.js';
 import { PeriodoDomainService } from '../../domain/services/periodo.domain-service.js';
 import type { GetEvolucionQuery } from '../../domain/interfaces/get-evolucion-query.interface.js';
@@ -44,13 +44,19 @@ export class GetEvolucionUseCase {
       ejercicio.id,
       periodo,
     );
-    const { series, primera, ultima, variacion } =
-      EvolucionDomainService.calcular(datos, query.agruparPor);
+    const { series, primera, ultima } = EvolucionDomainService.calcular(
+      datos,
+      query.agruparPor,
+      periodo,
+    );
     return {
-      series: series.map(toMarca),
-      primera: primera && toMarca(primera),
-      ultima: ultima && toMarca(ultima),
-      variacion,
+      series: series.map((serie) =>
+        serie.intervalo
+          ? { ...toMejorSerie(serie), intervalo: serie.intervalo }
+          : toMejorSerie(serie),
+      ),
+      primera: primera && toMejorSerie(primera),
+      ultima: ultima && toMejorSerie(ultima),
     };
   }
 }

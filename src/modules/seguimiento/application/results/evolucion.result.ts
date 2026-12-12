@@ -1,8 +1,8 @@
-import type { MarcaResult } from './marca.result.js';
+import type { Periodo } from '../../../../common/domain/tiempo/periodo.interface.js';
+import type { MejorSerieResult } from './mejor-serie.result.js';
 
 export interface EvolucionResult {
-  series: MarcaResult[];
-  primera: MarcaResult | null;
-  ultima: MarcaResult | null;
-  variacion: { cantidad: number; peso: number | null } | null;
+  series: (MejorSerieResult & { intervalo?: Periodo })[];
+  primera: MejorSerieResult | null;
+  ultima: MejorSerieResult | null;
 }
