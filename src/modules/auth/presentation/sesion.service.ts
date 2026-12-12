@@ -94,7 +94,7 @@ export class SesionService {
   private opciones(tipo: TipoToken): CookieOptions {
     return {
       httpOnly: false,
-      sameSite: 'lax',
+      sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
       secure: process.env.NODE_ENV === 'production',
       path: tipo === 'refresh' ? '/api/auth' : '/',
       maxAge: this.ttl(tipo) * 1000,
