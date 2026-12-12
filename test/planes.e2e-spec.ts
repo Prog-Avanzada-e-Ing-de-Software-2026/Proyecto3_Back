@@ -27,6 +27,7 @@ import { ObjetivoPlan } from '../src/modules/catalogo/objetivos-plan/domain/enti
 import { Unidad } from '../src/modules/catalogo/unidades/domain/entities/unidad.entity.js';
 import { Entrenamiento } from '../src/modules/entrenamientos/domain/entities/entrenamiento.entity.js';
 import { Plan } from '../src/modules/planes/domain/entities/plan.entity.js';
+import { rangoSemanaProxima } from '../src/modules/planes/domain/services/semana-proxima.js';
 import { PlanesModule } from '../src/modules/planes/planes.module.js';
 import { Profesor } from '../src/modules/profesores/domain/entities/profesor.entity.js';
 import { ProfesoresModule } from '../src/modules/profesores/profesores.module.js';
@@ -56,6 +57,7 @@ interface Semilla {
   profesor2Email: string;
   profesorInactivoEmail: string;
   profesorId: number;
+  profesorUsuarioId: number;
   alumnoEmail: string;
   alumnoId: number;
   objetivoId: number;
@@ -274,6 +276,7 @@ async function seed(): Promise<Semilla> {
     profesor2Email: usuarioProfesor2.email,
     profesorInactivoEmail: usuarioProfesorInactivo.email,
     profesorId: profesor1.id,
+    profesorUsuarioId: usuarioProfesor.id,
     alumnoEmail: usuarioAlumno.email,
     alumnoId: alumno.id,
     objetivoId: objetivo.id,
@@ -971,6 +974,118 @@ describe('GET /api/planes/seguimiento', () => {
     expect(sinPlan.fechaFin).toBeNull();
   });
 
+  it('[RN-08] lista como sin_plan al alumno cuyo único plan es futuro', async () => {
+    const semilla = await seed();
+    const profesor = await sesionDe(semilla.profesorEmail);
+    const hoy = fechaHoyArgentina();
+    // Único plan: futuro (arranca después de hoy) → no hay plan vigente.
+    await insertarPlanRaw(semilla, semilla.alumnoId, sumarDias(hoy, 2), 4);
+
+    const respuesta = await profesor
+      .get('/api/planes/seguimiento')
+      .expect(200);
+
+    const item = respuesta.body.items.find(
+      (i: { alumno: { id: number } }) => i.alumno.id === semilla.alumnoId,
+    );
+    expect(item).toMatchObject({ estado: 'sin_plan', fechaFin: null });
+    expect(item.alumno.id).toBe(semilla.alumnoId);
+  });
+
+  it('[RN-08] aplica el umbral N: no lista a 7 días y sí a 10 días', async () => {
+    const semilla = await seed();
+    const profesor = await sesionDe(semilla.profesorEmail);
+    const hoy = fechaHoyArgentina();
+    // Plan vigente que termina en 8 días: fuera de la ventana de 7, dentro de la de 10.
+    await insertarPlanRaw(semilla, semilla.alumnoId, sumarDias(hoy, -5), 2);
+
+    const siete = await profesor
+      .get('/api/planes/seguimiento?dias=7')
+      .expect(200);
+    expect(
+      siete.body.items.find(
+        (i: { alumno: { id: number } }) => i.alumno.id === semilla.alumnoId,
+      ),
+    ).toBeUndefined();
+
+    const diez = await profesor
+      .get('/api/planes/seguimiento?dias=10')
+      .expect(200);
+    const item = diez.body.items.find(
+      (i: { alumno: { id: number } }) => i.alumno.id === semilla.alumnoId,
+    );
+    expect(item).toMatchObject({
+      estado: 'por_terminar',
+      fechaFin: sumarDias(hoy, 8),
+    });
+  });
+
+  it('[RN-40] excluye el plan posterior de la semana siguiente y conserva el de la semana posterior', async () => {
+    const semilla = await seed();
+    const profesor = await sesionDe(semilla.profesorEmail);
+    const hoy = fechaHoyArgentina();
+    // Segundo alumno activo del mismo profesor: se reactiva el alumno dado de
+    // baja del seed para no inventar fixtures nuevos.
+    await reactivarAlumno(semilla.alumnoBajaId);
+
+    const fechaFinVigente = sumarDias(hoy, 3);
+    const semanaProxima = rangoSemanaProxima(fechaFinVigente);
+
+    // Alumno con plan vigente y plan posterior en la semana siguiente → excluido.
+    await insertarPlanRaw(semilla, semilla.alumnoId, sumarDias(hoy, -10), 2);
+    await insertarPlanRaw(semilla, semilla.alumnoId, semanaProxima.desde, 4);
+
+    // Alumno con plan vigente y plan posterior la semana después → por_terminar.
+    await insertarPlanRaw(semilla, semilla.alumnoBajaId, sumarDias(hoy, -10), 2);
+    await insertarPlanRaw(
+      semilla,
+      semilla.alumnoBajaId,
+      sumarDias(semanaProxima.hasta, 1),
+      4,
+    );
+
+    const respuesta = await profesor
+      .get('/api/planes/seguimiento')
+      .expect(200);
+
+    expect(
+      respuesta.body.items.find(
+        (i: { alumno: { id: number } }) => i.alumno.id === semilla.alumnoId,
+      ),
+    ).toBeUndefined();
+
+    const incluido = respuesta.body.items.find(
+      (i: { alumno: { id: number } }) => i.alumno.id === semilla.alumnoBajaId,
+    );
+    expect(incluido).toMatchObject({
+      estado: 'por_terminar',
+      fechaFin: fechaFinVigente,
+    });
+  });
+
+  it('[RN-08] no cuenta un plan dado de baja y muestra al alumno como sin_plan', async () => {
+    const semilla = await seed();
+    const profesor = await sesionDe(semilla.profesorEmail);
+    const hoy = fechaHoyArgentina();
+    // Plan vigente que luego se da de baja lógica → deja de contar como vigente.
+    const planId = await insertarPlanRaw(
+      semilla,
+      semilla.alumnoId,
+      sumarDias(hoy, -7),
+      4,
+    );
+    await darDeBajaPlan(planId, semilla.profesorUsuarioId);
+
+    const respuesta = await profesor
+      .get('/api/planes/seguimiento')
+      .expect(200);
+
+    const item = respuesta.body.items.find(
+      (i: { alumno: { id: number } }) => i.alumno.id === semilla.alumnoId,
+    );
+    expect(item).toMatchObject({ estado: 'sin_plan', fechaFin: null });
+  });
+
   it('[RN-34] responde 403 cuando el profesor está dado de baja', async () => {
     const semilla = await seed();
     const sesion = await sesionDe(semilla.profesorInactivoEmail);
@@ -1059,22 +1174,55 @@ async function insertarPlanRaw(
   alumnoId: number,
   fechaDesde: string,
   cantidadSemanas = 4,
-) {
+): Promise<number> {
   const fechaHasta = sumarDias(fechaDesde, cantidadSemanas * 7 - 1);
-  await baseDeDatos().em
+  // El índice parcial `plan_alumno_numero_unique` exige numeración única por
+  // alumno entre los planes vivos; se continúa la secuencia existente.
+  const [filaNumero] = await baseDeDatos().em
     .getConnection()
-    .execute(
+    .execute<{ maximo: number | null }[]>(
+      `select max(numero_plan) as maximo from plan where alumno_id = ?`,
+      [alumnoId],
+      'all',
+    );
+  const numeroPlan = Number(filaNumero?.maximo ?? 0) + 1;
+  const [fila] = await baseDeDatos().em
+    .getConnection()
+    .execute<{ id: number }[]>(
       `insert into plan (fecha_desde, fecha_hasta, numero_plan, fecha_registro,
          alumno_id, profesor_id, objetivo_id, created_at)
-       values (?, ?, 1, ?, ?, ?, ?, ?)`,
+       values (?, ?, ?, ?, ?, ?, ?, ?) returning id`,
       [
         fechaDesde,
         fechaHasta,
+        numeroPlan,
         alta,
         alumnoId,
         semilla.profesorId,
         semilla.objetivoId,
         alta,
       ],
+    );
+  return fila.id;
+}
+
+async function reactivarAlumno(alumnoId: number): Promise<void> {
+  await baseDeDatos().em
+    .getConnection()
+    .execute(
+      'update alumno set activo = true, deleted_at = null, deleted_by_id = null where id = ?',
+      [alumnoId],
+    );
+}
+
+async function darDeBajaPlan(
+  planId: number,
+  actorUsuarioId: number,
+): Promise<void> {
+  await baseDeDatos().em
+    .getConnection()
+    .execute(
+      'update plan set deleted_at = ?, deleted_by_id = ? where id = ?',
+      [alta, actorUsuarioId, planId],
     );
 }
