@@ -187,7 +187,7 @@ describe('Alumno.elegibilidadParaPlan', () => {
   });
 });
 
-describe('Alumno.puedeSerConsultadoPor', () => {
+describe('[SEG-COM-01] Alumno.puedeSerConsultadoPor', () => {
   const profesor = (id: number) => Object.assign(crearProfesor(), { id });
   const actor = (tipo: ActorConPerfil['tipo'], id: number): ActorConPerfil => ({
     tipo,

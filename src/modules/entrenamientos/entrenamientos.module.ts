@@ -14,6 +14,8 @@ import { Entrenamiento } from './domain/entities/entrenamiento.entity.js';
 import { ENTRENAMIENTO_REPOSITORY } from './domain/interfaces/entrenamiento.repository.interface.js';
 import { ConsultaEntrenamientosValidator } from './domain/services/consulta-entrenamientos.validator.js';
 import { MikroOrmEntrenamientoRepository } from './infrastructure/repositories/mikro-orm-entrenamiento.repository.js';
+import { ListFechasEntrenamientosUseCase } from './application/use-cases/list-fechas-entrenamientos.use-case.js';
+import { ListSeriesEjercicioUseCase } from './application/use-cases/list-series-ejercicio.use-case.js';
 import { EntrenamientosController } from './presentation/entrenamientos.controller.js';
 
 @Module({
@@ -26,7 +28,10 @@ import { EntrenamientosController } from './presentation/entrenamientos.controll
     MikroOrmModule.forFeature([Entrenamiento]),
   ],
   controllers: [EntrenamientosController],
+  exports: [ListFechasEntrenamientosUseCase, ListSeriesEjercicioUseCase],
   providers: [
+    ListFechasEntrenamientosUseCase,
+    ListSeriesEjercicioUseCase,
     CreateEntrenamientoUseCase,
     ResolveActorPerfilHelper,
     FindUltimaCargaUseCase,

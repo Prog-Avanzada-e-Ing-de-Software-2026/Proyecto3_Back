@@ -1,3 +1,4 @@
+import { prepararDatosEntrenamientos, alta, CLAVE_FOTO, cookie } from '../support/datos-entrenamientos.js';
 import { PROFESOR_REPOSITORY } from '../../src/modules/profesores/profesores.repository-tokens.js';
 import type { IProfesorRepository } from '../../src/modules/profesores/domain/interfaces/profesor.repository.interface.js';
 import { ALUMNO_REPOSITORY } from '../../src/modules/alumnos/alumnos.repository-tokens.js';
@@ -5,7 +6,6 @@ import type { IAlumnoRepository } from '../../src/modules/alumnos/domain/interfa
 import { MikroORM, RequestContext } from '@mikro-orm/core';
 import { MikroOrmModule } from '@mikro-orm/nestjs';
 import type { INestApplication } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import cookieParser from 'cookie-parser';
 import request from 'supertest';
@@ -34,15 +34,12 @@ import { NOMBRES_PERMISO } from '../../src/modules/auth/domain/catalogos.js';
 import { Permiso } from '../../src/modules/auth/domain/entities/permiso.entity.js';
 import { Rol } from '../../src/modules/auth/domain/entities/rol.entity.js';
 import { Usuario } from '../../src/modules/auth/domain/entities/usuario.entity.js';
-import { leerConfiguracionSesion } from '../../src/modules/auth/infrastructure/config/jwt-config.js';
 import { Argon2PasswordHasher } from '../../src/modules/auth/infrastructure/services/argon2-password-hasher.js';
-import { CategoriaEjercicio } from '../../src/modules/catalogo/categorias-ejercicio/domain/entities/categoria-ejercicio.entity.js';
 import { Ejercicio } from '../../src/modules/catalogo/ejercicios/domain/entities/ejercicio.entity.js';
-import { ObjetivoPlan } from '../../src/modules/catalogo/objetivos-plan/domain/entities/objetivo-plan.entity.js';
-import { Unidad } from '../../src/modules/catalogo/unidades/domain/entities/unidad.entity.js';
 import { EjercicioRealizado } from '../../src/modules/entrenamientos/domain/entities/ejercicio-realizado.entity.js';
 import { Entrenamiento } from '../../src/modules/entrenamientos/domain/entities/entrenamiento.entity.js';
 import { Serie } from '../../src/modules/entrenamientos/domain/value-objects/serie.vo.js';
+import { SeguimientoModule } from '../../src/modules/seguimiento/seguimiento.module.js';
 import { EntrenamientosModule } from '../../src/modules/entrenamientos/entrenamientos.module.js';
 import { FindPlanVigenteByAlumnoIdUseCase } from '../../src/modules/planes/application/use-cases/find-plan-vigente-by-alumno-id.use-case.js';
 import { DiaDelPlan } from '../../src/modules/planes/domain/entities/dia-del-plan.entity.js';
@@ -66,194 +63,11 @@ import {
   type EntornoS3Mock,
 } from '../support/s3mock.js';
 
-const alta = new Date('2026-01-01T10:00:00Z');
-const CLAVE_FOTO = 'ejercicios/sentadilla.png';
 let s3mock: EntornoS3Mock;
 let entorno: EntornoPostgres;
 let app: INestApplication<App>;
 
-async function prepararDatos() {
-  const em = entorno.orm.em.fork();
-  const permiso = em.create(Permiso, {
-    nombre: NOMBRES_PERMISO.ENTRENAMIENTO_CONSULTAR,
-    createdAt: alta,
-  });
-  const permisoCatalogo = em.create(Permiso, {
-    nombre: NOMBRES_PERMISO.EJERCICIO_CONSULTAR,
-    createdAt: alta,
-  });
-  const permisoCrear = em.create(Permiso, {
-    nombre: NOMBRES_PERMISO.ENTRENAMIENTO_CREAR,
-    createdAt: alta,
-  });
-  const permisoConsultarPlan = em.create(Permiso, {
-    nombre: NOMBRES_PERMISO.PLAN_CONSULTAR,
-    createdAt: alta,
-  });
-  const rolAlumno = em.create(Rol, {
-    nombre: 'Alumno',
-    permisos: [permiso, permisoCatalogo, permisoCrear, permisoConsultarPlan],
-    createdAt: alta,
-  });
-  const rolSinPermiso = em.create(Rol, {
-    nombre: 'Sin permiso',
-    createdAt: alta,
-  });
-  const crearUsuario = (nombre: string, rol: Rol) => {
-    const usuario = Usuario.crear({
-      email: `${nombre}@gym.test`,
-      passwordHash: 'hash',
-      rol,
-    });
-    usuario.createdAt = alta;
-    return usuario;
-  };
-
-  const rolProfesor = em.create(Rol, {
-    nombre: 'Profesor',
-    permisos: [permiso, permisoCrear],
-    createdAt: alta,
-  });
-  const crearProfesor = (nombre: string, numeroDocumento: string) => {
-    const perfil = Profesor.crear({
-      usuario: crearUsuario(nombre, rolProfesor),
-      nombre,
-      fechaNacimiento: '1980-01-01',
-      numeroDocumento,
-      numeroTelefono: '123',
-      fechaIngreso: alta,
-    });
-    perfil.createdAt = alta;
-    em.persist(perfil);
-    return perfil;
-  };
-  const profesor = crearProfesor('Profesor', '100');
-
-  const crearAlumno = (
-    nombre: string,
-    numeroDocumento: string,
-    rol = rolAlumno,
-  ) => {
-    const perfil = Alumno.crear({
-      usuario: crearUsuario(nombre, rol),
-      nombre,
-      fechaNacimiento: '2000-01-01',
-      numeroDocumento,
-      numeroTelefono: '456',
-      fechaIngreso: alta,
-    });
-    perfil.createdAt = alta;
-    em.persist(perfil);
-    return perfil;
-  };
-  const alumno = crearAlumno('Alumno', '200');
-  alumno.profesorAsignado = profesor;
-  const sinProfesor = crearAlumno('SinProfesor', '201');
-  const sinPermiso = crearAlumno('SinPermiso', '202', rolSinPermiso);
-  const baja = crearAlumno('Baja', '203');
-  baja.profesorAsignado = profesor;
-
-  const objetivo = em.create(ObjetivoPlan, {
-    nombre: 'Fuerza',
-    createdAt: alta,
-  });
-  const planPara = (
-    titular: Alumno,
-    autor = profesor,
-    numeroPlan = 1,
-    fechaDesde = '2026-01-01',
-    fechaHasta = '2026-12-31',
-  ) =>
-    em.create(Plan, {
-      fechaDesde,
-      fechaHasta,
-      fechaRegistro: alta,
-      numeroPlan,
-      alumno: titular,
-      profesor: autor,
-      objetivo,
-      createdAt: alta,
-    });
-  const plan = planPara(alumno);
-  const planSinProfesor = planPara(sinProfesor);
-  const planBaja = planPara(baja);
-  const categoria = em.create(CategoriaEjercicio, {
-    nombre: 'Fuerza',
-    createdAt: alta,
-  });
-  const unidad = em.create(Unidad, { nombre: 'Repeticiones', createdAt: alta });
-  const crearEjercicio = (nombre: string, foto: string | null = null) =>
-    em.create(Ejercicio, { nombre, categoria, unidad, foto, createdAt: alta });
-  const ejercicio = crearEjercicio('Sentadilla', CLAVE_FOTO);
-  const sinFoto = crearEjercicio('Fondos');
-  await em.flush();
-  baja.darDeBaja();
-  baja.deletedAt = alta;
-  baja.deletedById = profesor.usuario.id;
-  await em.flush();
-
-  // Cada sesión pertenece al dueño del plan y puede compartir fecha con otra.
-  const sesion = (
-    fecha: string,
-    asociado = plan,
-    comentario: string | null = null,
-  ) =>
-    em.create(Entrenamiento, {
-      fecha: new Date(fecha),
-      comentario,
-      plan: asociado,
-      alumno: asociado.alumno,
-      createdAt: alta,
-    });
-
-  const registrar = (
-    entrenamiento: Entrenamiento,
-    catalogo: Ejercicio,
-    series: { cantidad: number; peso: number | null }[],
-  ) => {
-    const ejercicioRealizado = em.create(EjercicioRealizado, {
-      entrenamiento,
-      ejercicio: catalogo,
-      createdAt: alta,
-    });
-
-    for (const serie of series) {
-      em.create(Serie, { ...serie, ejercicioRealizado, createdAt: alta });
-    }
-  };
-
-  return {
-    em,
-    profesor,
-    alumno,
-    sinProfesor,
-    sinPermiso,
-    baja,
-    plan,
-    planSinProfesor,
-    planBaja,
-    ejercicio,
-    sinFoto,
-    sesion,
-    registrar,
-    crearProfesor,
-    crearAlumno,
-    crearEjercicio,
-    planPara,
-    permisoCrear,
-    permisoConsultarPlan,
-  };
-}
-
-// El JWT de prueba pasa por el guard real. El permiso se resuelve desde PostgreSQL.
-async function cookie(usuario: Usuario): Promise<string> {
-  const { secretoAccess } = leerConfiguracionSesion();
-  const jwt = await new JwtService().signAsync(
-    { sub: usuario.id, tipo: 'access' },
-    { secret: secretoAccess },
-  );
-  return `access=${jwt}`;
-}
+const prepararDatos = () => prepararDatosEntrenamientos(entorno);
 
 function historial(alumno: Alumno): string {
   return `/api/entrenamientos/historial/${alumno.id}`;
@@ -288,6 +102,7 @@ beforeAll(async () => {
       AuthModule,
       AlumnosModule,
       EntrenamientosModule,
+      SeguimientoModule,
       PlanesModule,
     ],
   }).compile();
@@ -309,6 +124,251 @@ afterAll(async () => {
   if (s3mock) await cerrarS3Mock(s3mock);
   if (entorno) await cerrarPostgres(entorno);
   vi.unstubAllEnvs();
+});
+
+describe('Seguimiento de entrenamientos', () => {
+  const rango = { fechaDesde: '2026-01-05', fechaHasta: '2026-01-31' };
+  const rutas = (alumnoId: number, ejercicioId: number) => [
+    `/api/seguimiento/asistencias/${alumnoId}`,
+    `/api/seguimiento/record/${alumnoId}/${ejercicioId}`,
+    `/api/seguimiento/evolucion/${alumnoId}/${ejercicioId}`,
+  ];
+
+  it('[HU 11–13, RN-35] autoriza al titular y al profesor asignado incluso durante la baja', async () => {
+    const {
+      alumno,
+      profesor,
+      baja,
+      sinProfesor,
+      ejercicio,
+      em,
+      crearProfesor,
+      planBaja,
+      sesion,
+      registrar,
+    } = await prepararDatos();
+    const ajeno = crearProfesor('Ajeno', '999');
+    const historica = sesion('2026-01-05T12:00Z', planBaja);
+    registrar(historica, ejercicio, [{ peso: 60, cantidad: 5 }]);
+    await em.flush();
+    const cliente = request(app.getHttpServer());
+    for (const titular of [alumno, baja]) {
+      for (const ruta of rutas(titular.id, ejercicio.id)) {
+        await cliente.get(ruta).expect(401);
+        for (const perfil of [ajeno, sinProfesor, baja]) {
+          await cliente
+            .get(ruta)
+            .set('Cookie', await cookie(perfil.usuario))
+            .expect(403);
+        }
+        const respuesta = await cliente
+          .get(ruta)
+          .set('Cookie', await cookie(profesor.usuario))
+          .expect(200);
+        if (titular === baja && ruta.includes('record'))
+          expect(respuesta.body.record.peso).toBe(60);
+      }
+    }
+    for (const ruta of rutas(2147483647, ejercicio.id))
+      await cliente
+        .get(ruta)
+        .set('Cookie', await cookie(profesor.usuario))
+        .expect(403);
+  });
+
+  it('[HU 11–13] valida filtros e identificadores y distingue resultados vacíos de ejercicios inexistentes', async () => {
+    const { sinPermiso, ejercicio } = await prepararDatos();
+    const [asistencias, record, evolucion] = rutas(sinPermiso.id, ejercicio.id);
+    const acceso = await cookie(sinPermiso.usuario);
+    const get = (ruta: string) =>
+      request(app.getHttpServer()).get(ruta).set('Cookie', acceso);
+    await get(asistencias).expect(200, { fechas: [] });
+    await get(record).expect(200, { record: null });
+    await get(evolucion).expect(200, {
+      series: [],
+      primera: null,
+      ultima: null,
+    });
+    for (const ruta of rutas(0, ejercicio.id)) await get(ruta).expect(400);
+    for (const ruta of rutas(sinPermiso.id, 1.5).slice(1))
+      await get(ruta).expect(400);
+    for (const ruta of rutas(sinPermiso.id, 2147483647).slice(1))
+      await get(ruta).expect(404);
+    for (const filtro of [
+      { agruparPor: 'dia' },
+      { fechaDesde: '2026-02-30' },
+      { fechaDesde: '2026-02-01', fechaHasta: '2026-01-31' },
+    ])
+      await get(evolucion).query(filtro).expect(400);
+  });
+
+  it('[HU 12 y 13] excluye ejecuciones y series dadas de baja de las dos consultas', async () => {
+    const { alumno, ejercicio, em, sesion, registrar } = await prepararDatos();
+    const descartada = sesion('2026-01-06T10:00Z');
+    const vigente = sesion('2026-01-07T10:00Z');
+    registrar(descartada, ejercicio, [{ cantidad: 4, peso: 100 }]);
+    registrar(vigente, ejercicio, [
+      { cantidad: 8, peso: 70 },
+      { cantidad: 6, peso: 90 },
+    ]);
+    await em.flush();
+    const realizado = await em.findOneOrFail(EjercicioRealizado, {
+      entrenamiento: descartada,
+    });
+    const serie = await em.findOneOrFail(Serie, { peso: 90 });
+    for (const registro of [realizado, serie]) {
+      registro.deletedAt = new Date('2026-01-08T10:00Z');
+      registro.deletedById = alumno.usuario.id;
+    }
+    await em.flush();
+    const [, record, evolucion] = rutas(alumno.id, ejercicio.id);
+    const acceso = await cookie(alumno.usuario);
+    const cliente = request(app.getHttpServer());
+    const mejorSerie = {
+      fecha: vigente.fecha.toISOString(),
+      cantidad: 8,
+      peso: 70,
+    };
+    await cliente
+      .get(record)
+      .set('Cookie', acceso)
+      .expect(200, { record: mejorSerie });
+    await cliente
+      .get(evolucion)
+      .set('Cookie', acceso)
+      .query(rango)
+      .expect(200, {
+        series: [mejorSerie],
+        primera: mejorSerie,
+        ultima: mejorSerie,
+      });
+  });
+
+  it('[HU 13] incluye seis meses desde el último día disponible y omite meses sin sesiones', async () => {
+    const { alumno, ejercicio, em, sesion, registrar } = await prepararDatos();
+    for (const fecha of [
+      '2026-02-28T02:59Z',
+      '2026-02-28T03:00Z',
+      '2026-08-31T12:00Z',
+      '2026-09-01T03:00Z',
+    ]) {
+      registrar(sesion(fecha), ejercicio, [{ cantidad: 8, peso: null }]);
+    }
+    await em.flush();
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-09-01T02:00Z') });
+    try {
+      const respuesta = await request(app.getHttpServer())
+        .get(rutas(alumno.id, ejercicio.id)[2])
+        .set('Cookie', await cookie(alumno.usuario))
+        .query({ agruparPor: 'mes' })
+        .expect(200);
+      expect(respuesta.body.series).toEqual([
+        {
+          fecha: '2026-02-28T03:00:00.000Z',
+          cantidad: 8,
+          peso: null,
+          intervalo: { desde: '2026-02-28', hasta: '2026-02-28' },
+        },
+        {
+          fecha: '2026-08-31T12:00:00.000Z',
+          cantidad: 8,
+          peso: null,
+          intervalo: { desde: '2026-08-01', hasta: '2026-08-31' },
+        },
+      ]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('[HU 11–13, RN-40 a RN-42] recorta días argentinos y conserva los extremos al agrupar', async () => {
+    const {
+      alumno,
+      ejercicio,
+      sinFoto,
+      em,
+      planSinProfesor,
+      planPara,
+      profesor,
+      sesion,
+      registrar,
+    } = await prepararDatos();
+    const anterior = planPara(alumno, profesor, 2, '2025-01-01', '2025-12-31');
+    registrar(sesion('2025-12-01T10:00Z', anterior), ejercicio, [
+      { cantidad: 4, peso: 90 },
+    ]);
+    registrar(sesion('2026-01-06T12:00Z', planSinProfesor), ejercicio, [
+      { cantidad: 5, peso: 120 },
+    ]);
+    const baja = sesion('2026-01-06T11:00Z');
+    baja.deletedAt = alta;
+    baja.deletedById = profesor.usuario.id;
+    registrar(baja, ejercicio, [{ cantidad: 5, peso: 110 }]);
+    const primera = sesion('2026-01-05T03:00Z');
+    registrar(primera, sinFoto, [{ cantidad: 1, peso: 150 }]);
+    registrar(primera, ejercicio, [
+      { cantidad: 8, peso: 60 },
+      { cantidad: 12, peso: null },
+    ]);
+    const pico = sesion('2026-01-09T12:00Z');
+    registrar(pico, ejercicio, [{ cantidad: 5, peso: 70 }]);
+    const ultima = sesion('2026-02-01T02:59:59Z');
+    registrar(ultima, ejercicio, [{ cantidad: 7, peso: 65.25 }]);
+    registrar(sesion('2026-02-01T03:00Z'), ejercicio, [
+      { cantidad: 6, peso: 80 },
+    ]);
+    await em.flush();
+    const [asistencias, record, evolucion] = rutas(alumno.id, ejercicio.id);
+    const acceso = await cookie(alumno.usuario);
+    const get = (ruta: string) =>
+      request(app.getHttpServer()).get(ruta).set('Cookie', acceso);
+    await get(record).expect(200, {
+      record: { fecha: '2025-12-01T10:00:00.000Z', cantidad: 4, peso: 90 },
+    });
+    const asistencia = await get(asistencias)
+      .query({ ...rango, agruparPor: 'semana' })
+      .expect(200);
+    expect(asistencia.body.fechas).toEqual(
+      [primera, pico, ultima].map((e) => e.fecha.toISOString()),
+    );
+    expect(
+      asistencia.body.agrupacion.map((g: { cantidad: number }) => g.cantidad),
+    ).toEqual([2, 0, 0, 1]);
+    const mejoresSeries = [
+      { fecha: primera.fecha.toISOString(), cantidad: 8, peso: 60 },
+      { fecha: pico.fecha.toISOString(), cantidad: 5, peso: 70 },
+      { fecha: ultima.fecha.toISOString(), cantidad: 7, peso: 65.25 },
+    ];
+    for (const [agruparPor, series] of Object.entries({
+      ninguno: mejoresSeries,
+      semana: [
+        {
+          ...mejoresSeries[1],
+          intervalo: { desde: '2026-01-05', hasta: '2026-01-11' },
+        },
+        {
+          ...mejoresSeries[2],
+          intervalo: { desde: '2026-01-26', hasta: '2026-01-31' },
+        },
+      ],
+      mes: [
+        {
+          ...mejoresSeries[1],
+          intervalo: { desde: rango.fechaDesde, hasta: rango.fechaHasta },
+        },
+      ],
+    })) {
+      await get(evolucion)
+        .query({ ...rango, agruparPor })
+        .expect(200, {
+          series,
+          primera: mejoresSeries[0],
+          ultima: mejoresSeries[2],
+        });
+    }
+    const porDefecto = await get(evolucion).query(rango).expect(200);
+    expect(porDefecto.body.series).toEqual(mejoresSeries);
+  });
 });
 
 describe('Baja administrativa de alumnos', () => {

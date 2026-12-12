@@ -737,3 +737,33 @@ El rol Alumno requiere `entrenamiento:consultar` y `ejercicio:consultar`. El rol
 Para servir esos datos al frontend local, iniciá el backend con `node --env-file=.env.local dist/main.js`.
 
 Con Ana, el historial muestra 10 entrenamientos en la primera página y 2 en la segunda. El filtro del 1 de junio de 2026 incluye ambos extremos del día. El rango del 3 al 4 de junio queda vacío. La última carga de «Sentadilla completa con barra» es del 2 de julio de 2026, aunque haya una sesión posterior con otros ejercicios. Con Bruno, el historial cabe en una sola página.
+
+### Datos para probar el seguimiento (HU 11 a 13)
+
+En la base de desarrollo, con las migraciones aplicadas, `ADMIN_INICIAL_EMAIL` debe corresponder al administrador activo. Para una base nueva, ejecutar en orden:
+
+```sh
+yarn db:seed catalogo-identidad
+yarn db:seed usuario-inicial
+yarn db:seed catalogo
+yarn db:seed seguimiento
+```
+
+Si ya están cargados el administrador, los roles y el catálogo, alcanza con el último comando. El seed comprueba el lote al repetirlo. Si cambiaste una asignación o agregaste un entrenamiento durante una prueba, conservá esos datos o usá una base de demostración nueva para volver al escenario inicial.
+
+Cada correo usa el nombre en minúsculas seguido de `@seguimiento.example.test`. La contraseña inicial es el documento.
+
+| Cuenta | Documento | Estado inicial |
+| --- | --- | --- |
+| Juan | 99201001 | Profesor de Alex y Pedro |
+| Marcos | 99201002 | Profesor de Ale |
+| Laura | 99201003 | Profesora de Bruno |
+| Alex | 99202001 | 50 entrenamientos finalizados |
+| Pedro | 99202002 | 2 entrenamientos de sentadilla |
+| Ale | 99202003 | 2 entrenamientos de press de banca |
+| Lucas | 99202004 | Sin profesor y sin entrenamientos |
+| Bruno | 99202005 | Dado de baja, con dos entrenamientos consultables por Laura |
+
+Ingresá como `alex@seguimiento.example.test` y consultá del 11/06/2026 al 11/12/2026, inclusive. Para “Press de banca” seleccioná **Press de banca con barra**. El resultado inicial es 50 asistencias, 45 marcas y un récord de 100 kg × 8 del 2 de noviembre. Los otros nombres del catálogo son **Dominada**, **Sentadilla completa con barra** y **Press de hombros sentado con mancuernas** (ejercicio sin registros usado para el ejemplo “Press militar”).
+
+Para SEG-COM-07, abrí el formulario de Alex y cargá una serie de press de banca de 120 kg × 8. Podés comprobar el historial antes de finalizar. Para reproducir exactamente la matriz, la hora del **servidor de pruebas** al finalizar debe ser el 11/12/2026 a las 18:00 de Argentina. El endpoint asigna ese instante. Al volver a consultar el mismo período, Alex tiene 51 asistencias, 46 marcas y el nuevo récord. La [matriz completa](docs/casos-de-prueba-seguimiento-final.md) contiene las fechas y resultados de cada caso.

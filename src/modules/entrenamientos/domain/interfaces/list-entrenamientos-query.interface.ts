@@ -1,7 +1,6 @@
-/** Los extremos son días del calendario argentino y ambos se incluyen. */
-export interface ListEntrenamientosQuery {
+import type { Periodo } from '../../../../common/domain/tiempo/periodo.interface.js';
+
+export interface ListEntrenamientosQuery extends Partial<Periodo> {
   page: number;
   limit: number;
-  desde?: string;
-  hasta?: string;
 }
