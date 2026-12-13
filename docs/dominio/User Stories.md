@@ -101,12 +101,14 @@ Como profesor, quiero consultar qué alumnos no tienen plan o lo están por term
 
 #### Criterios de aceptación
 
-- El sistema debe listar a los alumnos activos del profesor que no tienen un plan vigente.
-- El sistema debe listar a los alumnos activos del profesor cuyo plan vigente termina dentro de los próximos N días (7 por defecto), pudiendo seleccionar el valor de N.
-- El sistema no debe incluir a alumnos con un plan posterior ya cargado con fecha de inicio en la semana próxima a la finalización de su plan.
+- El sistema debe listar a los alumnos activos del profesor que no tienen un plan vigente hoy. Se consideran “sin plan” aun cuando el alumno tenga planes futuros o finalizados: la condición depende de que ninguno esté vigente en la fecha actual.
+- El sistema debe listar a los alumnos activos del profesor cuyo plan vigente termina dentro de los próximos N días, con la ventana inclusiva `hoy..hoy+N` (7 por defecto), pudiendo seleccionar el valor de N.
+- El sistema no debe incluir como “por terminar” a un alumno que tiene un plan posterior ya cargado con fecha de inicio en la semana calendario lunes–domingo inmediatamente siguiente a la finalización de su plan vigente. Esta exclusión aplica únicamente a “por terminar”, nunca a “sin plan”.
 - El sistema no debe incluir a alumnos dados de baja.
 - El sistema debe indicar para cada alumno si está “sin plan” o “por terminar” y, en ese caso, la fecha de fin.
 - Si no hay alumnos en esas condiciones, el sistema debe informarlo.
+
+Ejemplo de la semana próxima (RN-40): si el plan vigente termina el domingo 8 de marzo de 2026, la semana próxima es de lunes 9 a domingo 15 de marzo; un plan posterior que inicia el 10 de marzo excluye al alumno de “por terminar”.
 
 ### HU 6 - Modificar plan
 

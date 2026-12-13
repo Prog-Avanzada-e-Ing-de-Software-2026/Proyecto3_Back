@@ -30,7 +30,6 @@ import { EntrenamientosController } from './presentation/entrenamientos.controll
     MikroOrmModule.forFeature([Entrenamiento]),
   ],
   controllers: [EntrenamientosController],
-  exports: [ListFechasEntrenamientosUseCase, ListSeriesEjercicioUseCase],
   providers: [
     ListFechasEntrenamientosUseCase,
     ListSeriesEjercicioUseCase,
@@ -46,6 +45,10 @@ import { EntrenamientosController } from './presentation/entrenamientos.controll
       useClass: MikroOrmEntrenamientoRepository,
     },
   ],
-  exports: [ExistsEntrenamientosByPlanUseCase],
+  exports: [
+    ListFechasEntrenamientosUseCase,
+    ListSeriesEjercicioUseCase,
+    ExistsEntrenamientosByPlanUseCase,
+  ],
 })
 export class EntrenamientosModule {}
