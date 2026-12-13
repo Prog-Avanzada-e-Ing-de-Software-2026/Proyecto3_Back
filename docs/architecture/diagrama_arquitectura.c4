@@ -60,15 +60,6 @@ model {
     }
   }
 
-  queries = component 'Queries' {
-    technology 'MikroORM'
-    summary 'Una por lectura'
-    description 'Una query por lectura: modelos de lectura y proyecciones.'
-    style {
-      color indigo
-    }
-  }
-
   aggregates = component 'Agregados' {
     technology 'TypeScript'
     summary 'Entidades y VO'
@@ -115,13 +106,10 @@ model {
   frontend -> controllers 'HTTP / JSON'
 
   controllers -> usecases 'comando'
-  controllers -> queries 'lectura'
 
   usecases -> aggregates 'invariantes'
   usecases -> interfaces 'opcional'
   usecases -> entityRepository 'persiste'
-
-  queries -> entityRepository 'proyección'
 
   repositories -[implements]-> interfaces 'implementa'
   repositories -> entityRepository 'persiste'
@@ -143,7 +131,6 @@ views {
       }
       group 'Aplicación' {
         include usecases
-        include queries
       }
       group 'Dominio' {
         include aggregates
