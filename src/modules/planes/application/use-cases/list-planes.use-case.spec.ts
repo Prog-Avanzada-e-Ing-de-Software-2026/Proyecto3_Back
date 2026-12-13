@@ -67,7 +67,7 @@ function construir(
 }
 
 describe('ListPlanesUseCase', () => {
-  it('proyecta la página con el autor, la situación, las semanas y los días', async () => {
+  it('[PLAN-HIST-08] [HU-4] proyecta la página con el autor, la situación, las semanas y los días', async () => {
     const { caso, listar, resolve } = construir(
       { tipo: 'profesor', id: 10 },
       [plan()],
@@ -115,7 +115,7 @@ describe('ListPlanesUseCase', () => {
     });
   });
 
-  it('filtra el historial del alumno cuando se indica', async () => {
+  it('[PLAN-HIST-01] [HU-4] filtra el historial del alumno cuando se indica', async () => {
     const { caso, listar, findAlumnoExecute } = construir(
       { tipo: 'profesor', id: 10 },
       [plan()],
@@ -131,7 +131,7 @@ describe('ListPlanesUseCase', () => {
     );
   });
 
-  it('rechaza el historial de un alumno no asignado', async () => {
+  it('[PLAN-HIST-04] [HU-4] rechaza el historial de un alumno no asignado', async () => {
     const { caso, listar } = construir(
       { tipo: 'profesor', id: 10 },
       [],

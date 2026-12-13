@@ -23,7 +23,7 @@ function construir(
 }
 
 describe('ListAlumnosAsignadosUseCase', () => {
-  it('resuelve el profesor autenticado y lista solo sus alumnos', async () => {
+  it('[ALUM-CONSULTA-01] [HU-22] resuelve el profesor autenticado y lista solo sus alumnos', async () => {
     const page = toPage([alumno(2, 'Sofía Pérez')], 1, { page: 1, limit: 10 });
     const executeProfesor = vi.fn().mockResolvedValue({ id: 7 });
     const profesor = {
@@ -55,7 +55,7 @@ describe('ListAlumnosAsignadosUseCase', () => {
     });
   });
 
-  it('[RN-10] rechaza a un actor sin perfil de profesor activo', async () => {
+  it('[ALUM-CONSULTA-01] [HU-22] [RN-10] rechaza a un actor sin perfil de profesor activo', async () => {
     const profesor = {
       execute: vi.fn().mockResolvedValue(null),
     } as unknown as FindProfesorActivoByUsuarioIdUseCase;
@@ -70,5 +70,30 @@ describe('ListAlumnosAsignadosUseCase', () => {
       categoria: 'prohibido',
     });
     expect(listar).not.toHaveBeenCalled();
+  });
+
+  it('[ALUM-CONSULTA-02] [HU-22] propaga al puerto la inclusión de inactivos', async () => {
+    const page = toPage([alumno(3, 'Sofía Baja')], 1, {
+      page: 1,
+      limit: 10,
+    });
+    const profesor = {
+      execute: vi.fn().mockResolvedValue({ id: 7 }),
+    } as unknown as FindProfesorActivoByUsuarioIdUseCase;
+    const listar = vi.fn().mockResolvedValue(page);
+    const reader = { listarAsignados: listar } as unknown as IAlumnoRepository;
+
+    await construir(profesor, reader).execute(
+      { page: 1, limit: 10, incluirInactivos: 'true' },
+      99,
+    );
+
+    expect(listar).toHaveBeenCalledWith({
+      profesorId: 7,
+      nombre: undefined,
+      incluirInactivos: true,
+      page: 1,
+      limit: 10,
+    });
   });
 });

@@ -190,7 +190,7 @@ function lector() {
 }
 
 describe('listado y detalle de planes', () => {
-  it('el profesor ve solo los planes de sus alumnos asignados', async () => {
+  it('[PLAN-HIST-04] [HU-4] el profesor ve solo los planes de sus alumnos asignados', async () => {
     const semilla = await seed();
     const plan1 = await registrarPlan(
       semilla,
@@ -219,7 +219,7 @@ describe('listado y detalle de planes', () => {
     expect(pagina.total).toBe(2);
   });
 
-  it('el alumno ve sus propios planes y se excluyen los dados de baja', async () => {
+  it('[PLAN-HIST-04] [HU-4] el alumno ve sus propios planes y se excluyen los dados de baja', async () => {
     const semilla = await seed();
     const plan1 = await registrarPlan(
       semilla,
@@ -248,7 +248,7 @@ describe('listado y detalle de planes', () => {
     expect(pagina.total).toBe(1);
   });
 
-  it('pagina el listado con orden por fecha descendente e identificador', async () => {
+  it('[PLAN-HIST-06] [HU-4] pagina el listado con orden por fecha descendente e identificador', async () => {
     const semilla = await seed();
     const plan1 = await registrarPlan(
       semilla,
@@ -273,7 +273,7 @@ describe('listado y detalle de planes', () => {
     expect(segunda.items.map((item) => item.id)).toEqual([plan1.id]);
   });
 
-  it('el historial por alumno incluye planes de cualquier autor asignado', async () => {
+  it('[PLAN-HIST-01] [HU-4] el historial por alumno incluye planes de cualquier autor asignado', async () => {
     const semilla = await seed();
     const plan1 = await registrarPlan(
       semilla,
@@ -308,7 +308,7 @@ describe('listado y detalle de planes', () => {
     expect(pagina.total).toBe(2);
   });
 
-  it('al reasignar el alumno, el profesor anterior pierde el acceso y el nuevo ve todo el historial', async () => {
+  it('[PLAN-HIST-02] [HU-4] al reasignar el alumno, el profesor anterior pierde el acceso y el nuevo ve todo el historial', async () => {
     const semilla = await seed();
     const plan1 = await registrarPlan(
       semilla,
@@ -357,7 +357,7 @@ describe('listado y detalle de planes', () => {
     expect(delNuevo.total).toBe(2);
   });
 
-  it('el listado general incluye los planes de los alumnos asignados sin importar el autor', async () => {
+  it('[PLAN-HIST-03] [HU-4] el listado general incluye los planes de los alumnos asignados sin importar el autor', async () => {
     const semilla = await seed();
     const propio = await registrarPlan(
       semilla,
