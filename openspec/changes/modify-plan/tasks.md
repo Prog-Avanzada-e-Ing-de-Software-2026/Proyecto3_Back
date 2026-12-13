@@ -19,7 +19,7 @@
 
 - [x] 4.1 Escribir primero las pruebas de `UpdatePlanDto` y del detalle con `situacion`; verificado con la suite y el e2e.
 - [x] 4.2 Implementar `UpdatePlanDto`, agregar `situacion` a `PlanDetalladoResult` y al mapper; verificado con las pruebas del punto 4.1.
-- [x] 4.3 Escribir primero las pruebas HTTP de `PUT /api/planes/:planId`: `200`, `400`, `401`, `403`, `404` y `409`; verificado en `test/planes.e2e-spec.ts` (9 escenarios).
+- [x] 4.3 Escribir primero las pruebas HTTP de `PUT /api/planes/:planId`: `200`, `400`, `401`, `403`, `404` y `409`; verificado en `../../../test/integration/planes.spec.ts` (9 escenarios).
 - [x] 4.4 Implementar la ruta en `PlanesController` con `plan:editar`, Swagger y el registro de `UpdatePlanUseCase` en `PlanesModule`; verificado con las pruebas del punto 4.3.
 
 ## 5. Verificación de integración

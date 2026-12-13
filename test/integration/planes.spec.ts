@@ -8,36 +8,36 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   OBJECT_STORAGE,
   type IObjectStorage,
-} from '../src/common/application/storage/object-storage.interface.js';
-import { fechaHoyArgentina } from '../src/common/application/tiempo/fecha-hoy-argentina.js';
-import { GlobalExceptionFilter } from '../src/common/presentation/global-exception.filter.js';
-import { crearValidationPipe } from '../src/common/presentation/validation/validation-pipe.js';
-import { AlumnosModule } from '../src/modules/alumnos/alumnos.module.js';
-import { Alumno } from '../src/modules/alumnos/domain/entities/alumno.entity.js';
-import { AuthModule } from '../src/modules/auth/auth.module.js';
-import { NOMBRES_PERMISO, NOMBRES_ROL } from '../src/modules/auth/domain/catalogos.js';
-import { Permiso } from '../src/modules/auth/domain/entities/permiso.entity.js';
-import { Rol } from '../src/modules/auth/domain/entities/rol.entity.js';
-import { Usuario } from '../src/modules/auth/domain/entities/usuario.entity.js';
-import { Argon2PasswordHasher } from '../src/modules/auth/infrastructure/services/argon2-password-hasher.js';
-import { CatalogoModule } from '../src/modules/catalogo/catalogo.module.js';
-import { CategoriaEjercicio } from '../src/modules/catalogo/categorias-ejercicio/domain/entities/categoria-ejercicio.entity.js';
-import { Ejercicio } from '../src/modules/catalogo/ejercicios/domain/entities/ejercicio.entity.js';
-import { ObjetivoPlan } from '../src/modules/catalogo/objetivos-plan/domain/entities/objetivo-plan.entity.js';
-import { Unidad } from '../src/modules/catalogo/unidades/domain/entities/unidad.entity.js';
-import { Entrenamiento } from '../src/modules/entrenamientos/domain/entities/entrenamiento.entity.js';
-import { Plan } from '../src/modules/planes/domain/entities/plan.entity.js';
-import { rangoSemanaProxima } from '../src/modules/planes/domain/services/semana-proxima.js';
-import { PlanesModule } from '../src/modules/planes/planes.module.js';
-import { Profesor } from '../src/modules/profesores/domain/entities/profesor.entity.js';
-import { ProfesoresModule } from '../src/modules/profesores/profesores.module.js';
+} from '../../src/common/application/storage/object-storage.interface.js';
+import { fechaHoyArgentina } from '../../src/common/application/tiempo/fecha-hoy-argentina.js';
+import { GlobalExceptionFilter } from '../../src/common/presentation/global-exception.filter.js';
+import { crearValidationPipe } from '../../src/common/presentation/validation/validation-pipe.js';
+import { AlumnosModule } from '../../src/modules/alumnos/alumnos.module.js';
+import { Alumno } from '../../src/modules/alumnos/domain/entities/alumno.entity.js';
+import { AuthModule } from '../../src/modules/auth/auth.module.js';
+import { NOMBRES_PERMISO, NOMBRES_ROL } from '../../src/modules/auth/domain/catalogos.js';
+import { Permiso } from '../../src/modules/auth/domain/entities/permiso.entity.js';
+import { Rol } from '../../src/modules/auth/domain/entities/rol.entity.js';
+import { Usuario } from '../../src/modules/auth/domain/entities/usuario.entity.js';
+import { Argon2PasswordHasher } from '../../src/modules/auth/infrastructure/services/argon2-password-hasher.js';
+import { CatalogoModule } from '../../src/modules/catalogo/catalogo.module.js';
+import { CategoriaEjercicio } from '../../src/modules/catalogo/categorias-ejercicio/domain/entities/categoria-ejercicio.entity.js';
+import { Ejercicio } from '../../src/modules/catalogo/ejercicios/domain/entities/ejercicio.entity.js';
+import { ObjetivoPlan } from '../../src/modules/catalogo/objetivos-plan/domain/entities/objetivo-plan.entity.js';
+import { Unidad } from '../../src/modules/catalogo/unidades/domain/entities/unidad.entity.js';
+import { Entrenamiento } from '../../src/modules/entrenamientos/domain/entities/entrenamiento.entity.js';
+import { Plan } from '../../src/modules/planes/domain/entities/plan.entity.js';
+import { rangoSemanaProxima } from '../../src/modules/planes/domain/services/semana-proxima.js';
+import { PlanesModule } from '../../src/modules/planes/planes.module.js';
+import { Profesor } from '../../src/modules/profesores/domain/entities/profesor.entity.js';
+import { ProfesoresModule } from '../../src/modules/profesores/profesores.module.js';
 import {
   cerrarPostgres,
   configuracionOrm,
   iniciarPostgres,
   vaciarTablas,
-} from './support/postgres.js';
-import type { EntornoPostgres } from './support/postgres.js';
+} from '../support/postgres.js';
+import type { EntornoPostgres } from '../support/postgres.js';
 
 const CLAVE = '30123456';
 const alta = new Date('2026-01-01T10:00:00Z');
