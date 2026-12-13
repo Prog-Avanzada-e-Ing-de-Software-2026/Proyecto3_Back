@@ -101,12 +101,14 @@ Como profesor, quiero consultar qué alumnos no tienen plan o lo están por term
 
 #### Criterios de aceptación
 
-- El sistema debe listar a los alumnos activos del profesor que no tienen un plan vigente.
-- El sistema debe listar a los alumnos activos del profesor cuyo plan vigente termina dentro de los próximos N días (7 por defecto), pudiendo seleccionar el valor de N.
-- El sistema no debe incluir a alumnos con un plan posterior ya cargado con fecha de inicio en la semana próxima a la finalización de su plan.
+- El sistema debe listar a los alumnos activos del profesor que no tienen un plan vigente hoy. Se consideran “sin plan” aun cuando el alumno tenga planes futuros o finalizados: la condición depende de que ninguno esté vigente en la fecha actual.
+- El sistema debe listar a los alumnos activos del profesor cuyo plan vigente termina dentro de los próximos N días, con la ventana inclusiva `hoy..hoy+N` (7 por defecto), pudiendo seleccionar el valor de N.
+- El sistema no debe incluir como “por terminar” a un alumno que tiene un plan posterior ya cargado con fecha de inicio en la semana calendario lunes–domingo inmediatamente siguiente a la finalización de su plan vigente. Esta exclusión aplica únicamente a “por terminar”, nunca a “sin plan”.
 - El sistema no debe incluir a alumnos dados de baja.
 - El sistema debe indicar para cada alumno si está “sin plan” o “por terminar” y, en ese caso, la fecha de fin.
 - Si no hay alumnos en esas condiciones, el sistema debe informarlo.
+
+Ejemplo de la semana próxima (RN-40): si el plan vigente termina el domingo 8 de marzo de 2026, la semana próxima es de lunes 9 a domingo 15 de marzo; un plan posterior que inicia el 10 de marzo excluye al alumno de “por terminar”.
 
 ### HU 6 - Modificar plan
 
@@ -216,7 +218,7 @@ Como alumno o profesor, quiero consultar las fechas en que un alumno entrenó y 
 
 ### HU 12 - Consultar record histórico por ejercicio
 
-Como alumno o profesor, quiero ver el récord histórico de un alumno en un ejercicio, para conocer su mejor marca y motivar su progreso.
+Como alumno o profesor, quiero ver el récord histórico de un alumno en un ejercicio, para conocer su mejor serie y motivar su progreso.
 
 **Estimación:** 1 story points.
 
@@ -245,8 +247,9 @@ Como alumno o profesor, quiero ver la evolución de un alumno en un ejercicio du
 - El sistema no debe permitir acceder a información de un alumno a otro alumno ni a un profesor que no lo tenga asignado.
 - El sistema debe permitir seleccionar un ejercicio, buscándolo por nombre, y un período (fecha desde y hasta).
 - La fecha hasta es por defecto la fecha actual y la fecha desde es por defecto 6 meses antes de la fecha actual.
-- El sistema debe mostrar, por cada entrenamiento finalizado del período en que se realizó el ejercicio, la fecha y su mejor serie, ordenados cronológicamente.
-- El sistema debe mostrar la variación entre la primera y la última mejor serie del período.
+- El sistema debe permitir seleccionar el agrupamiento de la evolución: ninguno, por semana o por mes. Si no se indica, se muestran las mejores series de cada entrenamiento. La agrupación semanal considera semanas de lunes a domingo y la mensual, meses calendario. En todos los casos, las mejores series se ordenan cronológicamente y muestran fecha, cantidad y peso.
+- Solo se muestran los intervalos con registros del ejercicio. Cada punto agrupado representa la mejor serie de esos entrenamientos e identifica en el gráfico el intervalo cubierto dentro del filtro al consultar el punto.
+- El sistema debe mostrar la mejor serie del primer entrenamiento y la mejor serie del último entrenamiento del período que incluyan el ejercicio, con su fecha, cantidad y peso.
 - Si no hay registros en el período, el sistema debe informarlo.
 - Los datos de mejor serie por ejercicio deben poder verse en formato de lista o en un gráfico.
 

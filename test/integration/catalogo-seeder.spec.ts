@@ -392,3 +392,42 @@ describe('seed de planes', () => {
     expect(await connection().execute('select id from plan')).toHaveLength(2);
   });
 });
+
+describe('seed de seguimiento', () => {
+  it('reconoce el lote completo al repetir y conserva las identidades e historiales', async () => {
+    await seed('catalogo');
+    await Promise.all([seed('seguimiento'), seed('seguimiento')]);
+    const rows = await orm.em
+      .getConnection()
+      .execute(
+        'select a.nombre, count(e.id)::int as cantidad from alumno a left join entrenamiento e on e.alumno_id=a.id group by a.nombre order by a.nombre',
+      );
+    expect(rows).toEqual([
+      { nombre: 'Ale', cantidad: 2 },
+      { nombre: 'Alex', cantidad: 50 },
+      { nombre: 'Bruno', cantidad: 2 },
+      { nombre: 'Lucas', cantidad: 0 },
+      { nombre: 'Pedro', cantidad: 2 },
+    ]);
+  });
+  it('revierte las identidades nuevas si falta una referencia del catálogo', async () => {
+    await expect(seed('seguimiento')).rejects.toThrow();
+    expect(
+      await orm.em.getConnection().execute('select id from profesor'),
+    ).toEqual([]);
+    expect(
+      await orm.em.getConnection().execute('select email from usuario'),
+    ).toEqual([{ email }]);
+  });
+  it('detecta una colisión con una cuenta preexistente sin adoptar su identidad', async () => {
+    await seed('catalogo');
+    const db = orm.em.getConnection();
+    await db.execute(
+      "insert into usuario(email,password_hash,rol_id,created_at) select 'alex@seguimiento.example.test',password_hash,rol_id,created_at from usuario where email=?",
+      [email],
+    );
+    await expect(seed('seguimiento')).rejects.toThrow(/Conflicto/);
+    expect(await db.execute('select id from alumno')).toEqual([]);
+    expect(await db.execute('select id from entrenamiento')).toEqual([]);
+  });
+});

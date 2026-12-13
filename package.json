@@ -21,6 +21,8 @@
     "test:cov": "vitest run --coverage",
     "test:debug": "vitest --inspect-brk --no-file-parallelism",
     "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
+    "test:cp": "vitest run --testNamePattern '\\[[A-Z]+(?:-[A-Z]+)+-[0-9]+[A-Z]?\\]'",
+    "test:cp:cov": "yarn test:cp --coverage",
     "typecheck": "tsc --noEmit",
     "db:debug": "mikro-orm debug",
     "db:migration:create": "mikro-orm migration:create",
@@ -79,7 +81,7 @@
     "testcontainers": "^12.2.1",
     "tsx": "^4.23.15",
     "typescript": "^6.0.2",
-    "vite": "^8.0.0",
+    "vite": "^8.4.2",
     "vitest": "^4.1.2"
   },
   "mikro-orm": {

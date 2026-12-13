@@ -115,6 +115,7 @@ function construir(
       listar: vi.fn(),
       save: vi.fn(),
       actualizar: vi.fn(),
+      buscarSeguimiento: vi.fn(),
     } as IPlanRepository);
   const fotoUrl = {
     execute: vi.fn(async (clave: string | null) =>
