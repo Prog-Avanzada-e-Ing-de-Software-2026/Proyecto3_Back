@@ -21,7 +21,7 @@
     "test:cov": "vitest run --coverage",
     "test:debug": "vitest --inspect-brk --no-file-parallelism",
     "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
-    "test:cp": "vitest run --testNamePattern '\\[[A-Z]+(?:-[A-Z]+)+-[0-9]+[A-Z]?\\]'",
+    "test:cp": "vitest run --testNamePattern '\\[[A-Z]+(?:-[A-Z]+)+-[0-9]+[A-Z]?(?:,\\s*[^\\]]+)?\\]'",
     "test:cp:cov": "yarn test:cp --coverage",
     "typecheck": "tsc --noEmit",
     "db:debug": "mikro-orm debug",
