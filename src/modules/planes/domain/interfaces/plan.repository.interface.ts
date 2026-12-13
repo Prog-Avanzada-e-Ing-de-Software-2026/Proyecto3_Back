@@ -1,4 +1,5 @@
 import type { Plan } from '../entities/plan.entity.js';
+import type { FilaAlumnoSeguimiento } from './alumnos-seguimiento.interface.js';
 import type { HijosDelPlanRemovidos } from './plan-edicion.interface.js';
 import type {
   ListPlanesQuery,
@@ -33,4 +34,13 @@ export interface IPlanRepository {
 
   /** Devuelve la página de planes del actor y el total filtrado. */
   listar(query: ListPlanesQuery): Promise<PlanesListados>;
+
+  /**
+   * Devuelve el seguimiento de los alumnos activos asignados al profesor: el fin
+   * de su plan vigente en `hoy` y el inicio de su próximo plan futuro.
+   */
+  buscarSeguimiento(
+    profesorId: number,
+    hoy: string,
+  ): Promise<FilaAlumnoSeguimiento[]>;
 }

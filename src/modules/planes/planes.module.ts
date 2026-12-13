@@ -8,6 +8,7 @@ import { ObjetivosPlanModule } from '../catalogo/objetivos-plan/objetivos-plan.m
 // oxlint-disable-next-line import/no-cycle -- excepción puntual resuelta con forwardRef en ambos módulos.
 import { EntrenamientosModule } from '../entrenamientos/entrenamientos.module.js';
 import { ProfesoresModule } from '../profesores/profesores.module.js';
+import { ListAlumnosSeguimientoUseCase } from './application/use-cases/list-alumnos-seguimiento.use-case.js';
 import { CreatePlanUseCase } from './application/use-cases/create-plan.use-case.js';
 import { DeletePlanUseCase } from './application/use-cases/delete-plan.use-case.js';
 import { FindPlanVigenteByAlumnoIdUseCase } from './application/use-cases/find-plan-vigente-by-alumno-id.use-case.js';
@@ -39,6 +40,7 @@ import { PlanesController } from './presentation/planes.controller.js';
     ListPlanesUseCase,
     GetPlanVigenteUseCase,
     GetPlanDetalleUseCase,
+    ListAlumnosSeguimientoUseCase,
     FindPlanVigenteByAlumnoIdUseCase,
     DeletePlanUseCase,
     UpdatePlanUseCase,
