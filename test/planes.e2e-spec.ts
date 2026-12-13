@@ -850,7 +850,7 @@ describe('GET /api/planes/:planId', () => {
 });
 
 describe('DELETE /api/planes/:planId', () => {
-  it('elimina un plan sin entrenamientos y responde 204', async () => {
+  it('[PLAN-ELIM-01] [HU-7] elimina un plan sin entrenamientos y responde 204', async () => {
     const semilla = await seed();
     const profesor = await sesionDe(semilla.profesorEmail);
     const plan = await crearPlanVigente(profesor, semilla);
@@ -859,7 +859,7 @@ describe('DELETE /api/planes/:planId', () => {
     await profesor.get(`/api/planes/${plan.id}`).expect(404);
   });
 
-  it('responde 409 cuando el plan tiene entrenamientos', async () => {
+  it('[PLAN-ELIM-02] [HU-7] responde 409 cuando el plan tiene entrenamientos', async () => {
     const semilla = await seed();
     const profesor = await sesionDe(semilla.profesorEmail);
     const plan = await crearPlanVigente(profesor, semilla);
@@ -885,13 +885,13 @@ describe('DELETE /api/planes/:planId', () => {
     await profesor.get(`/api/planes/${plan.id}`).expect(200);
   });
 
-  it('responde 401 sin sesión', async () => {
+  it('[PLAN-ELIM-03] [HU-7] responde 401 sin sesión', async () => {
     await seed();
 
     await servidor().delete('/api/planes/1').expect(401);
   });
 
-  it('responde 403 cuando la sesión no tiene plan:eliminar', async () => {
+  it('[PLAN-ELIM-03] [HU-7] responde 403 cuando la sesión no tiene plan:eliminar', async () => {
     const semilla = await seed();
     const profesor = await sesionDe(semilla.profesorEmail);
     const plan = await crearPlanVigente(profesor, semilla);
@@ -904,7 +904,7 @@ describe('DELETE /api/planes/:planId', () => {
     expect(respuesta.body.code).toBe('SIN_PERMISO');
   });
 
-  it('responde 403 cuando el plan es de un alumno no asignado', async () => {
+  it('[PLAN-ELIM-03] [HU-7] responde 403 cuando el plan es de un alumno no asignado', async () => {
     const semilla = await seed();
     const profesor = await sesionDe(semilla.profesorEmail);
     const plan = await crearPlanVigente(profesor, semilla);
@@ -917,7 +917,7 @@ describe('DELETE /api/planes/:planId', () => {
     expect(respuesta.body.code).toBe('ALUMNO_NO_ASIGNADO');
   });
 
-  it('responde 404 cuando el plan no existe', async () => {
+  it('[PLAN-ELIM-03] [HU-7] responde 404 cuando el plan no existe', async () => {
     const semilla = await seed();
     const profesor = await sesionDe(semilla.profesorEmail);
 
@@ -935,7 +935,7 @@ describe('DELETE /api/planes/:planId', () => {
 });
 
 describe('GET /api/planes/seguimiento', () => {
-  it('responde 200 con items (sin_plan y por_terminar)', async () => {
+  it('[PLAN-SEGUI-01] [HU-5] responde 200 con items (sin_plan y por_terminar)', async () => {
     const semilla = await seed();
     const profesor = await sesionDe(semilla.profesorEmail);
     const hoy = fechaHoyArgentina();
@@ -956,7 +956,7 @@ describe('GET /api/planes/seguimiento', () => {
     expect(porTerminar.fechaFin).toBe(sumarDias(hoy, 4));
   });
 
-  it('[RN-08] responde 200 con un item sin_plan cuando el alumno no tiene plan vigente', async () => {
+  it('[PLAN-SEGUI-01] [HU-5] [RN-08] responde 200 con un item sin_plan cuando el alumno no tiene plan vigente', async () => {
     const semilla = await seed();
     const profesor = await sesionDe(semilla.profesorEmail);
     // No insertar ningún plan para el alumno → sin_plan con fechaFin: null
@@ -974,7 +974,7 @@ describe('GET /api/planes/seguimiento', () => {
     expect(sinPlan.fechaFin).toBeNull();
   });
 
-  it('[RN-08] lista como sin_plan al alumno cuyo único plan es futuro', async () => {
+  it('[PLAN-SEGUI-01] [HU-5] [RN-08] lista como sin_plan al alumno cuyo único plan es futuro', async () => {
     const semilla = await seed();
     const profesor = await sesionDe(semilla.profesorEmail);
     const hoy = fechaHoyArgentina();
@@ -992,7 +992,7 @@ describe('GET /api/planes/seguimiento', () => {
     expect(item.alumno.id).toBe(semilla.alumnoId);
   });
 
-  it('[RN-08] aplica el umbral N: no lista a 7 días y sí a 10 días', async () => {
+  it('[PLAN-SEGUI-02] [HU-5] [RN-08] aplica el umbral N: no lista a 7 días y sí a 10 días', async () => {
     const semilla = await seed();
     const profesor = await sesionDe(semilla.profesorEmail);
     const hoy = fechaHoyArgentina();
@@ -1020,7 +1020,7 @@ describe('GET /api/planes/seguimiento', () => {
     });
   });
 
-  it('[RN-40] excluye el plan posterior de la semana siguiente y conserva el de la semana posterior', async () => {
+  it('[PLAN-SEGUI-03] [HU-5] [RN-40] excluye el plan posterior de la semana siguiente y conserva el de la semana posterior', async () => {
     const semilla = await seed();
     const profesor = await sesionDe(semilla.profesorEmail);
     const hoy = fechaHoyArgentina();
@@ -1063,7 +1063,7 @@ describe('GET /api/planes/seguimiento', () => {
     });
   });
 
-  it('[RN-08] no cuenta un plan dado de baja y muestra al alumno como sin_plan', async () => {
+  it('[PLAN-SEGUI-01] [HU-5] [RN-08] no cuenta un plan dado de baja y muestra al alumno como sin_plan', async () => {
     const semilla = await seed();
     const profesor = await sesionDe(semilla.profesorEmail);
     const hoy = fechaHoyArgentina();
@@ -1086,7 +1086,7 @@ describe('GET /api/planes/seguimiento', () => {
     expect(item).toMatchObject({ estado: 'sin_plan', fechaFin: null });
   });
 
-  it('[RN-34] responde 403 cuando el profesor está dado de baja', async () => {
+  it('[PLAN-SEGUI-06] [HU-5] [RN-34] responde 403 cuando el profesor está dado de baja', async () => {
     const semilla = await seed();
     const sesion = await sesionDe(semilla.profesorInactivoEmail);
 
@@ -1097,7 +1097,7 @@ describe('GET /api/planes/seguimiento', () => {
     expect(respuesta.body.code).toBe('PROFESOR_NO_ACTIVO');
   });
 
-  it('responde 200 con items vacíos cuando no hay alumnos en esas condiciones', async () => {
+  it('[PLAN-SEGUI-05] [HU-5] responde 200 con items vacíos cuando no hay alumnos en esas condiciones', async () => {
     const semilla = await seed();
     const profesor = await sesionDe(semilla.profesorEmail);
     const hoy = fechaHoyArgentina();
@@ -1111,21 +1111,21 @@ describe('GET /api/planes/seguimiento', () => {
     expect(respuesta.body).toEqual({ items: [] });
   });
 
-  it('responde 400 con dias=0', async () => {
+  it('[PLAN-SEGUI-06] [HU-5] responde 400 con dias=0', async () => {
     const semilla = await seed();
     const profesor = await sesionDe(semilla.profesorEmail);
 
     await profesor.get('/api/planes/seguimiento?dias=0').expect(400);
   });
 
-  it('responde 400 con dias=-1', async () => {
+  it('[PLAN-SEGUI-06] [HU-5] responde 400 con dias=-1', async () => {
     const semilla = await seed();
     const profesor = await sesionDe(semilla.profesorEmail);
 
     await profesor.get('/api/planes/seguimiento?dias=-1').expect(400);
   });
 
-  it('responde 400 con dias=366 y explica el máximo en español', async () => {
+  it('[PLAN-SEGUI-06] [HU-5] responde 400 con dias=366 y explica el máximo en español', async () => {
     const semilla = await seed();
     const profesor = await sesionDe(semilla.profesorEmail);
 
@@ -1138,7 +1138,7 @@ describe('GET /api/planes/seguimiento', () => {
     ]);
   });
 
-  it('responde 401 sin sesión', async () => {
+  it('[PLAN-SEGUI-06] [HU-5] responde 401 sin sesión', async () => {
     await seed();
 
     await request(app!.getHttpServer())
@@ -1146,7 +1146,7 @@ describe('GET /api/planes/seguimiento', () => {
       .expect(401);
   });
 
-  it('responde 403 sin plan:consultar', async () => {
+  it('[PLAN-SEGUI-06] [HU-5] responde 403 sin plan:consultar', async () => {
     const semilla = await seed();
     const sesion = await sesionDe(semilla.sinPermisoEmail);
 
