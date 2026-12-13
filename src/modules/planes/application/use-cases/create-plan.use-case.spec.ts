@@ -138,7 +138,7 @@ function construir(
 }
 
 describe('CreatePlanUseCase', () => {
-  it('arma el agregado, delega el registro y firma las fotos', async () => {
+  it('[PLAN-REG-01] [HU-1] arma el agregado, delega el registro y firma las fotos', async () => {
     const { caso, repositorio } = construir({
       ejercicios: [ejercicio(1, 'mov'), ejercicio(2), ejercicio(3, 'fuerza')],
     });
@@ -175,7 +175,7 @@ describe('CreatePlanUseCase', () => {
     ]);
   });
 
-  it('[RN-11] rechaza un actor sin perfil de profesor activo', async () => {
+  it('[PLAN-REG-02] [HU-1] [RN-11] rechaza un actor sin perfil de profesor activo', async () => {
     const { caso, repositorio } = construir({ profesor: null });
 
     await expect(caso.execute(dto(), 10)).rejects.toMatchObject({
@@ -186,7 +186,7 @@ describe('CreatePlanUseCase', () => {
     expect(repositorio.registrar).not.toHaveBeenCalled();
   });
 
-  it('responde 404 cuando el alumno no existe', async () => {
+  it('[PLAN-REG-03] [HU-1] responde 404 cuando el alumno no existe', async () => {
     const { caso } = construir({ alumno: null });
 
     await expect(caso.execute(dto(), 10)).rejects.toMatchObject({
@@ -195,7 +195,7 @@ describe('CreatePlanUseCase', () => {
     });
   });
 
-  it('[RN-10] responde 409 cuando el alumno está dado de baja', async () => {
+  it('[PLAN-REG-04] [HU-1] [RN-10] responde 409 cuando el alumno está dado de baja', async () => {
     const { caso } = construir({
       alumno: alumno({ activo: false, deletedAt: new Date() }),
     });
@@ -206,7 +206,7 @@ describe('CreatePlanUseCase', () => {
     });
   });
 
-  it('[RN-10] responde 409 cuando el alumno tiene baja lógica aunque esté activo', async () => {
+  it('[PLAN-REG-04] [HU-1] [RN-10] responde 409 cuando el alumno tiene baja lógica aunque esté activo', async () => {
     const { caso } = construir({
       alumno: alumno({ activo: true, deletedAt: new Date() }),
     });
@@ -217,7 +217,7 @@ describe('CreatePlanUseCase', () => {
     });
   });
 
-  it('[RN-10] responde 403 cuando el alumno pertenece a otro profesor', async () => {
+  it('[PLAN-REG-05] [HU-1] [RN-10] responde 403 cuando el alumno pertenece a otro profesor', async () => {
     const { caso } = construir({
       alumno: alumno({ profesorAsignado: { id: 77 } as Profesor }),
     });
@@ -228,7 +228,7 @@ describe('CreatePlanUseCase', () => {
     });
   });
 
-  it('responde 400 cuando el objetivo no está disponible', async () => {
+  it('[PLAN-REG-06] [HU-1] responde 400 cuando el objetivo no está disponible', async () => {
     const { caso } = construir({ objetivo: null });
 
     await expect(caso.execute(dto(), 10)).rejects.toMatchObject({
@@ -237,7 +237,7 @@ describe('CreatePlanUseCase', () => {
     });
   });
 
-  it('responde 400 cuando falta un ejercicio pedido', async () => {
+  it('[PLAN-REG-07] [HU-1] responde 400 cuando falta un ejercicio pedido', async () => {
     const { caso } = construir({ ejercicios: [ejercicio(1), ejercicio(2)] });
 
     await expect(caso.execute(dto(), 10)).rejects.toMatchObject({
@@ -246,7 +246,7 @@ describe('CreatePlanUseCase', () => {
     });
   });
 
-  it('persiste el plan y deja las fotos en null si falla el storage', async () => {
+  it('[PLAN-REG-08] [HU-1] persiste el plan y deja las fotos en null si falla el storage', async () => {
     const { caso, repositorio } = construir({
       fotoUrl: {
         execute: vi.fn().mockRejectedValue(new Error('storage caído')),

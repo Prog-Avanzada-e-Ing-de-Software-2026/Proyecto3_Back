@@ -109,7 +109,7 @@ function construir(overrides: {
 }
 
 describe('GetPlanVigenteUseCase', () => {
-  it('devuelve el plan vigente con orden y fotos firmadas', async () => {
+  it('[PLAN-CONSULTA-01] [HU-3] devuelve el plan vigente con orden y fotos firmadas', async () => {
     const { caso, planes } = construir();
 
     const resultado = await caso.execute(20, 99);
@@ -144,7 +144,7 @@ describe('GetPlanVigenteUseCase', () => {
     ]);
   });
 
-  it('propaga el 403 cuando el actor no tiene perfil activo', async () => {
+  it('[PLAN-CONSULTA-05] [HU-3] propaga el 403 cuando el actor no tiene perfil activo', async () => {
     const { caso } = construir({
       actor: Promise.reject(
         new ErrorSemantico(
@@ -170,7 +170,7 @@ describe('GetPlanVigenteUseCase', () => {
     });
   });
 
-  it('permite al profesor consultar el plan de un alumno dado de baja', async () => {
+  it('[PLAN-CONSULTA-04] [HU-3] permite al profesor consultar el plan de un alumno dado de baja', async () => {
     const { caso } = construir({
       actor: { tipo: 'profesor', id: 10 },
       alumno: alumno({ activo: false, deletedAt: new Date() }),
@@ -179,7 +179,7 @@ describe('GetPlanVigenteUseCase', () => {
     await expect(caso.execute(20, 99)).resolves.toMatchObject({ id: 5 });
   });
 
-  it('rechaza al alumno que consulta el plan de otro', async () => {
+  it('[PLAN-CONSULTA-05] [HU-3] rechaza al alumno que consulta el plan de otro', async () => {
     const { caso } = construir({
       alumno: alumno({ id: 21, profesorAsignado: { id: 10 } as Profesor }),
     });
@@ -190,7 +190,7 @@ describe('GetPlanVigenteUseCase', () => {
     });
   });
 
-  it('responde 404 cuando no hay plan vigente', async () => {
+  it('[PLAN-CONSULTA-03] [HU-3] responde 404 cuando no hay plan vigente', async () => {
     const { caso } = construir({ plan: null });
 
     await expect(caso.execute(20, 99)).rejects.toMatchObject({

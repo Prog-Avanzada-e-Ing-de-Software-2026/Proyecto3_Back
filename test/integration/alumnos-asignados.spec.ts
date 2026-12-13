@@ -208,7 +208,7 @@ describe('lecturas de apoyo del alta de plan', () => {
     expect(await findProfesor.execute(999_999)).toBeNull();
   });
 
-  it('[RN-10][RN-35] lista solo los alumnos activos asignados al profesor', async () => {
+  it('[ALUM-CONSULTA-01] [HU-22] [RN-10][RN-35] lista solo los alumnos activos asignados al profesor', async () => {
     const { listar } = casos();
     const semilla = await seed();
 
@@ -226,7 +226,7 @@ describe('lecturas de apoyo del alta de plan', () => {
     expect(pagina.totalPages).toBe(1);
   });
 
-  it('incluye los alumnos inactivos cuando se solicita', async () => {
+  it('[ALUM-CONSULTA-02] [HU-22] incluye los alumnos inactivos cuando se solicita', async () => {
     const { listar } = casos();
     const semilla = await seed();
 
@@ -246,7 +246,7 @@ describe('lecturas de apoyo del alta de plan', () => {
     ).toBe(false);
   });
 
-  it('busca por coincidencia parcial sin distinguir mayúsculas ni diacríticos', async () => {
+  it('[ALUM-CONSULTA-03] [HU-22] busca por coincidencia parcial sin distinguir mayúsculas ni diacríticos', async () => {
     const { listar } = casos();
     const semilla = await seed();
 
@@ -258,7 +258,7 @@ describe('lecturas de apoyo del alta de plan', () => {
     expect(pagina.items.map((item) => item.nombre)).toEqual(['Sofía Pérez']);
   });
 
-  it('devuelve una página vacía cuando no hay coincidencias', async () => {
+  it('[ALUM-CONSULTA-03] [HU-22] devuelve una página vacía cuando no hay coincidencias', async () => {
     const { listar } = casos();
     const semilla = await seed();
 
@@ -291,7 +291,7 @@ describe('lecturas de apoyo del alta de plan', () => {
     expect(segunda.items.map((item) => item.nombre)).toEqual(['Sofía Pérez']);
   });
 
-  it('[RN-10] responde 403 cuando el actor no tiene perfil de profesor', async () => {
+  it('[ALUM-CONSULTA-01] [HU-22] [RN-10] responde 403 cuando el actor no tiene perfil de profesor', async () => {
     const { listar } = casos();
     const semilla = await seed();
 

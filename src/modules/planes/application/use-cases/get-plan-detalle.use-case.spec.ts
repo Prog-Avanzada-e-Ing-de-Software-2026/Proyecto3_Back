@@ -64,7 +64,7 @@ function construir(actor: ActorConPerfil, detalle: Plan | null) {
 }
 
 describe('GetPlanDetalleUseCase', () => {
-  it('devuelve el detalle al alumno titular', async () => {
+  it('[PLAN-HIST-05] [HU-4] devuelve el detalle al alumno titular', async () => {
     const { caso, findById } = construir({ tipo: 'alumno', id: 20 }, plan());
 
     const resultado = await caso.execute(5, 99);
@@ -79,13 +79,13 @@ describe('GetPlanDetalleUseCase', () => {
     });
   });
 
-  it('devuelve el detalle al profesor asignado', async () => {
+  it('[PLAN-HIST-05] [HU-4] devuelve el detalle al profesor asignado', async () => {
     const { caso } = construir({ tipo: 'profesor', id: 10 }, plan());
 
     await expect(caso.execute(5, 99)).resolves.toMatchObject({ id: 5 });
   });
 
-  it('rechaza al profesor no asignado sin revelar el plan', async () => {
+  it('[PLAN-HIST-05] [HU-4] rechaza al profesor no asignado sin revelar el plan', async () => {
     const { caso } = construir({ tipo: 'profesor', id: 11 }, plan());
 
     await expect(caso.execute(5, 99)).rejects.toMatchObject({
@@ -94,7 +94,7 @@ describe('GetPlanDetalleUseCase', () => {
     });
   });
 
-  it('responde 404 cuando el plan no existe o está dado de baja', async () => {
+  it('[PLAN-HIST-05] [HU-4] responde 404 cuando el plan no existe o está dado de baja', async () => {
     const { caso } = construir({ tipo: 'alumno', id: 20 }, null);
 
     await expect(caso.execute(5, 99)).rejects.toMatchObject({
@@ -103,7 +103,7 @@ describe('GetPlanDetalleUseCase', () => {
     });
   });
 
-  it('permite al profesor consultar el plan de un alumno inactivo', async () => {
+  it('[PLAN-HIST-05] [HU-4] permite al profesor consultar el plan de un alumno inactivo', async () => {
     const { caso } = construir(
       { tipo: 'profesor', id: 10 },
       plan({
