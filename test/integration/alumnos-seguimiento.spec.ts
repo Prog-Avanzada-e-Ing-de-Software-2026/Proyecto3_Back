@@ -190,7 +190,7 @@ afterAll(async () => {
 });
 
 describe('MikroOrmPlanRepository.buscarSeguimiento', () => {
-  it('[RN-26][RN-35] excluye alumnos dados de baja y no asignados', async () => {
+  it('[PLAN-SEGUI-04] [HU-5] [RN-26][RN-35] excluye alumnos dados de baja y no asignados', async () => {
     const semilla = await seed();
     const em = entorno.orm.em.fork();
     const repo = new MikroOrmPlanRepository(em.getRepository(Plan));
