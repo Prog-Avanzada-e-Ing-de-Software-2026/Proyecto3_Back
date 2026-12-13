@@ -25,7 +25,7 @@ Cada tarea sigue RED → GREEN → REFACTOR: primero el test que falla, luego la
 
 - [x] 5.1 **Token y módulo.** GREEN `src/modules/planes/planes.repository-tokens.ts` (`ALUMNOS_SEGUIMIENTO_READER`) y `src/modules/planes/planes.module.ts` (`ListAlumnosSeguimientoUseCase` + `{provide: ALUMNOS_SEGUIMIENTO_READER, useClass: MikroOrmAlumnosSeguimientoReader}`); arranque verificado en 5.3. → §5.2, §5.7.
 - [x] 5.2 **Swagger.** GREEN `src/modules/planes/presentation/swagger/alumnos-seguimiento.response.ts`: `AlumnosSeguimientoResponse` con `items` y `AlumnoSeguimientoResponse`; contrastado en 6.1. → §5.2.
-- [x] 5.3 **Ruta.** RED `test/planes.e2e-spec.ts` con `describe('GET /api/planes/seguimiento')`: 200 con `items` (`sin_plan` con `fechaFin` null, `por_terminar` con su fecha); 200 con `{items:[]}`; 400 con `dias=0` y `dias=-1`; 401 sin sesión; 403 sin `plan:consultar`; `seguimiento` no capturado por `:planId`. GREEN `src/modules/planes/presentation/planes.controller.ts`: `@Get('seguimiento')` **antes** de `@Get(':planId')`, `@RequierePermiso(NOMBRES_PERMISO.PLAN_CONSULTAR)`, `@ApiOkResponse`, `@ApiSolicitudInvalida()`, 401/403. → HU 5 c1-c6, RN-34/35.
+- [x] 5.3 **Ruta.** RED `../../../test/integration/planes.spec.ts` con `describe('GET /api/planes/seguimiento')`: 200 con `items` (`sin_plan` con `fechaFin` null, `por_terminar` con su fecha); 200 con `{items:[]}`; 400 con `dias=0` y `dias=-1`; 401 sin sesión; 403 sin `plan:consultar`; `seguimiento` no capturado por `:planId`. GREEN `src/modules/planes/presentation/planes.controller.ts`: `@Get('seguimiento')` **antes** de `@Get(':planId')`, `@RequierePermiso(NOMBRES_PERMISO.PLAN_CONSULTAR)`, `@ApiOkResponse`, `@ApiSolicitudInvalida()`, 401/403. → HU 5 c1-c6, RN-34/35.
 
 ## Phase 6: Verificación final
 

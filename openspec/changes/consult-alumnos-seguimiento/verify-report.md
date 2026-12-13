@@ -74,7 +74,7 @@ test_output_hash = sha256:31728cddeafa0d09907fe3db2148aca8269d2c8bbdb8bcb5d4df2a
 **E2E**: ✅ 44 passed
 
 ```text
-npx --yes node@24 node_modules/vitest/vitest.mjs run --config ./vitest.config.e2e.ts test/planes.e2e-spec.ts
+npx --yes node@24 node_modules/vitest/vitest.mjs run --config ./vitest.config.e2e.ts test/planes.spec.ts
 → Test Files  1 passed (1)
 → Tests       44 passed (44)   (antes de la corrección: 42 → +2 pruebas de W3)
 → exit 0
@@ -150,7 +150,7 @@ RN-12 sigue sin test etiquetado en el repositorio, pero es un hueco **preexisten
 | 7 | `/api/planes/seguimiento` no capturado por `:planId` | `planes.controller.ts:114` vs `:134` · `test/planes.e2e-spec.ts:944-953` | ✅ |
 | 8 | Sin paginación | `alumnos-seguimiento.result.ts` (solo `items`) · `seguimiento-query.dto.ts` (sin `page`/`limit`) · e2e `test/planes.e2e-spec.ts:908` (`toEqual` exacto del sobre) | ✅ |
 | 8 | Sin migración | `git status --short -- src/migrations` vacío; las migraciones no fueron tocadas | ✅ |
-| 8 | Sin cambios de frontend | no existe directorio frontend en el repositorio; `git status` solo toca `src/modules/planes/**`, `test/planes.e2e-spec.ts` y los artefactos del cambio | ✅ |
+| 8 | Sin cambios de frontend | no existe directorio frontend en el repositorio; `git status` solo toca `src/modules/planes/**`, `../../../test/integration/planes.spec.ts` y los artefactos del cambio | ✅ |
 | 9 | OpenAPI publicado (tarea 6.1) | Documento generado con la app real: `GET /api/planes/seguimiento` publica el parámetro `dias` (`minimum: 1`, `default: 7`, `type: number`) y las respuestas 200/400/401/403; `AlumnosSeguimientoResponse → items[] → {alumno:{id,nombre}, estado: enum[sin_plan,por_terminar], fechaFin: string/date nullable}` | ✅ |
 
 ### Correctness (evidencia estática)

@@ -22,12 +22,12 @@
 - [x] 3.2 Implementar `IPlanRepository.registrar` con `@Transactional`, `pg_advisory_xact_lock`, cálculo del número, verificación de solapamiento y persistencia del agregado completo; verificar las pruebas del punto 3.1 y que las restricciones de la migración rechazan una inserción directa inválida. Evidencia: `MikroOrmPlanRepository` con SQL ligado a la transacción; concurrencia con una sola alta ganadora.
 - [x] 3.3 Escribir primero las pruebas unitarias de `CreatePlanUseCase`: orden de resolución, `403` por perfil inactivo, `403` por alumno no asignado, `409` por alumno inactivo, `400` por objetivo o ejercicio no disponible, armado del agregado y firma de fotos. Evidencia: `create-plan.use-case.spec.ts` en verde (7/7).
 - [x] 3.4 Implementar `CreatePlanDto` con mensajes en español, `CreatePlanUseCase`, el mapper de respuesta con foto, el resultado y el controller `POST /api/planes` con `plan:crear` y Swagger; verificar las pruebas del punto 3.3. Evidencia: módulo `planes`, DTO, mapper, Swagger y controller.
-- [x] 3.5 Escribir primero las pruebas e2e del alta: `201` con plan registrado, `400` de DTO y de `numeroPlan`, `401` sin sesión, `403` sin permiso o con alumno ajeno, `409` por solapamiento y `409` por alumno inactivo. Evidencia: `test/planes.e2e-spec.ts` en verde (8/8).
+- [x] 3.5 Escribir primero las pruebas e2e del alta: `201` con plan registrado, `400` de DTO y de `numeroPlan`, `401` sin sesión, `403` sin permiso o con alumno ajeno, `409` por solapamiento y `409` por alumno inactivo. Evidencia: `../../../test/integration/planes.spec.ts` en verde (8/8).
 
 ## 4. Permisos y seed
 
 - [x] 4.1 Agregar a `ROLES_INICIALES` los permisos de `Profesor` (`plan:crear`, `alumno:consultar`, `ejercicio:consultar`, `objetivo-plan:consultar`) y reconciliar roles existentes con `ReplaceRolPermisosUseCase` usando la unión; verificar con una prueba de integración que el seed es idempotente, que asigna los permisos faltantes y que no quita los existentes. Evidencia: `test/integration/seeder.spec.ts` en verde; `ReplaceRolPermisosUseCase` omite la auditoría de edición cuando no hay actor para no violar la coherencia de la base.
-- [x] 4.2 Verificar que los permisos efectivos del `Profesor` habilitan las tres rutas de este cambio y que un `Alumno` recibe `403` al intentar el alta. La lectura de plan y su permiso pertenecen a `consult-plan` (HU 3). Evidencia: `test/planes.e2e-spec.ts` (`201` con `plan:crear`, `403 SIN_PERMISO` con rol `Alumno`).
+- [x] 4.2 Verificar que los permisos efectivos del `Profesor` habilitan las tres rutas de este cambio y que un `Alumno` recibe `403` al intentar el alta. La lectura de plan y su permiso pertenecen a `consult-plan` (HU 3). Evidencia: `../../../test/integration/planes.spec.ts` (`201` con `plan:crear`, `403 SIN_PERMISO` con rol `Alumno`).
 
 ## 5. Integración y verificación
 

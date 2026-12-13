@@ -22,7 +22,7 @@
 
 ## 5. Endpoint y contrato
 
-- [x] 5.1 Escribir primero las pruebas HTTP de `DELETE /api/planes/:planId`: `204`, `409`, `401`, `403` y `404`; verificado en `test/planes.e2e-spec.ts` (7 escenarios).
+- [x] 5.1 Escribir primero las pruebas HTTP de `DELETE /api/planes/:planId`: `204`, `409`, `401`, `403` y `404`; verificado en `../../../test/integration/planes.spec.ts` (7 escenarios).
 - [x] 5.2 Implementar la ruta en `PlanesController` con `plan:eliminar`, Swagger y el registro del provider en `PlanesModule`; verificado con las pruebas del punto 5.1.
 
 ## 6. Verificación de integración

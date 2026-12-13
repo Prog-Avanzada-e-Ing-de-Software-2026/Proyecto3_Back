@@ -76,7 +76,7 @@ Afecta solo `planes.module.ts`. **Sin migración**: se lee `alumno` y `plan` exi
 | Dominio | `rangoSemanaProxima` (domingo/sábado/lunes, cambio de mes/año); `clasificarAlumnoSeguimiento` (sin_plan, por_terminar, fuera de rango, excluido RN-40) | Unitarias puras, fechas fijas |
 | Aplicación | `ListAlumnosSeguimientoUseCase` con doble del puerto: profesor inactivo → 403, vacío → `{ items: [] }`, clasificación correcta | Unitarias con doble de `IPlanRepository` y `FindProfesorActivoByUsuarioIdUseCase` |
 | Persistencia | `MikroOrmPlanRepository.buscarSeguimiento` contra PostgreSQL 18 (Testcontainers): excluye dados de baja y no asignados, LEFT JOIN clasifica, `MIN(fecha_desde)` y semana próxima | Integración real |
-| HTTP | `200` con estructura; `401` sin sesión; `403` sin permiso; `400` con `dias=0`/`-1`/`366`; `/seguimiento` no capturado por `:planId` | e2e en `test/planes.e2e-spec.ts` |
+| HTTP | `200` con estructura; `401` sin sesión; `403` sin permiso; `400` con `dias=0`/`-1`/`366`; `/seguimiento` no capturado por `:planId` | e2e en `../../../test/integration/planes.spec.ts` |
 
 ## Threat matrix
 
