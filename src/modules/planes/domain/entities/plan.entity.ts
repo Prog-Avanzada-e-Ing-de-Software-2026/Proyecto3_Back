@@ -24,6 +24,10 @@ import { DiaDelPlan } from './dia-del-plan.entity.js';
 import { PrescripcionSemanal } from '../value-objects/prescripcion-semanal.vo.js';
 // oxlint-disable-next-line import/no-cycle -- el catálogo vuelve al plan a través de los entrenamientos.
 import { EjercicioPlanificado } from '../value-objects/ejercicio-planificado.vo.js';
+import type { ActualizarPlanInput } from '../interfaces/plan.input.js';
+import type { HijosDelPlanRemovidos } from '../interfaces/plan-edicion.interface.js';
+// oxlint-disable-next-line import/no-cycle -- el plan aplica la reconciliación preparada.
+import { PlanReconciler } from '../services/plan.reconciler.js';
 export type SituacionPlan = 'finalizado' | 'vigente' | 'futuro';
 
 /**
@@ -176,5 +180,41 @@ export class Plan {
         'No se puede eliminar un plan con entrenamientos asociados.',
       );
     }
+  }
+
+  /**
+   * Aplica una edición del plan conservando identidad, alumno, número, fecha de
+   * registro y entrenamientos. Devuelve los hijos que quedaron fuera del
+   * agregado para que el puerto los elimine.
+   */
+  actualizar(datos: ActualizarPlanInput): HijosDelPlanRemovidos {
+    if (this.situacion(datos.fechaDeNegocio) === 'finalizado') {
+      throw new ErrorSemantico(
+        'conflicto',
+        'PLAN_FINALIZADO',
+        'Un plan finalizado no se puede modificar.',
+      );
+    }
+
+    const { diasConservados, ...edicion } = PlanReconciler.preparar(this, datos);
+
+    // Recién ahora se aplica, con todos los valores ya validados.
+    this.objetivo = edicion.objetivo;
+    this.fechaDesde = edicion.fechaDesde;
+    this.fechaHasta = edicion.fechaHasta;
+    this.comentario = edicion.comentario;
+    this.movilidad.set(edicion.movilidad);
+    this.core.set(edicion.core);
+    this.diasPlan.set([
+      ...diasConservados.map(({ dia, orden, ejercicios }) => {
+        dia.orden = orden;
+        dia.ejercicios.set(ejercicios);
+        return dia;
+      }),
+      ...edicion.diasNuevos,
+    ]);
+    this.prescripcionesSemanales.set(edicion.prescripcionesSemanales);
+
+    return edicion.removidos;
   }
 }

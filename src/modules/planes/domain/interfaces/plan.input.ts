@@ -31,3 +31,32 @@ export interface CrearPrescripcionSemanal {
   rir: number;
   segundosDeDescanso: number;
 }
+
+/**
+ * Datos de edición de un `Plan`. Conserva la identidad del agregado: no incluye
+ * alumno ni número de plan, que la HU 6 prohíbe cambiar.
+ */
+export interface ActualizarPlanInput {
+  objetivo: ObjetivoPlan;
+  fechaDesde: string;
+  cantidadSemanas: number;
+  comentario?: string | null;
+  movilidad: Ejercicio[];
+  core: Ejercicio[];
+  dias: ActualizarDiaDelPlan[];
+  prescripcionesSemanales: CrearPrescripcionSemanal[];
+  /** Fecha de negocio (`YYYY-MM-DD`) que decide si el plan está finalizado. */
+  fechaDeNegocio: string;
+  actorId: number;
+  /** Instante real de la edición para la auditoría de los hijos nuevos. */
+  instanteDeEdicion: Date;
+}
+
+/**
+ * Un día del plan en la edición. El `id` identifica un día existente para
+ * conservar su identidad al reordenar; omitirlo significa crear un día nuevo.
+ */
+export interface ActualizarDiaDelPlan {
+  id?: number;
+  fuerza: Ejercicio[];
+}
