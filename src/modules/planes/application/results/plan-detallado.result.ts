@@ -1,3 +1,7 @@
+import type { SituacionPlan } from '../../domain/entities/plan.entity.js';
+
+export type { SituacionPlan };
+
 export interface EjercicioDelPlanDetalladoResult {
   ejercicioId: number;
   nombre: string;
@@ -6,6 +10,7 @@ export interface EjercicioDelPlanDetalladoResult {
 }
 
 export interface DiaDelPlanDetalladoResult {
+  id: number;
   orden: number;
   ejercicios: EjercicioDelPlanDetalladoResult[];
 }
@@ -23,6 +28,7 @@ export interface PlanDetalladoResult {
   numeroPlan: number;
   fechaDesde: string;
   fechaHasta: string;
+  situacion: SituacionPlan;
   fechaRegistro: string;
   comentario: string | null;
   alumno: { id: number; nombre: string };

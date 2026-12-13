@@ -71,3 +71,31 @@ El detalle de un plan SHALL incluir su `situacion` (`finalizado` | `vigente` | `
 - **Given** un plan cuyas fechas incluyen la fecha actual
 - **When** se consulta su detalle
 - **Then** la respuesta incluye `situacion: "vigente"`
+
+### Requirement: Identidad de los días en el detalle del plan
+
+El detalle de un plan SHALL incluir el `id` de cada `DiaDelPlan` para que el cliente pueda reordenarlos conservando su identidad al modificar el plan (HU 6).
+
+#### Scenario: Reordenar días conservando su identidad
+- **Given** un plan con al menos dos días y el `id` de cada uno en el detalle
+- **When** el profesor reordena los días enviando los mismos `id` en otro orden con `PUT /api/planes/:planId`
+- **Then** la API responde `200`
+- **And** los `id` de los días se conservan: solo cambia su orden
+
+### Requirement: Resolver las fotos disponibles al modificar un plan
+
+La modificación SHALL conservar las URLs de las fotos que sí se resolvieron cuando el almacenamiento falla para otra foto, y SHALL devolver `null` únicamente para las fotos afectadas por ese fallo. MUST propagar los errores inesperados que no pertenezcan al almacenamiento, sin descartarlos ni convertirlos en fotos ausentes.
+
+#### Scenario: Fallo individual de almacenamiento
+- **Given** un plan con varias fotos y un profesor autorizado para modificarlo
+- **When** el almacenamiento rechaza la resolución de una foto y resuelve las demás durante una modificación válida
+- **Then** la API responde `200` y confirma la modificación
+- **And** la foto afectada se devuelve con valor `null`
+- **And** las demás fotos conservan las URLs resueltas
+
+#### Scenario: Error inesperado al resolver fotos
+- **Given** una modificación válida de un plan con fotos
+- **When** la resolución rechaza por un error inesperado que no pertenece al almacenamiento
+- **Then** la operación se rechaza propagando el error
+- **And** no se confirma la modificación del plan
+

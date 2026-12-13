@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { fechaHoyArgentina } from '../../../../common/application/tiempo/fecha-hoy-argentina.js';
 import { ResolveActorPerfilHelper } from '../../../../common/application/perfiles/resolve-actor-perfil.helper.js';
 import { ResolveFotoUrl } from '../../../../common/application/storage/resolve-foto-url.js';
 import { ErrorSemantico } from '../../../../common/domain/errors/error-semantico.js';
@@ -41,6 +42,6 @@ export class GetPlanDetalleUseCase {
     this.validator.asegurarPuedeConsultar(actor, plan.alumno);
 
     const fotos = await resolverFotosDelPlan(plan, this.fotoUrl);
-    return toPlanDetallado(plan, fotos);
+    return toPlanDetallado(plan, fotos, fechaHoyArgentina());
   }
 }
