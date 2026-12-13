@@ -7,6 +7,8 @@ import type { IRolRepository } from '../../domain/interfaces/rol.repository.inte
 import type { CreateRolDto } from '../../presentation/dto/create-rol.dto.js';
 import { resolverPermisos } from '../services/resolver-permisos.js';
 import { FindPermisoByNombreUseCase } from './find-permiso-by-nombre.use-case.js';
+import { toRolResumen } from '../mappers/rol.mapper.js';
+import type { RolResumen } from '../results/rol-resumen.result.js';
 
 /**
  * Alta de un rol del catálogo.
@@ -21,7 +23,10 @@ export class CreateRolUseCase {
     private readonly buscarPermiso: FindPermisoByNombreUseCase,
   ) {}
 
-  async execute(dto: CreateRolDto, actorId?: number | null): Promise<Rol> {
+  async execute(
+    dto: CreateRolDto,
+    actorId?: number | null,
+  ): Promise<RolResumen> {
     const nombre = normalizarTextoObligatorio(dto.nombre, 'NOMBRE');
 
     if (await this.roles.existeNombre(nombre)) {
@@ -36,6 +41,6 @@ export class CreateRolUseCase {
 
     await this.roles.save(rol);
 
-    return rol;
+    return toRolResumen(rol);
   }
 }

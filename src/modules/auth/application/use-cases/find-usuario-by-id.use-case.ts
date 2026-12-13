@@ -11,9 +11,16 @@ import type { IUsuarioRepository } from '../../domain/interfaces/usuario.reposit
  */
 @Injectable()
 export class FindUsuarioByIdUseCase {
-  constructor(@Inject(USUARIO_REPOSITORY) private readonly usuarios: IUsuarioRepository) {}
+  constructor(
+    @Inject(USUARIO_REPOSITORY) private readonly usuarios: IUsuarioRepository,
+  ) {}
 
-  async execute(id: number): Promise<Usuario | null> {
-    return this.usuarios.findById(id);
+  async execute(
+    id: number,
+    opciones?: { lecturaAislada: true },
+  ): Promise<Usuario | null> {
+    return opciones
+      ? this.usuarios.findById(id, opciones.lecturaAislada)
+      : this.usuarios.findById(id);
   }
 }

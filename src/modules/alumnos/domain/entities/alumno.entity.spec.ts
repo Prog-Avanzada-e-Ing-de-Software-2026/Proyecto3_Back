@@ -44,6 +44,28 @@ function crearAlumno(
 }
 
 describe('Alumno', () => {
+  it('[ENTR-REG-01] [RN-28] permite entrenar al alumno activo sin profesor asignado', () => {
+    const alumno = crearAlumno();
+
+    expect(alumno.profesorAsignado).toBeNull();
+    expect(alumno.puedeRegistrarEntrenamiento()).toBe(true);
+  });
+
+  it('[ENTR-REG-02] [RN-34] impide entrenar tras la baja del perfil', () => {
+    const alumno = crearAlumno();
+
+    alumno.darDeBaja();
+
+    expect(alumno.puedeRegistrarEntrenamiento()).toBe(false);
+  });
+
+  it('determina la elegibilidad de dominio por el estado activo del alumno', () => {
+    const alumno = crearAlumno();
+    alumno.deletedAt = alta;
+
+    expect(alumno.puedeRegistrarEntrenamiento()).toBe(true);
+  });
+
   it('[alumno] rechaza los campos obligatorios vacios', () => {
     expect(() => crearAlumno({ nombre: '  ' })).toThrow(ErrorSemantico);
     expect(() => crearAlumno({ numeroDocumento: '  ' })).toThrow(
@@ -68,6 +90,26 @@ describe('Alumno', () => {
     expect(crearAlumno({ numeroDocumento: '00123456' }).numeroDocumento).toBe(
       '00123456',
     );
+  });
+
+  it('[RN-26] rechaza asignar al alta un profesor que no está activo', () => {
+    const profesor = crearProfesor();
+    profesor.darDeBaja();
+
+    expect(() => crearAlumno({ profesorAsignado: profesor })).toThrow(
+      expect.objectContaining({ codigo: 'PROFESOR_INACTIVO' }),
+    );
+  });
+
+  it('[RN-26] no cambia la asignación de un alumno dado de baja', () => {
+    const profesor = crearProfesor();
+    const alumno = crearAlumno({ profesorAsignado: profesor });
+    alumno.darDeBaja();
+
+    expect(() => alumno.asignarProfesor(crearProfesor())).toThrow(
+      expect.objectContaining({ codigo: 'ALUMNO_INACTIVO' }),
+    );
+    expect(alumno.profesorAsignado).toBe(profesor);
   });
 
   it('[alumno] un alumno sin profesor asignado es valido', () => {
@@ -145,7 +187,7 @@ describe('Alumno.elegibilidadParaPlan', () => {
   });
 });
 
-describe('Alumno.puedeSerConsultadoPor', () => {
+describe('[SEG-COM-01] Alumno.puedeSerConsultadoPor', () => {
   const profesor = (id: number) => Object.assign(crearProfesor(), { id });
   const actor = (tipo: ActorConPerfil['tipo'], id: number): ActorConPerfil => ({
     tipo,
@@ -172,5 +214,34 @@ describe('Alumno.puedeSerConsultadoPor', () => {
     const sujeto = alumno(20, 10);
     expect(sujeto.puedeSerConsultadoPor(actor('alumno', 99))).toBe(false);
     expect(sujeto.puedeSerConsultadoPor(actor('profesor', 11))).toBe(false);
+  });
+});
+
+describe('Alumno.puedeAlterarPlan', () => {
+  const profesor = (id: number) => Object.assign(crearProfesor(), { id });
+
+  it('[RN-12] permite al profesor asignado alterar el plan', () => {
+    const alumno = crearAlumno({ profesorAsignado: profesor(10) });
+
+    expect(alumno.puedeAlterarPlan(profesor(10))).toBe(true);
+  });
+
+  it('[RN-12] rechaza a un profesor que no es el asignado', () => {
+    const alumno = crearAlumno({ profesorAsignado: profesor(10) });
+
+    expect(alumno.puedeAlterarPlan(profesor(11))).toBe(false);
+  });
+
+  it('[RN-12] rechaza a cualquier profesor cuando el alumno no tiene profesor asignado', () => {
+    const alumno = crearAlumno();
+
+    expect(alumno.puedeAlterarPlan(profesor(10))).toBe(false);
+  });
+
+  it('[RN-12] conserva la autorización aunque el alumno esté inactivo', () => {
+    const alumno = crearAlumno({ profesorAsignado: profesor(10) });
+    alumno.darDeBaja();
+
+    expect(alumno.puedeAlterarPlan(profesor(10))).toBe(true);
   });
 });

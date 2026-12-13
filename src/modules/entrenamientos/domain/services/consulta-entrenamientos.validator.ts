@@ -6,14 +6,7 @@ import type { Alumno } from '../../../alumnos/domain/entities/alumno.entity.js';
 @Injectable()
 export class ConsultaEntrenamientosValidator {
   asegurarPuedeConsultar(actor: ActorConPerfil, titular: Alumno | null): void {
-    if (!titular?.estaActivo()) {
-      throw new ErrorSemantico(
-        'prohibido',
-        'ALUMNO_ACTIVO_REQUERIDO',
-        'El historial requiere un perfil de alumno activo.',
-      );
-    }
-    if (!titular.puedeSerConsultadoPor(actor)) {
+    if (!titular?.puedeSerConsultadoPor(actor)) {
       const mensaje =
         actor.tipo === 'alumno'
           ? 'Solo podés consultar tus propios entrenamientos.'

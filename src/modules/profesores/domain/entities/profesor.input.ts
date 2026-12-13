@@ -7,11 +7,14 @@ import type { Usuario } from '../../../auth/domain/entities/usuario.entity.js';
  * las invariantes las aplica la raíz del agregado. La auditoría del alta la
  * completa el caso de uso.
  */
-export interface CrearProfesor {
+export interface DatosProfesorInput {
   nombre: string;
   fechaNacimiento: string;
   numeroDocumento: string;
   numeroTelefono: string;
   fechaIngreso: Date;
+}
+
+export interface CrearProfesorInput extends DatosProfesorInput {
   usuario: Usuario;
 }

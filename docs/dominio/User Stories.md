@@ -181,7 +181,7 @@ Como alumno o profesor, quiero consultar el historial de entrenamientos de un al
 - El sistema debe permitir seleccionar un rango de fechas para acotar el listado.
 - El sistema debe usar paginación, trayendo inicialmente de a 10 entrenamientos.
 - Si no hay entrenamientos, el sistema debe informarlo.
-- El historial de un alumno dado de baja debe conservarse, pero no es consultable mientras esté de baja.
+- El historial de un alumno dado de baja debe conservarse. Su profesor asignado puede consultar el historial y el detalle de los entrenamientos mientras tenga acceso a la aplicación.
 - Donde se muestre un ejercicio, el sistema debe permitir ver su foto cuando la tenga.
 
 ### HU 10 - Consultar última carga usada en un ejercicio
@@ -218,7 +218,7 @@ Como alumno o profesor, quiero consultar las fechas en que un alumno entrenó y 
 
 ### HU 12 - Consultar record histórico por ejercicio
 
-Como alumno o profesor, quiero ver el récord histórico de un alumno en un ejercicio, para conocer su mejor marca y motivar su progreso.
+Como alumno o profesor, quiero ver el récord histórico de un alumno en un ejercicio, para conocer su mejor serie y motivar su progreso.
 
 **Estimación:** 1 story points.
 
@@ -247,8 +247,9 @@ Como alumno o profesor, quiero ver la evolución de un alumno en un ejercicio du
 - El sistema no debe permitir acceder a información de un alumno a otro alumno ni a un profesor que no lo tenga asignado.
 - El sistema debe permitir seleccionar un ejercicio, buscándolo por nombre, y un período (fecha desde y hasta).
 - La fecha hasta es por defecto la fecha actual y la fecha desde es por defecto 6 meses antes de la fecha actual.
-- El sistema debe mostrar, por cada entrenamiento finalizado del período en que se realizó el ejercicio, la fecha y su mejor serie, ordenados cronológicamente.
-- El sistema debe mostrar la variación entre la primera y la última mejor serie del período.
+- El sistema debe permitir seleccionar el agrupamiento de la evolución: ninguno, por semana o por mes. Si no se indica, se muestran las mejores series de cada entrenamiento. La agrupación semanal considera semanas de lunes a domingo y la mensual, meses calendario. En todos los casos, las mejores series se ordenan cronológicamente y muestran fecha, cantidad y peso.
+- Solo se muestran los intervalos con registros del ejercicio. Cada punto agrupado representa la mejor serie de esos entrenamientos e identifica en el gráfico el intervalo cubierto dentro del filtro al consultar el punto.
+- El sistema debe mostrar la mejor serie del primer entrenamiento y la mejor serie del último entrenamiento del período que incluyan el ejercicio, con su fecha, cantidad y peso.
 - Si no hay registros en el período, el sistema debe informarlo.
 - Los datos de mejor serie por ejercicio deben poder verse en formato de lista o en un gráfico.
 
@@ -339,10 +340,10 @@ Como administrador, quiero modificar los datos de un profesor, para mantener su 
 
 #### Criterios de aceptación
 
-- El sistema debe permitir buscar por nombre y seleccionar un profesor existente para modificarlo.
 - El sistema debe permitir modificar nombre, email, fecha nacimiento, número de documento, número de teléfono y fecha de ingreso.
 - El sistema debe validar que nombre, fecha nacimiento, número de documento, número de teléfono y email sean obligatorios.
 - El sistema debe validar que el email no pertenezca a otro usuario ni que exista otro profesor con igual número de documento.
+- Si se cambia el email del profesor, se debe actualizar también el email de su usuario asociado.
 - El sistema debe informar que el profesor fue modificado correctamente.
 
 ### HU 20 - Dar de de baja alumno
@@ -385,17 +386,18 @@ Como profesor, quiero consultar mis alumnos para acceder a su información, su p
 - El sistema debe permitir acceder desde el listado al plan y al historial de entrenamientos de cada alumno, incluso si está dado de baja mientras siga asignado al profesor.
 - Si el profesor no tiene alumnos, el sistema debe informarlo.
 
-### HU 23 - Asignar alumnos
+### HU 23 - Asignar el profesor de un alumno
 
-Como administrador, quiero asignar o reasignar alumnos a un profesor, para que cada alumno tenga un responsable de su seguimiento.
+Como administrador, quiero asignar o cambiar el profesor de un alumno, para que tenga un responsable de su seguimiento.
 
 **Estimación:** 1 story points.
 
 #### Criterios de aceptación
 
-- El sistema debe permitir al administrador seleccionar un profesor activo y un alumno activos para asignárselo.
-- El sistema debe permitir asignar alumnos sin profesor y reasignar alumnos que ya tienen uno.
-- El sistema debe mostrar por defecto, antes de que se realice una búsqueda, los alumnos sin profesor asignado.
+- El sistema debe permitir al administrador seleccionar un alumno activo y asignarle un profesor activo.
+- El sistema debe permitir asignar un profesor a un alumno sin profesor y cambiar el profesor asignado a un alumno que ya tiene uno.
+- El sistema debe permitir buscar profesores activos por nombre y mostrar los resultados paginados, con 10 profesores por página de forma predeterminada.
+- Si el alumno ya tiene profesor, muestra el profesor actual y el nuevo antes de confirmar.
 - El sistema debe conservar los planes y entrenamientos del alumno sin cambios.
 - El sistema debe informar que la asignación fue realizada correctamente.
 
@@ -408,22 +410,69 @@ Como administrador, quiero reactivar a un alumno dado de baja, para que retome s
 #### Criterios de aceptación
 
 - El sistema debe permitir seleccionar un alumno dado de baja para reactivarlo.
-- Si su profesor anterior sigue activo, el alumno debe conservarlo; si no, debe quedar sin profesor hasta ser reasignado.
+- Al momento de reactivarlo, si el alumno tiene un profesor asignado y este sigue activo, el sistema debe conservar esa asignación. En cualquier otro caso, el alumno debe quedar sin profesor.  
+- Al confirmar la reactivación, el sistema debe reactivar el perfil del alumno y su cuenta de usuario existente en la misma operación.
 - El sistema debe informar que el alumno fue reactivado correctamente.
 
-### HU 25 - Consultar nómina del gimnasio
+### HU 31 - Reactivar profesor
 
-Como administrador, quiero consultar la nómina de alumnos y profesores con su estado y asignaciones, para ubicar a la persona sobre la que necesito operar (modificarla, darla de baja, reactivarla o reasignarla).
+Como administrador, quiero reactivar a un profesor dado de baja para que pueda volver a operar en el sistema con su cuenta existente.
+
+**Estimación:** 0,5 story points.
+
+#### Criterios de aceptación
+
+- El sistema debe permitir seleccionar un profesor dado de baja para reactivarlo.
+- Al confirmar la reactivación, el sistema debe reactivar el perfil del profesor y su cuenta de usuario existente en la misma operación.
+- El sistema debe informar que el profesor fue reactivado correctamente.
+
+
+### HU 25 - Consultar nómina de alumnos
+Como administrador, quiero consultar el listado de alumnos con su estado y profesor asignado, para ubicar al alumno sobre el que necesito operar (modificarlo, darlo de baja, reactivarlo o reasignarlo).
 
 **Estimación:** 1 story points.
 
 #### Criterios de aceptación
 
-- El sistema debe listar alumnos y profesores con nombre, estado (activo o de baja) y, para los alumnos, el profesor asignado.
-- El sistema debe permitir filtrar por rol y estado, y buscar por nombre.
-- El sistema debe permitir seleccionar desde el listado a la persona para modificarla, darla de baja, reactivarla o asignarla.
+- El sistema debe listar los alumnos mostrando sus datos (nombre, número de documento, número de teléfono, fecha de nacimiento e email), profesor asignado y estado (activo o de baja).
+- El sistema debe permitir filtrar por estado, por si tiene o no profesor asignado, y buscar por nombre.
+- El sistema debe permitir seleccionar desde el listado al alumno para modificarlo, darlo de baja, reactivarlo o asignarle/reasignarle un profesor.
 - Si no hay resultados, el sistema debe informarlo.
-- El sistema debe usar paginación, usando por defecto páginas de 10 elementos y pudiendo modificarlo.
+- El sistema debe usar paginación, mostrando por defecto páginas de 10 elementos y permitiendo modificar esa cantidad.
+
+### HU 30 - Consultar nómina de profesores
+Como administrador, quiero consultar el listado de profesores con su estado, para ubicar al profesor sobre el que necesito operar (modificarlo, darlo de baja o reactivarlo).
+
+**Estimación:** 1 story points.
+
+#### Criterios de aceptación
+
+- El sistema debe listar los profesores mostrando sus datos (nombre, número de documento, número de teléfono, fecha de nacimiento, fecha de ingreso y email), cantidad de alumnos y estado (activo o de baja).
+- El sistema debe permitir filtrar por estado y buscar por nombre.
+- El sistema debe permitir seleccionar desde el listado al profesor para modificarlo, darlo de baja o reactivarlo.
+- Si no hay resultados, el sistema debe informarlo.
+- El sistema debe usar paginación, mostrando por defecto páginas de 10 elementos y permitiendo modificar esa cantidad.
+
+### HU 30 - Consultar nómina de profesores
+
+Como administrador, quiero consultar el listado de profesores con su estado, para ubicar al profesor sobre el que necesito operar (modificarlo, darlo de baja o reactivarlo).
+
+#### Criterios de aceptación
+
+- El sistema debe listar los profesores mostrando nombre, número de documento, número de teléfono, fecha de nacimiento, fecha de ingreso, email, cantidad de alumnos y estado (activo o de baja).
+- El sistema debe permitir filtrar por estado y buscar por nombre.
+- Si no hay resultados, el sistema debe informarlo.
+- El sistema debe usar paginación, mostrando por defecto páginas de 10 elementos y permitiendo modificar esa cantidad.
+
+### HU 31 - Reactivar profesor
+
+Como administrador, quiero reactivar a un profesor dado de baja para que pueda volver a operar en el sistema con su cuenta existente.
+
+#### Criterios de aceptación
+
+- El frontend debe permitir seleccionar un profesor dado de baja para reactivarlo.
+- Al confirmar la reactivación, el sistema debe reactivar el perfil del profesor y su cuenta de usuario existente en la misma operación.
+- El sistema debe informar que el profesor fue reactivado correctamente.
 
 ## Catálogo de ejercicios
 

@@ -18,7 +18,7 @@ class PlanAsociadoResponse implements PlanAsociadoResult {
   numeroPlan!: number;
 }
 
-class EntrenamientoResumenResponse implements EntrenamientoResumenResult {
+export class EntrenamientoResumenResponse implements EntrenamientoResumenResult {
   @ApiProperty()
   id!: number;
 

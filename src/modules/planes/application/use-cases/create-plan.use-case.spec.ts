@@ -113,6 +113,7 @@ function construir(
       findVigenteByAlumno: vi.fn(),
       findById: vi.fn(),
       listar: vi.fn(),
+      save: vi.fn(),
       buscarSeguimiento: vi.fn(),
     } as IPlanRepository);
   const fotoUrl = {

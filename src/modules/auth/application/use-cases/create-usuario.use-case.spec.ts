@@ -24,9 +24,9 @@ class HasherFalso implements IPasswordHasher {
   }
 }
 
-function armar(opciones: { rolVigente?: boolean } = {}) {
+function armar(opciones: { rolVigente?: boolean; nombreRol?: string } = {}) {
   const roles = new RolRepositoryFalso();
-  const rol = Rol.crear({ nombre: 'Administrador' });
+  const rol = Rol.crear({ nombre: opciones.nombreRol ?? 'Administrador' });
   rol.id = 1;
 
   if (opciones.rolVigente === false) {
@@ -43,6 +43,40 @@ function armar(opciones: { rolVigente?: boolean } = {}) {
 }
 
 describe('CreateUsuarioUseCase', () => {
+  it('[PROF-ALTA-01] prepara el usuario Profesor con el documento corto sin persistirlo', async () => {
+    const { caso, usuarios } = armar({ nombreRol: 'Profesor' });
+
+    const usuario = await caso.execute({
+      email: '  PROFESOR@gym.com ',
+      password: '0123456',
+      rolNombre: 'Profesor',
+    });
+
+    expect(usuario).toMatchObject({
+      email: 'profesor@gym.com',
+      passwordHash: 'hash:0123456',
+      rol: { nombre: 'Profesor' },
+    });
+    expect(await usuarios.findByEmailIncluyendoBaja(usuario.email)).toBeNull();
+  });
+
+  it('[PROF-ALTA-03] reserva el email de usuario dado de baja también para el alta de Profesor', async () => {
+    const { caso, usuarios } = armar({ nombreRol: 'Profesor' });
+    const usuario = await caso.execute({
+      email: 'profesor@gym.com',
+      password: '30123456',
+      rolNombre: 'Profesor',
+    });
+    usuario.deletedAt = new Date('2026-03-01T10:00:00.000Z');
+    usuarios.precargar(usuario);
+
+    await expect(
+      caso.execute({ email: ' PROFESOR@gym.com ', password: '0123456', rolNombre: 'Profesor' }),
+    ).rejects.toMatchObject({
+      codigo: 'USUARIO_DUPLICADO',
+    });
+  });
+
   it('[identidad-usuario] crea el usuario con el rol resuelto y la credencial hasheada', async () => {
     const { usuarios, caso } = armar();
 
@@ -62,12 +96,13 @@ describe('CreateUsuarioUseCase', () => {
   });
 
   it('[identidad-usuario] rechaza un email que ya existe', async () => {
-    const { caso } = armar();
-    await caso.execute({
+    const { caso, usuarios } = armar();
+    const existente = await caso.execute({
       email: 'admin@gym.com',
       password: '30123456',
       rolNombre: 'Administrador',
     });
+    usuarios.precargar(existente);
 
     await expect(
       caso.execute({ email: 'ADMIN@gym.com', password: '30123456', rolNombre: 'Administrador' }),
@@ -83,6 +118,7 @@ describe('CreateUsuarioUseCase', () => {
     });
     dadoDeBaja.deletedAt = new Date('2026-03-01T10:00:00.000Z');
     dadoDeBaja.deletedById = 1;
+    usuarios.precargar(dadoDeBaja);
 
     await expect(
       caso.execute({ email: 'admin@gym.com', password: '30123456', rolNombre: 'Administrador' }),
@@ -104,13 +140,5 @@ describe('CreateUsuarioUseCase', () => {
     await expect(
       caso.execute({ email: 'admin@gym.com', password: '30123456', rolNombre: 'Administrador' }),
     ).rejects.toMatchObject({ codigo: 'ROL_NO_ENCONTRADO' });
-  });
-
-  it('[identidad-usuario] rechaza una contraseña demasiado corta', async () => {
-    const { caso } = armar();
-
-    await expect(
-      caso.execute({ email: 'admin@gym.com', password: 'corta', rolNombre: 'Administrador' }),
-    ).rejects.toMatchObject({ codigo: 'CREDENCIAL_DEBIL' });
   });
 });

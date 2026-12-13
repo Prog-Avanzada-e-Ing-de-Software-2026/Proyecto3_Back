@@ -22,7 +22,6 @@ import { ApiSolicitudInvalida } from '../../../common/presentation/swagger/solic
 import { RequierePermiso } from '../../../common/presentation/auth/requiere-permiso.decorator.js';
 import { CreateRolUseCase } from '../application/use-cases/create-rol.use-case.js';
 import { FindRolByIdUseCase } from '../application/use-cases/find-rol-by-id.use-case.js';
-import { toRolResumen } from '../application/mappers/rol.mapper.js';
 import type { RolResumen } from '../application/results/rol-resumen.result.js';
 import { ListRolesUseCase } from '../application/use-cases/list-roles.use-case.js';
 import { ReplaceRolPermisosUseCase } from '../application/use-cases/replace-rol-permisos.use-case.js';
@@ -50,16 +49,23 @@ export class RolesController {
   @Get()
   @RequierePermiso(NOMBRES_PERMISO.ROL_CONSULTAR)
   @ApiOperation({ summary: 'Lista los roles vigentes con sus permisos' })
-  @ApiOkResponse({ type: RolResumenDto, isArray: true, description: 'Roles vigentes.' })
-  async listarRoles(): Promise<RolResumen[]> {
+  @ApiOkResponse({
+    type: RolResumenDto,
+    isArray: true,
+    description: 'Roles vigentes.',
+  })
+  listarRoles(): Promise<RolResumen[]> {
     return this.listar.execute();
   }
 
   @Get(':id')
   @RequierePermiso(NOMBRES_PERMISO.ROL_CONSULTAR)
   @ApiOperation({ summary: 'Devuelve un rol vigente con sus permisos' })
-  @ApiOkResponse({ type: RolResumenDto, description: 'Rol vigente con sus permisos.' })
-  async buscarRol(@Param('id', ParseIntPipe) id: number): Promise<RolResumen> {
+  @ApiOkResponse({
+    type: RolResumenDto,
+    description: 'Rol vigente con sus permisos.',
+  })
+  buscarRol(@Param('id', ParseIntPipe) id: number): Promise<RolResumen> {
     return this.buscar.execute(id);
   }
 
@@ -68,13 +74,11 @@ export class RolesController {
   @ApiOperation({ summary: 'Da de alta un rol del catálogo' })
   @ApiCreatedResponse({ type: RolResumenDto, description: 'Rol creado.' })
   @ApiSolicitudInvalida()
-  async crearRol(
+  crearRol(
     @Body() dto: CreateRolDto,
     @ActorActual() actorId: number,
   ): Promise<RolResumen> {
-    const rol = await this.crear.execute(dto, actorId);
-
-    return toRolResumen(rol);
+    return this.crear.execute(dto, actorId);
   }
 
   @Patch(':id')
@@ -82,14 +86,12 @@ export class RolesController {
   @ApiOperation({ summary: 'Edita nombre y descripción de un rol' })
   @ApiOkResponse({ type: RolResumenDto, description: 'Rol actualizado.' })
   @ApiSolicitudInvalida()
-  async editarRol(
+  editarRol(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateRolDto,
     @ActorActual() actorId: number,
   ): Promise<RolResumen> {
-    const rol = await this.actualizar.execute(id, dto, actorId);
-
-    return toRolResumen(rol);
+    return this.actualizar.execute(id, dto, actorId);
   }
 
   @Put(':id/permisos')
@@ -97,13 +99,11 @@ export class RolesController {
   @ApiOperation({ summary: 'Reemplaza el conjunto de permisos de un rol' })
   @ApiOkResponse({ type: RolResumenDto, description: 'Rol con el conjunto pedido.' })
   @ApiSolicitudInvalida()
-  async reemplazarLosPermisos(
+  reemplazarLosPermisos(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: ReplaceRolPermisosDto,
     @ActorActual() actorId: number,
   ): Promise<RolResumen> {
-    const rol = await this.reemplazarPermisos.execute(id, dto, actorId);
-
-    return toRolResumen(rol);
+    return this.reemplazarPermisos.execute(id, dto, actorId);
   }
 }

@@ -1,6 +1,8 @@
-import { Controller, Get, Param, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
 import {
+  ApiConflictResponse,
   ApiCookieAuth,
+  ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
@@ -17,15 +19,18 @@ import { ApiSolicitudInvalida } from '../../../common/presentation/swagger/solic
 import { NOMBRES_PERMISO } from '../../auth/domain/catalogos.js';
 import type { EntrenamientoDetalleResult } from '../application/results/entrenamiento-detalle.result.js';
 import type { EntrenamientoResumenResult } from '../application/results/entrenamiento-resumen.result.js';
+import { CreateEntrenamientoUseCase } from '../application/use-cases/create-entrenamiento.use-case.js';
 import { FindEntrenamientoByIdUseCase } from '../application/use-cases/find-entrenamiento-by-id.use-case.js';
 import { ListEntrenamientosUseCase } from '../application/use-cases/list-entrenamientos.use-case.js';
 import { FindUltimaCargaUseCase } from '../application/use-cases/find-ultima-carga.use-case.js';
 import type { UltimaCargaResult } from '../application/results/ultima-carga.result.js';
+import { CreateEntrenamientoDto } from './dto/create-entrenamiento.dto.js';
 import { UltimaCargaParamsDto } from './dto/ultima-carga-params.dto.js';
 import { EntrenamientoParamsDto } from './dto/entrenamiento-params.dto.js';
 import { HistorialEntrenamientosParamsDto } from './dto/historial-entrenamientos-params.dto.js';
 import {
   EntrenamientoDetalleResponse,
+  EntrenamientoResumenResponse,
   PageEntrenamientosResponse,
   UltimaCargaResponse,
 } from './swagger/entrenamientos.response.js';
@@ -41,10 +46,29 @@ import {
 @Controller('entrenamientos')
 export class EntrenamientosController {
   constructor(
+    private readonly createEntrenamiento: CreateEntrenamientoUseCase,
     private readonly findUltimaCarga: FindUltimaCargaUseCase,
     private readonly listEntrenamientos: ListEntrenamientosUseCase,
     private readonly findEntrenamiento: FindEntrenamientoByIdUseCase,
   ) {}
+
+  @Post()
+  @RequierePermiso(NOMBRES_PERMISO.ENTRENAMIENTO_CREAR)
+  @ApiOperation({
+    summary: 'Registra un entrenamiento finalizado del alumno autenticado',
+  })
+  @ApiCreatedResponse({ type: EntrenamientoResumenResponse })
+  @ApiSolicitudInvalida()
+  @ApiNotFoundResponse({
+    description: 'Un ejercicio solicitado no está disponible.',
+  })
+  @ApiConflictResponse({ description: 'El alumno no tiene un plan vigente.' })
+  async create(
+    @Body() dto: CreateEntrenamientoDto,
+    @ActorActual() usuarioId: number,
+  ): Promise<EntrenamientoResumenResult> {
+    return await this.createEntrenamiento.execute(dto, usuarioId);
+  }
 
   @Get('historial/:alumnoId')
   @ApiOperation({ summary: 'Lista el historial del alumno propio o asignado' })

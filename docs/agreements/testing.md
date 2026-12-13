@@ -144,8 +144,18 @@ El plan establece el uso de **Gherkin** para registrar casos vinculados con crit
 1. Identificar reglas de negocio y criterios de aceptación aplicables.
 2. Verificar si ya existe un caso de prueba documentado y reutilizar su identificador exacto.
 3. Si falta un caso, proponerlo/registrarlo siguiendo la organización del proyecto, sin inventar IDs oficiales.
-4. Relacionar el nombre del test con el comportamiento y, cuando exista, con el identificador documentado.
+4. Nombrar el test con el código del caso de prueba y el comportamiento que verifica. Indicar el número de HU en «HU asociadas».
 5. Cubrir con los casos pertinentes todos los criterios de aceptación de la funcionalidad. Un caso puede cubrir más de uno si se justifica.
+
+Para redactar la matriz de casos:
+
+- Describir el resultado esperado sin incluir códigos de respuesta de la API.
+- Usar texto plano para nombres de variables, casos de uso y otros identificadores. Reservar la negrita para las palabras clave de Gherkin.
+- En «Tipo de prueba/s», usar Sistema, Integración y Unitaria. Si un caso se verifica en varios niveles, anotarlos en la misma fila. Se puede aclarar qué componente verifica la prueba unitaria.
+- Copiar literalmente cada criterio de aceptación precedido por «CA:» y el texto de cada regla de negocio precedido por «RN:». Omitir el número de la regla en la matriz.
+- Mantener el flujo, la HU asociada, los criterios, el tipo de prueba, el estado y la descripción del error en una sola tabla por caso. En un Scenario Outline, colocar la tabla de ejemplos debajo de la tabla completa, después de «Descripción del error».
+
+El gate vigente de CI descrito en §10 de `AGENTS.md` busca etiquetas de RN en los nombres de los tests para acreditar las reglas declaradas en el PR. En los tests automatizados, conservar esas etiquetas junto al código del caso.
 
 **Ejemplo ilustrativo de Gherkin (no es un identificador oficial):**
 

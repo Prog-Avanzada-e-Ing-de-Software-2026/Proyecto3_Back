@@ -100,7 +100,7 @@ Comportamientos: darDeAlta(), darDeBaja(), reasignar(), verHistorialDeEntrenamie
 El atributo observaciones es simplemente un comentario que le puede servir al profesor asignado para definir el plan.\
 ***Profesor:*** Representa a la persona que trabaja en el gimnasio y arma los planes.\
 Atributos: id, nombre, fechaNacimiento, nroDocumento, nroTelefono, fechaIngreso, activo(boolean).\
-Comportamientos: darDeAlta(), darDeBaja().
+Comportamientos: darDeAlta(), darDeBaja(), reactivar().
 
 Estas entidades son raices de sus propios agregados.\
 Finalmente tenemos entidades “de catálogo”, cada una de las cuales es raíz de su propio agregado.
@@ -132,7 +132,7 @@ Los comandos cambian el estado del sistema. La raíz del agregado verifica sus i
 
 - Registrar un plan para un alumno, con sus bloques, la organización de ejercicios por día y las prescripciones semanales.
 - Registrar un entrenamiento con los ejercicios y las series realizadas, y corregirlas o completarlas más tarde.
-- Dar de alta y de baja a alumnos y profesores, reactivar alumnos dados de baja y reasignar alumnos a otro profesor.
+- Dar de alta, dar de baja y reactivar a alumnos y profesores, y reasignar alumnos a otro profesor.
 - Administrar el catálogo: ejercicios, categorías, materiales, unidades de medida y objetivos de plan.
 
 ### Modelos de lectura

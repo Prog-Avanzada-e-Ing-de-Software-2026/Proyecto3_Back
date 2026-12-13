@@ -144,6 +144,10 @@ export class UsuarioRepositoryFalso implements IUsuarioRepository {
     );
   }
 
+  async findByIdIncluyendoBaja(id: number): Promise<Usuario | null> {
+    return this.usuarios.find((usuario) => usuario.id === id) ?? null;
+  }
+
   async issuePasswordReset(
     email: string,
     tokenHash: string,

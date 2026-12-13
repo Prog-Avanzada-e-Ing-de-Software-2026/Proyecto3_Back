@@ -1,11 +1,17 @@
+import { raw, TransactionContext } from '@mikro-orm/core';
+import { Transactional } from '@mikro-orm/decorators/legacy';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { type EntityRepository } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
+import { ErrorSemantico } from '../../../../common/domain/errors/error-semantico.js';
+import type { Periodo } from '../../../../common/domain/tiempo/periodo.interface.js';
 import { PaginationQueryHelper } from '../../../../common/infrastructure/queries/pagination-query-helper.js';
 import type { IEntrenamientoRepository } from '../../domain/interfaces/entrenamiento.repository.interface.js';
 import type { ListEntrenamientosQuery } from '../../domain/interfaces/list-entrenamientos-query.interface.js';
 import { Entrenamiento } from '../../domain/entities/entrenamiento.entity.js';
 import { EjercicioRealizado } from '../../domain/entities/ejercicio-realizado.entity.js';
+import type { SerieRegistrada } from '../../domain/interfaces/serie-registrada.interface.js';
+import { EntrenamientoQueryHelper } from '../queries/entrenamiento-query.helper.js';
 
 @Injectable()
 export class MikroOrmEntrenamientoRepository implements IEntrenamientoRepository {
@@ -14,33 +20,98 @@ export class MikroOrmEntrenamientoRepository implements IEntrenamientoRepository
     private readonly entrenamientos: EntityRepository<Entrenamiento>,
   ) {}
 
+  @Transactional({
+    context: (self: MikroOrmEntrenamientoRepository) => self.entrenamientos,
+  })
+  async saveEntrenamiento(entrenamiento: Entrenamiento): Promise<void> {
+    this.validateSeriesForStorage(entrenamiento);
+
+    const em =
+      TransactionContext.getEntityManager() ??
+      this.entrenamientos.getEntityManager();
+    em.persist(entrenamiento);
+    await em.flush();
+  }
+
+  private validateSeriesForStorage(entrenamiento: Entrenamiento): void {
+    // Las columnas integer y numeric(6,2) pueden desbordar o redondear.
+    for (const realizado of entrenamiento.ejerciciosRealizados) {
+      for (const { cantidad, peso } of realizado.series) {
+        if (cantidad > 2_147_483_647) {
+          throw new ErrorSemantico(
+            'entrada_invalida',
+            'CANTIDAD_SERIE_INVALIDA',
+            'La cantidad supera el máximo admitido de 2147483647.',
+          );
+        }
+        if (
+          peso !== null &&
+          (peso > 9999.99 || Number(peso.toFixed(2)) !== peso)
+        ) {
+          throw new ErrorSemantico(
+            'entrada_invalida',
+            'PESO_SERIE_INVALIDO',
+            'El peso debe ser menor o igual a 9999,99 y tener hasta dos decimales.',
+          );
+        }
+      }
+    }
+  }
+
+  async findFechasEntrenamientos(alumnoId: number, periodo: Periodo) {
+    const filas = await EntrenamientoQueryHelper.buildConsultaAlumno(
+      this.entrenamientos,
+      alumnoId,
+      periodo,
+    )
+      .select('e.fecha')
+      .orderBy({ fecha: 'asc', id: 'asc' })
+      .execute<{ fecha: string }[]>('all', false);
+    return filas.map((fila) => new Date(fila.fecha));
+  }
+
+  async findSeriesEjercicio(
+    alumnoId: number,
+    ejercicioId: number,
+    periodo?: Periodo,
+  ) {
+    const filas = await EntrenamientoQueryHelper.buildConsultaAlumno(
+      this.entrenamientos,
+      alumnoId,
+      periodo,
+    )
+      .innerJoin('e.ejerciciosRealizados', 'er', {
+        ejercicio: ejercicioId,
+        deletedAt: null,
+      })
+      .innerJoin('er.series', 's', { deletedAt: null })
+      .select([
+        raw('??', ['e.id']).as('entrenamientoId'),
+        'e.fecha',
+        raw('??', ['s.id']).as('serieId'),
+        's.cantidad',
+        raw('??::float8', ['s.peso']).as('peso'),
+      ])
+      .orderBy({ 'e.fecha': 'asc', 'e.id': 'asc', 's.id': 'asc' })
+      .execute<(Omit<SerieRegistrada, 'fecha'> & { fecha: string })[]>(
+        'all',
+        false,
+      );
+    return filas.map((fila) => ({ ...fila, fecha: new Date(fila.fecha) }));
+  }
+
   async findHistorial(
     alumnoId: number,
     query: ListEntrenamientosQuery,
   ): Promise<{ items: Entrenamiento[]; total: number }> {
-    // El listado carga el plan asociado. El id desempata fechas iguales para mantener estable la paginación.
-    const builder = this.entrenamientos
-      .createQueryBuilder('e')
+    const builder = EntrenamientoQueryHelper.buildConsultaAlumno(
+      this.entrenamientos,
+      alumnoId,
+      query,
+    )
       .select('*')
       .innerJoinAndSelect('e.plan', 'plan')
-      .where({ alumno: alumnoId, deletedAt: null })
       .orderBy({ fecha: 'desc', id: 'desc' });
-
-    if (query.desde) {
-      // Se convierte la fecha del filtro a medianoche argentina para comparar contra el timestamp guardado.
-      builder.andWhere(
-        "e.fecha >= (?::date::timestamp at time zone 'America/Argentina/Buenos_Aires')",
-        [query.desde],
-      );
-    }
-    if (query.hasta) {
-      // Excluir el inicio del día siguiente incluye incluso las fracciones de segundo del último día.
-      builder.andWhere(
-        "e.fecha < ((?::date + 1)::timestamp at time zone 'America/Argentina/Buenos_Aires')",
-        [query.hasta],
-      );
-    }
-
     const paginada = PaginationQueryHelper.applyPagination(builder, query);
     // MikroORM obtiene la página y cuenta todas las coincidencias del filtro.
     const [items, total] = await paginada.getResultAndCount();
@@ -92,5 +163,13 @@ export class MikroOrmEntrenamientoRepository implements IEntrenamientoRepository
       populate: ['entrenamiento', 'series'],
       orderBy: { series: { id: 'asc' } },
     });
+  }
+
+  async existsByPlan(planId: number): Promise<boolean> {
+    const entrenamiento = await this.entrenamientos.findOne(
+      { plan: planId },
+      { fields: ['id'] },
+    );
+    return entrenamiento !== null;
   }
 }

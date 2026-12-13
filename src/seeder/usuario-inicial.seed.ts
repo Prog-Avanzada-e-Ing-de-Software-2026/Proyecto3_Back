@@ -1,7 +1,6 @@
 import type { INestApplicationContext } from '@nestjs/common';
-import { CreateUsuarioUseCase } from '../modules/auth/application/use-cases/create-usuario.use-case.js';
+import { CreateUsuarioInicialUseCase } from '../modules/auth/application/use-cases/create-usuario-inicial.use-case.js';
 import { LONGITUD_MINIMA_CREDENCIAL } from '../modules/auth/domain/credencial.js';
-import { NOMBRES_ROL } from '../modules/auth/domain/catalogos.js';
 
 function exigirVariable(nombre: string): string {
   const valor = process.env[nombre]?.trim() ?? '';
@@ -16,10 +15,8 @@ function exigirVariable(nombre: string): string {
 /**
  * Carga inicial del administrador.
  *
- * Sin este usuario la aplicación no tiene por dónde empezar: toda operación exige
- * sesión y ninguna historia de alta está implementada todavía. Es idempotente: si
- * el email ya existe, el alta lo rechaza y la carga termina sin tocar la
- * credencial existente.
+ * Sin este usuario la aplicación no tiene por dónde empezar porque las altas
+ * requieren una sesión autorizada.
  */
 export async function runUsuarioInicial(app: INestApplicationContext): Promise<void> {
   const email = exigirVariable('ADMIN_INICIAL_EMAIL');
@@ -31,20 +28,5 @@ export async function runUsuarioInicial(app: INestApplicationContext): Promise<v
     );
   }
 
-  const crearUsuario = app.get(CreateUsuarioUseCase);
-
-  try {
-    await crearUsuario.execute(
-      { email, password, rolNombre: NOMBRES_ROL.ADMINISTRADOR },
-      null,
-    );
-  } catch (error) {
-    // El contrato del seed es «que exista», no «crearlo»: un email repetido es el
-    // resultado esperado en la segunda ejecución. Cualquier otro fallo se propaga.
-    if ((error as { codigo?: string }).codigo === 'USUARIO_DUPLICADO') {
-      return;
-    }
-
-    throw error;
-  }
+  await app.get(CreateUsuarioInicialUseCase).execute(email, password);
 }

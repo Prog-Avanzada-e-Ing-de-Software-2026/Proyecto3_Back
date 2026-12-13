@@ -88,6 +88,7 @@ function construir(overrides: {
     ),
     findById: vi.fn(),
     listar: vi.fn(),
+    save: vi.fn(),
     buscarSeguimiento: vi.fn(),
   } as IPlanRepository;
   const fotoUrl = {

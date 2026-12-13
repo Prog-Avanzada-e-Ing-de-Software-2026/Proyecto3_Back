@@ -49,7 +49,7 @@ describe('Autorización de consulta de entrenamientos', () => {
     },
   );
 
-  it('[ENTR-HIST-04] [RN-34] rechaza la consulta del profesor asignado si el alumno fue dado de baja', () => {
+  it('[RN-35] permite consultar un titular dado de baja a su profesor asignado', () => {
     const alumno = Object.assign(new Alumno(), {
       id: titular.id,
       profesorAsignado: titular.profesorAsignado,
@@ -58,6 +58,9 @@ describe('Autorización de consulta de entrenamientos', () => {
 
     expect(() =>
       validator.asegurarPuedeConsultar({ tipo: 'profesor', id: 7 }, alumno),
-    ).toThrow(expect.objectContaining({ codigo: 'ALUMNO_ACTIVO_REQUERIDO' }));
+    ).not.toThrow();
+    expect(() =>
+      validator.asegurarPuedeConsultar({ tipo: 'profesor', id: 8 }, alumno),
+    ).toThrow(expect.objectContaining({ codigo: 'ENTRENAMIENTO_AJENO' }));
   });
 });

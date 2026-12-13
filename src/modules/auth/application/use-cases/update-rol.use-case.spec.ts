@@ -27,10 +27,15 @@ describe('UpdateRolUseCase', () => {
       5,
     );
 
-    expect(rol.nombre).toBe('Coach');
-    expect(rol.descripcion).toBe('Acompaña alumnos');
-    expect(rol.updatedById).toBe(5);
-    expect(rol.updatedAt).toBeInstanceOf(Date);
+    expect(rol).toEqual({
+      id: 1,
+      nombre: 'Coach',
+      descripcion: 'Acompaña alumnos',
+      permisos: [],
+    });
+    const guardado = await roles.findById(rol.id);
+    expect(guardado?.updatedById).toBe(5);
+    expect(guardado?.updatedAt).toBeInstanceOf(Date);
   });
 
   it('[identidad-usuario] rechaza renombrar un rol requerido', async () => {
@@ -89,7 +94,7 @@ describe('UpdateRolUseCase', () => {
     const rol = await new UpdateRolUseCase(roles).execute(1, { descripcion: null });
 
     expect(rol.descripcion).toBeNull();
-    expect(rol.updatedAt).toBeInstanceOf(Date);
+    expect((await roles.findById(rol.id))?.updatedAt).toBeInstanceOf(Date);
   });
 
   it('[identidad-usuario] rechaza un rol inexistente', async () => {

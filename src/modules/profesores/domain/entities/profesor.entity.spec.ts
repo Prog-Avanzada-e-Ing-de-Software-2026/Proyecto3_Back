@@ -29,6 +29,23 @@ function crearProfesor(overrides: Partial<Parameters<typeof Profesor.crear>[0]> 
 }
 
 describe('Profesor', () => {
+  it('[PROF-MOD-01] [HU-19] actualiza los datos personales conservando su identidad y estado', () => {
+    const profesor = crearProfesor();
+    const usuario = profesor.usuario;
+    const datos = {
+      nombre: 'Juan Pablo Pérez',
+      fechaNacimiento: '1985-03-16',
+      numeroDocumento: '30123457',
+      numeroTelefono: '3534654321',
+      fechaIngreso: new Date('2026-12-02T10:00:00Z'),
+    };
+
+    profesor.modificarDatos(datos);
+
+    expect(profesor).toMatchObject({ ...datos, activo: true });
+    expect(profesor.usuario).toBe(usuario);
+  });
+
   it('[profesor] rechaza los campos obligatorios vacios', () => {
     expect(() => crearProfesor({ nombre: '  ' })).toThrow(ErrorSemantico);
     expect(() => crearProfesor({ numeroDocumento: '  ' })).toThrow(ErrorSemantico);
@@ -53,28 +70,31 @@ describe('Profesor', () => {
     expect(profesor.activo).toBe(true);
   });
 
-  it('[profesor][RN-30] la baja y la reactivacion solo cambian el estado activo', () => {
+  it('[PROF-REACT-01] [HU-31] la baja y la reactivación conservan los datos del perfil', () => {
     const profesor = crearProfesor();
 
     profesor.darDeBaja();
 
     expect(profesor.estaActivo()).toBe(false);
     expect(profesor.activo).toBe(false);
-    expect(profesor.deletedAt).toBeNull();
-    expect(profesor.updatedAt).toBeNull();
 
     profesor.reactivar();
 
     expect(profesor.estaActivo()).toBe(true);
     expect(profesor.activo).toBe(true);
     expect(profesor.nombre).toBe('Ana Profesora');
+
   });
 
-  it('[profesor] rechaza la baja repetida y la reactivacion de un activo', () => {
+  it('[PROF-REACT-02] [HU-31] rechaza reactivar a un profesor activo', () => {
     const profesor = crearProfesor();
 
-    expect(() => profesor.reactivar()).toThrow(ErrorSemantico);
+    expect(() => profesor.reactivar()).toThrow('El profesor no está dado de baja.');
+    expect(profesor.estaActivo()).toBe(true);
+  });
 
+  it('[profesor] rechaza una baja repetida', () => {
+    const profesor = crearProfesor();
     profesor.darDeBaja();
 
     expect(() => profesor.darDeBaja()).toThrow(ErrorSemantico);

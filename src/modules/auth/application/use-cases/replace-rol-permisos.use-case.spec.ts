@@ -47,7 +47,12 @@ describe('ReplaceRolPermisosUseCase', () => {
 
     const rol = await caso.execute(1, { permisos: [GESTIONAR_ALUMNOS] }, 9);
 
-    expect(rol.permisos.getItems().map((permiso) => permiso.nombre)).toEqual([GESTIONAR_ALUMNOS]);
+    expect(rol).toEqual({
+      id: 1,
+      nombre: 'Entrenador',
+      descripcion: null,
+      permisos: [GESTIONAR_ALUMNOS],
+    });
   });
 
   it('[identidad-usuario] agrega sin quitar lo que ya estaba cuando se pide conservarlo', async () => {
@@ -55,12 +60,9 @@ describe('ReplaceRolPermisosUseCase', () => {
 
     const rol = await caso.execute(1, { permisos: [CREAR_PLAN, GESTIONAR_ALUMNOS] }, 9);
 
-    expect(
-      rol.permisos
-        .getItems()
-        .map((permiso) => permiso.nombre)
-        .sort(),
-    ).toEqual([CREAR_PLAN, GESTIONAR_ALUMNOS].sort());
+    expect([...rol.permisos].sort()).toEqual(
+      [CREAR_PLAN, GESTIONAR_ALUMNOS].sort(),
+    );
   });
 
   it('[identidad-usuario] asigna cualquier permiso vigente sin mirar los del actor', async () => {
@@ -68,16 +70,14 @@ describe('ReplaceRolPermisosUseCase', () => {
 
     const actualizado = await caso.execute(1, { permisos: [GESTIONAR_ALUMNOS] }, 9);
 
-    expect(actualizado.permisos.getItems().map((permiso) => permiso.nombre)).toEqual([
-      GESTIONAR_ALUMNOS,
-    ]);
+    expect(actualizado.permisos).toEqual([GESTIONAR_ALUMNOS]);
     expect(rol.updatedById).toBe(9);
   });
 
   it('[identidad-usuario] registra la edición con su actor', async () => {
-    const { caso } = armar();
+    const { caso, rol } = armar();
 
-    const rol = await caso.execute(1, { permisos: [] }, 9);
+    await caso.execute(1, { permisos: [] }, 9);
 
     expect(rol.updatedById).toBe(9);
     expect(rol.updatedAt).toBeInstanceOf(Date);

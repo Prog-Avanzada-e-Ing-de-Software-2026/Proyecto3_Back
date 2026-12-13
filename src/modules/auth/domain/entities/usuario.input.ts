@@ -7,7 +7,7 @@ import type { Rol } from './rol.entity.js';
  * las invariantes las aplica la raíz del agregado. La auditoría del alta la
  * completa el caso de uso.
  */
-export interface CrearUsuario {
+export interface CrearUsuarioInput {
   email: string;
   passwordHash: string;
   rol: Rol;

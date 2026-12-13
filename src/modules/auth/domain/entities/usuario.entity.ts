@@ -13,7 +13,7 @@ import {
 } from '../../../../common/domain/validaciones.js';
 import type { Permiso } from './permiso.entity.js';
 import { Rol } from './rol.entity.js';
-import type { CrearUsuario } from './usuario.input.js';
+import type { CrearUsuarioInput } from './usuario.input.js';
 
 /**
  * Identidad de acceso. El estado activo se deriva de la baja lógica y los
@@ -70,7 +70,7 @@ export class Usuario {
   @Property({ columnType: 'integer', nullable: true })
   deletedById: number | null = null;
 
-  static crear(datos: CrearUsuario): Usuario {
+  static crear(datos: CrearUsuarioInput): Usuario {
     if (datos.rol === undefined || datos.rol === null) {
       throw new ErrorSemantico(
         'entrada_invalida',

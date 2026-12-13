@@ -120,6 +120,7 @@ Significado de cada variable:
 | `PGSSLMODE` | Modo TLS de la conexión; `pg` lo lee directo del entorno | sin valor |
 | `PGCHANNELBINDING` | Canal binding de SCRAM (`disable` \| `prefer` \| `require`) | sin valor |
 | `PORT` | Puerto HTTP del servidor | `3000` |
+| `CORS_ALLOWED_ORIGINS` | Orígenes HTTP/HTTPS del frontend, separados por comas | vacío |
 
 Las variables `DB_*` las consume `src/mikro-orm.config.ts`; `PORT` la consume
 `src/main.ts`.
@@ -130,6 +131,24 @@ Las variables `DB_*` las consume `src/mikro-orm.config.ts`; `PORT` la consume
 > - En producción usá credenciales propias del entorno y `PGSSLMODE=require`
 >   cuando el proveedor de PostgreSQL lo exija.
 > - Los valores de arriba son solo para desarrollo local.
+
+### Orígenes permitidos (CORS)
+
+Para permitir los orígenes del frontend, agregarlos en `.env` y reiniciar el backend:
+
+```dotenv
+CORS_ALLOWED_ORIGINS=https://app.example.com,https://admin.example.com:8443
+```
+
+Un origen incluye esquema, host y puerto no predeterminado, sin una ruta,
+consulta ni comodines. Un valor inválido impide el arranque. Con
+`NODE_ENV=production`, solo se permiten los orígenes configurados; fuera de
+producción, también se permiten `localhost`, `127.0.0.1` y `[::1]` desde cualquier
+puerto, sin configuración adicional.
+
+Para enviar cookies desde un origen permitido, el frontend debe usar
+`credentials: 'include'` (o la opción equivalente de su cliente HTTP).
+CORS no modifica la política `SameSite` de las cookies ni la autenticación.
 
 ### Consultas de entrenamientos
 
@@ -579,7 +598,7 @@ permisos forman parte de `catalogo-identidad`.
 
 | Comando | Qué carga | Requisitos específicos |
 | --- | --- | --- |
-| `yarn db:seed catalogo-identidad` | Roles iniciales y catálogo de 43 permisos; crea solo los faltantes, sin cambiar roles ni asignaciones existentes | Migraciones aplicadas |
+| `yarn db:seed catalogo-identidad` | Catálogo de 45 permisos y roles iniciales; completa asignaciones faltantes y conserva las personalizadas | Migraciones aplicadas |
 | `yarn db:seed usuario-inicial` | Administrador inicial; no restablece la contraseña si el email ya existe | Rol Administrador, `ADMIN_INICIAL_EMAIL` y `ADMIN_INICIAL_PASSWORD` |
 | `yarn db:seed categorias-ejercicio` | 8 categorías de ejercicio | Administrador activo identificado por `ADMIN_INICIAL_EMAIL` |
 | `yarn db:seed materiales` | 3 materiales | Administrador activo identificado por `ADMIN_INICIAL_EMAIL` |
@@ -608,8 +627,27 @@ yarn db:seed planes
 
 Los comandos compuestos `catalogo` y `personas` ya incluyen sus seeds individuales;
 no hace falta ejecutar ambos recorridos. Repetir `catalogo-identidad` incorpora
-los permisos faltantes, pero **no los asigna a ningún rol existente**. Revisar la
-base de destino antes de ejecutar cualquier carga y, para `catalogo` o
+los permisos y las asignaciones faltantes a los roles iniciales, conservando los
+permisos personalizados. Las asignaciones se derivan de las operaciones de cada
+HU y de las consultas necesarias para realizarlas; no se asignan por cantidad.
+
+| Rol | HU | Permisos necesarios |
+| --- | --- | --- |
+| Administrador | HU 16–21, 23–25, 30 y 31 | Altas, edición, baja, reactivación y nómina de alumnos y profesores; asignación de profesor. La nómina de alumnos usa `alumno:consultar-nomina`, mientras `alumno:consultar` corresponde a los alumnos asignados del Profesor. |
+| Administrador | HU 2 y 26–29 | Crear, consultar, editar y eliminar ejercicios, categorías de ejercicio, materiales, unidades y objetivos de plan. |
+| Profesor | HU 1, 3–7 y 22 | Crear, consultar, editar y eliminar planes; consultar sus alumnos asignados, ejercicios y objetivos de plan. |
+| Profesor | HU 9 y 11–13 | `entrenamiento:consultar`, conservando el control de alumno asignado. |
+| Alumno | HU 3, 4 y 8–13 | `plan:consultar`, `ejercicio:consultar`, `entrenamiento:crear` y `entrenamiento:consultar`, conservando el control de titularidad. |
+
+Los siete permisos de administración de roles y permisos ya existentes se
+conservan en Administrador para los endpoints de autorización; no provienen de
+una HU de gestión del gimnasio. HU 14 y 15 corresponden a autenticación y
+restauración de contraseña y no requieren permisos de gestión.
+
+Los controles de actividad y pertenencia siguen vigentes. Administrador no recibe
+por defecto permisos de planes o entrenamientos. Repetir el seed no retira
+concesiones manuales previas de ningún rol.
+Revisar la base de destino antes de ejecutar cualquier carga y, para `catalogo` o
 `ejercicios`, también el bucket y las credenciales de S3. Los detalles de
 reintentos y datos ficticios se describen en las secciones siguientes.
 
@@ -718,3 +756,37 @@ El rol Alumno requiere `entrenamiento:consultar` y `ejercicio:consultar`. El rol
 Para servir esos datos al frontend local, iniciá el backend con `node --env-file=.env.local dist/main.js`.
 
 Con Ana, el historial muestra 10 entrenamientos en la primera página y 2 en la segunda. El filtro del 1 de junio de 2026 incluye ambos extremos del día. El rango del 3 al 4 de junio queda vacío. La última carga de «Sentadilla completa con barra» es del 2 de julio de 2026, aunque haya una sesión posterior con otros ejercicios. Con Bruno, el historial cabe en una sola página.
+
+### Datos para probar el seguimiento (HU 11 a 13)
+
+Las tres consultas requieren `entrenamiento:consultar`, además de un perfil activo
+de Alumno titular o Profesor asignado. Retirar el permiso revoca el acceso incluso
+con una sesión vigente; conservarlo no habilita consultar alumnos ajenos.
+
+En la base de desarrollo, con las migraciones aplicadas, `ADMIN_INICIAL_EMAIL` debe corresponder al administrador activo. Para una base nueva, ejecutar en orden:
+
+```sh
+yarn db:seed catalogo-identidad
+yarn db:seed usuario-inicial
+yarn db:seed catalogo
+yarn db:seed seguimiento
+```
+
+Si ya están cargados el administrador, los roles y el catálogo, alcanza con el último comando. El seed comprueba el lote al repetirlo. Si cambiaste una asignación o agregaste un entrenamiento durante una prueba, conservá esos datos o usá una base de demostración nueva para volver al escenario inicial.
+
+Cada correo usa el nombre en minúsculas seguido de `@seguimiento.example.test`. La contraseña inicial es el documento.
+
+| Cuenta | Documento | Estado inicial |
+| --- | --- | --- |
+| Juan | 99201001 | Profesor de Alex y Pedro |
+| Marcos | 99201002 | Profesor de Ale |
+| Laura | 99201003 | Profesora de Bruno |
+| Alex | 99202001 | 50 entrenamientos finalizados |
+| Pedro | 99202002 | 2 entrenamientos de sentadilla |
+| Ale | 99202003 | 2 entrenamientos de press de banca |
+| Lucas | 99202004 | Sin profesor y sin entrenamientos |
+| Bruno | 99202005 | Dado de baja, con dos entrenamientos consultables por Laura |
+
+Ingresá como `alex@seguimiento.example.test` y consultá del 11/06/2026 al 11/12/2026, inclusive. Para “Press de banca” seleccioná **Press de banca con barra**. El resultado inicial es 50 asistencias, 45 marcas y un récord de 100 kg × 8 del 2 de noviembre. Los otros nombres del catálogo son **Dominada**, **Sentadilla completa con barra** y **Press de hombros sentado con mancuernas** (ejercicio sin registros usado para el ejemplo “Press militar”).
+
+Para SEG-COM-07, abrí el formulario de Alex y cargá una serie de press de banca de 120 kg × 8. Podés comprobar el historial antes de finalizar. Para reproducir exactamente la matriz, la hora del **servidor de pruebas** al finalizar debe ser el 11/12/2026 a las 18:00 de Argentina. El endpoint asigna ese instante. Al volver a consultar el mismo período, Alex tiene 51 asistencias, 46 marcas y el nuevo récord. La [matriz completa](docs/casos-de-prueba-seguimiento-final.md) contiene las fechas y resultados de cada caso.

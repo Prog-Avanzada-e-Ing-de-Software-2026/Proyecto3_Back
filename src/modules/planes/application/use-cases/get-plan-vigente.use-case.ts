@@ -12,10 +12,8 @@ import { toPlanDetallado } from '../mappers/plan-detallado.mapper.js';
 import type { PlanDetalladoResult } from '../results/plan-detallado.result.js';
 
 /**
- * Consulta el plan que abarca la fecha actual para el alumno titular o su
- * profesor asignado.
- *
- * Autoriza antes de leer: la existencia de un plan ajeno no se revela.
+ * Atiende la consulta HTTP del detalle del plan vigente. Autoriza al alumno
+ * titular o a su profesor asignado antes de buscar el plan y resolver las fotos.
  */
 @Injectable()
 export class GetPlanVigenteUseCase {

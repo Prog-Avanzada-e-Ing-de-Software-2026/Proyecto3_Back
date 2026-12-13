@@ -1,7 +1,7 @@
 import { Test } from '@nestjs/testing';
 import { expect, it, vi } from 'vitest';
 import { ResolveActorPerfilHelper } from '../../../../common/application/perfiles/resolve-actor-perfil.helper.js';
-import { FindAlumnoByIdUseCase } from '../../../alumnos/application/use-cases/find-alumno-by-id.use-case.js';
+import { FindAlumnoByIdIncluyendoBajaUseCase } from '../../../alumnos/application/use-cases/find-alumno-by-id-incluyendo-baja.use-case.js';
 import { Alumno } from '../../../alumnos/domain/entities/alumno.entity.js';
 import { ENTRENAMIENTO_REPOSITORY } from '../../domain/interfaces/entrenamiento.repository.interface.js';
 import { ConsultaEntrenamientosValidator } from '../../domain/services/consulta-entrenamientos.validator.js';
@@ -21,7 +21,7 @@ it('[ENTR-HIST-03] deniega el acceso ajeno antes de consultar el historial', asy
         },
       },
       {
-        provide: FindAlumnoByIdUseCase,
+        provide: FindAlumnoByIdIncluyendoBajaUseCase,
         useValue: { execute: vi.fn().mockResolvedValue(titular) },
       },
       { provide: ENTRENAMIENTO_REPOSITORY, useValue: { findHistorial } },
