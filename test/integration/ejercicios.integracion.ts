@@ -230,7 +230,7 @@ describe('Consultar ejercicios | Integración HTTP', () => {
     expect(Buffer.from(await imagen.arrayBuffer())).toEqual(FOTO_PNG);
   });
 
-  describe('[CAT-EJERCICIO-02] Buscar por nombre, filtrar por categoría y combinar ambos filtros', () => {
+  describe('Buscar por nombre y filtrar por categoría', () => {
     beforeEach(async () => {
       // Hay dos coincidencias por nombre en categorías distintas y un tercer
       // ejercicio que solo coincide por categoría. Así se comprueba la intersección.
@@ -256,11 +256,16 @@ describe('Consultar ejercicios | Integración HTTP', () => {
       await em.flush();
     });
 
+    it('[CAT-EJERCICIO-02] Buscar ejercicios por nombre sin distinguir mayúsculas ni acentos', async () => {
+      const pagina = await listar({ nombre: 'EXtension' });
+
+      expect(pagina.items.map(({ nombre }) => nombre)).toEqual([
+        'Extensión de espalda',
+        'Extensión de piernas',
+      ]);
+    });
+
     it.each([
-      {
-        filtro: 'nombre',
-        esperados: ['Extensión de espalda', 'Extensión de piernas'],
-      },
       {
         filtro: 'categoría',
         esperados: ['Extensión de piernas', 'Sentadilla'],
@@ -272,7 +277,6 @@ describe('Consultar ejercicios | Integración HTTP', () => {
         // El término lleva espacios, mayúsculas y ninguna tilde para cubrir
         // la normalización del nombre en la consulta real a PostgreSQL.
         const filtros = {
-          nombre: { nombre: ' EXtension ' },
           categoría: { categoriaId: fuerza.id },
           'nombre y categoría': {
             nombre: ' EXtension ',
@@ -345,12 +349,13 @@ describe('Consultar ejercicios | Integración HTTP', () => {
   describe('[CAT-EJERCICIO-05] Rechazar parámetros de consulta inválidos', () => {
     // Cada petición prueba un solo campo. Así el detalle del error identifica
     // la causa precisa, ya sea un valor fuera del rango o un filtro desconocido.
-    // En el contrato vigente, nombre=0 se recibe como texto y es un término válido.
     it.each([
       ['categoriaId', 0],
       ['page', 0],
+      ['nombre', ' 0'],
+      ['nombre', '123'],
       ['nombreEjercicio', 'press banca'],
-    ])('identifica el campo inválido %s', async (campo, valor) => {
+    ])('identifica el campo inválido %s con valor %j', async (campo, valor) => {
       const response = await request(app.getHttpServer())
         .get(RUTA)
         .set('Cookie', cookie)
@@ -362,5 +367,42 @@ describe('Consultar ejercicios | Integración HTTP', () => {
         errores: [{ campo, mensaje: expect.any(String) }],
       });
     });
+
+    it('admite un término que combina letras y números', async () => {
+      await listar({ nombre: 'Extension 12' });
+    });
+  });
+
+  it('[CAT-EJERCICIO-09] Paginar las coincidencias por nombre de a diez', async () => {
+    const em = postgres.orm.em.fork();
+    const coincidencias = Array.from(
+      { length: 15 },
+      (_, index) => `Extensión ${String(index + 1).padStart(2, '0')}`,
+    );
+    const otros = Array.from(
+      { length: 6 },
+      (_, index) => `Sentadilla ${index + 1}`,
+    );
+    for (const nombre of [...coincidencias, ...otros]) {
+      em.create(Ejercicio, {
+        nombre,
+        categoria: fuerza,
+        unidad,
+        createdAt: FECHA_ALTA,
+      });
+    }
+    await em.flush();
+
+    const primera = await listar({ nombre: 'ext' });
+    const segunda = await listar({ nombre: 'ext', page: 2 });
+
+    expect(primera).toMatchObject({ page: 1, limit: 10, totalPages: 2 });
+    expect(segunda).toMatchObject({ page: 2, limit: 10, totalPages: 2 });
+    expect(primera.items.map(({ nombre }) => nombre)).toEqual(
+      coincidencias.slice(0, 10),
+    );
+    expect(segunda.items.map(({ nombre }) => nombre)).toEqual(
+      coincidencias.slice(10),
+    );
   });
 });
