@@ -1,0 +1,17 @@
+import { Injectable } from '@nestjs/common';
+import type { ActorConPerfil } from '../../../../common/domain/perfiles/actor-con-perfil.type.js';
+import { ErrorSemantico } from '../../../../common/domain/errors/error-semantico.js';
+import type { Alumno } from '../../../alumnos/domain/entities/alumno.entity.js';
+
+@Injectable()
+export class ConsultaEntrenamientosValidator {
+  asegurarPuedeConsultar(actor: ActorConPerfil, titular: Alumno | null): void {
+    if (!titular?.puedeSerConsultadoPor(actor)) {
+      const mensaje =
+        actor.tipo === 'alumno'
+          ? 'Solo podés consultar tus propios entrenamientos.'
+          : 'Solo podés consultar los entrenamientos de tus alumnos asignados.';
+      throw new ErrorSemantico('prohibido', 'ENTRENAMIENTO_AJENO', mensaje);
+    }
+  }
+}

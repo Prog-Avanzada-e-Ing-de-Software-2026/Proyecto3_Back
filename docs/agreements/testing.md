@@ -89,6 +89,7 @@ Si un endpoint interactúa con persistencia y la prueba pretende verificar ese c
 Priorizar:
 
 - Consultas con filtros dinámicos, ordenamientos con lógica, paginación o combinaciones de condiciones.
+- La aritmética y el contrato de la paginación común ya tienen sus pruebas en `common/`: una consulta paginada nueva se prueba por sus propios filtros, la exclusión de dados de baja y el orden estable, sin repetir el `skip`/`take`.
 - Consultas con relaciones, agregaciones, proyecciones o QueryBuilder cuyo resultado no sea trivial.
 - Restricciones de integridad, transacciones, reactivación/soft delete y consultas que deben excluir dados de baja, **cuando esas reglas dependan del comportamiento real de persistencia**.
 - Mapeos o relaciones cuya corrección tenga impacto funcional.
@@ -143,8 +144,18 @@ El plan establece el uso de **Gherkin** para registrar casos vinculados con crit
 1. Identificar reglas de negocio y criterios de aceptación aplicables.
 2. Verificar si ya existe un caso de prueba documentado y reutilizar su identificador exacto.
 3. Si falta un caso, proponerlo/registrarlo siguiendo la organización del proyecto, sin inventar IDs oficiales.
-4. Relacionar el nombre del test con el comportamiento y, cuando exista, con el identificador documentado.
+4. Nombrar el test con el código del caso de prueba y el comportamiento que verifica. Indicar el número de HU en «HU asociadas».
 5. Cubrir con los casos pertinentes todos los criterios de aceptación de la funcionalidad. Un caso puede cubrir más de uno si se justifica.
+
+Para redactar la matriz de casos:
+
+- Describir el resultado esperado sin incluir códigos de respuesta de la API.
+- Usar texto plano para nombres de variables, casos de uso y otros identificadores. Reservar la negrita para las palabras clave de Gherkin.
+- En «Tipo de prueba/s», usar Sistema, Integración y Unitaria. Si un caso se verifica en varios niveles, anotarlos en la misma fila. Se puede aclarar qué componente verifica la prueba unitaria.
+- Copiar literalmente cada criterio de aceptación precedido por «CA:» y el texto de cada regla de negocio precedido por «RN:». Omitir el número de la regla en la matriz.
+- Mantener el flujo, la HU asociada, los criterios, el tipo de prueba, el estado y la descripción del error en una sola tabla por caso. En un Scenario Outline, colocar la tabla de ejemplos debajo de la tabla completa, después de «Descripción del error».
+
+El gate vigente de CI descrito en §10 de `AGENTS.md` busca etiquetas de RN en los nombres de los tests para acreditar las reglas declaradas en el PR. En los tests automatizados, conservar esas etiquetas junto al código del caso.
 
 **Ejemplo ilustrativo de Gherkin (no es un identificador oficial):**
 
@@ -171,13 +182,14 @@ Las descripciones deben expresar **comportamiento y resultado esperado**, no det
 
 - Seguir la estructura modular real del backend, con sus capas de presentación, aplicación, dominio e infraestructura.
 - Ubicar unitarias preferentemente junto al archivo probado (`*.spec.ts` u otra convención existente). Agrupar integraciones por módulo/funcionalidad siguiendo la convención del repositorio; `*.integration.spec.ts` es solo una **opción**, no una imposición.
+- El arnés compartido vive en `test/support/`: `postgres.ts` levanta PostgreSQL real con Testcontainers y vacía las tablas entre casos, `fakes-auth.ts` son dobles en memoria de los puertos —nunca mocks del ORM—, `env.ts` fija los secretos de sesión antes de instanciar el módulo y `orm-metadata.ts` inicializa los metadatos. `test/app.e2e-spec.ts` es el humo sobre `AppModule` real: comprueba que el guard global cierra las rutas que no declaran `@Public()`.
 - Estructurar cada test en **Arrange → Act → Assert**, con datos mínimos y aserciones específicas.
 - Evitar fixtures gigantes, `sleep` arbitrarios, mocks globales persistentes y dependencias entre casos.
 - No probar métodos privados ni detalles accidentales del código cuando exista una interfaz pública observable.
 - No introducir `any`, casts para omitir reglas o cambios a producción para facilitar tests, salvo justificación técnica explícita.
 - Para fallos, comprobar **qué error o efecto se produce** y, cuando importe, que no quede persistido un estado parcial.
 - Mantener legibilidad: una prueba puede tener varias aserciones cuando describan un mismo escenario, pero no debería abarcar comportamientos independientes.
-- Las pruebas deben respetar los DTO de presentación, Inputs de aplicación, entidades de dominio y contratos de repositorio existentes; no confundirlos entre capas.
+- Las pruebas deben respetar los DTO de entrada, las entidades de dominio y los contratos de repositorio existentes; no confundirlos entre capas.
 
 ## 8. Procedimiento obligatorio para agentes
 
