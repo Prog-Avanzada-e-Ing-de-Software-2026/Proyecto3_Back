@@ -129,7 +129,7 @@ El sistema SHALL asignar el número de plan sin intervención del cliente, de fo
 
 ### Requirement: Exigir un profesor con perfil activo y un alumno activo asignado
 
-El sistema SHALL exigir una sesión con el permiso `plan:crear`, un perfil de `Profesor` activo y un `Alumno` activo asignado a ese profesor. Un alumno dado de baja MUST rechazarse, aunque el permiso esté presente (HU 1, RN-10 y RN-11).
+El sistema SHALL exigir una sesión con el permiso `plan:crear`, un perfil de `Profesor` activo y un `Alumno` activo asignado a ese profesor. Un alumno dado de baja MUST rechazarse, aunque el permiso esté presente (HU 1, RN-10 y RN-12).
 
 #### Scenario: Usuario sin perfil de profesor
 
@@ -157,7 +157,7 @@ El sistema SHALL exigir una sesión con el permiso `plan:crear`, un perfil de `P
 
 ### Requirement: Devolver la foto vigente de cada ejercicio
 
-Donde la respuesta incluya un ejercicio, el sistema SHALL devolver un enlace temporal a su foto vigente cuando exista y `null` cuando no. El enlace MUST NOT exponer una ruta interna del almacenamiento (HU 1 y RN-39).
+Donde la respuesta incluya un ejercicio, el sistema SHALL devolver un enlace temporal a su foto vigente cuando exista y `null` cuando no. El enlace MUST NOT exponer una ruta interna del almacenamiento (HU 1).
 
 #### Scenario: Ejercicio con y sin foto
 

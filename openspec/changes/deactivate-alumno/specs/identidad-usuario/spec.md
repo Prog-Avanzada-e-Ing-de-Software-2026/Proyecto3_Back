@@ -54,7 +54,7 @@ El comando SHALL responder `204` sin cuerpo en caso de éxito y MUST usar el con
 
 ### Requirement: Baja conjunta y auditada de Alumno y Usuario
 
-La baja SHALL dejar inactivos al Alumno y a su Usuario vinculado en una sola operación indivisible. Ambos registros MUST conservar los datos de alta y recibir el mismo actor autenticado y el mismo instante en la auditoría de edición y de baja. La consistencia es una precondición: un Alumno activo SHALL tener su Usuario activo, porque la baja de la cuenta es siempre conjunta. (HU 20; RN-34)
+La baja SHALL dejar inactivos al Alumno y a su Usuario vinculado en una sola operación indivisible. Ambos registros MUST conservar los datos de alta y recibir el mismo actor autenticado y el mismo instante en la auditoría de edición y de baja. La consistencia es una precondición: un Alumno activo SHALL tener su Usuario activo, porque la baja de la cuenta es siempre conjunta. (HU 20; RN-32)
 
 #### Scenario: Baja con auditoría del actor autenticado
 
@@ -76,7 +76,7 @@ La baja SHALL dejar inactivos al Alumno y a su Usuario vinculado en una sola ope
 
 ### Requirement: Conservación de historial y acceso tras la baja de un Alumno
 
-Una baja exitosa MUST conservar la asignación del profesor, los planes y los entrenamientos del Alumno. A partir de la baja, el Alumno MUST perder acceso, y el profesor que siga asignado SHALL retener su autorización de consulta. (HU 14, HU 20, HU 22; RN-29, RN-34, RN-35)
+Una baja exitosa MUST conservar la asignación del profesor, los planes y los entrenamientos del Alumno. A partir de la baja, el Alumno MUST perder acceso, y el profesor que siga asignado SHALL retener su autorización de consulta. (HU 14, HU 20, HU 22; RN-29, RN-32, RN-35)
 
 #### Scenario: El historial y la asignación permanecen
 

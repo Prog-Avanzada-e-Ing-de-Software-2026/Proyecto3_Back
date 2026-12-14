@@ -39,7 +39,7 @@ function escenario(estado: 'activo' | 'baja' | 'inexistente' = 'activo') {
 }
 
 describe('DeactivateAlumnoUseCase', () => {
-  it('[RN-34] prepara ambas bajas con el mismo actor e instante sin modificar el alta', async () => {
+  it('[RN-32] prepara ambas bajas con el mismo actor e instante sin modificar el alta', async () => {
     const { caso, alumno, usuario, usuarios, alumnos } = escenario();
 
     await caso.execute(alumno.id, 19);

@@ -41,7 +41,7 @@ Los permisos efectivos de un `Usuario` SHALL ser la unión de los permisos asign
 
 ### Requirement: Administración del catálogo de roles y permisos
 
-El sistema SHALL permitir consultar, dar de alta y editar roles y permisos, y MUST proteger esas operaciones con un permiso del catálogo. Las lecturas habituales MUST excluir los registros dados de baja. El nombre de un rol o de un permiso MUST ser único sin distinguir mayúsculas (`RN-36`), y la unicidad MUST estar garantizada por una restricción de la base y no solo por una lectura previa.
+El sistema SHALL permitir consultar, dar de alta y editar roles y permisos, y MUST proteger esas operaciones con un permiso del catálogo. Las lecturas habituales MUST excluir los registros dados de baja. El nombre de un rol o de un permiso MUST ser único sin distinguir mayúsculas, y la unicidad MUST estar garantizada por una restricción de la base y no solo por una lectura previa.
 
 #### Scenario: Alta de un permiso nuevo
 

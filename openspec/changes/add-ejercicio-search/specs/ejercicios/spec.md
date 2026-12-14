@@ -8,7 +8,7 @@ Permitir buscar y seleccionar ejercicios vigentes del catálogo para administrar
 
 ### Requirement: Consultar los datos de ejercicios vigentes
 
-El sistema SHALL devolver únicamente ejercicios vigentes en `GET /api/ejercicios`, con identificador, nombre, categoría, material, unidad y descripción. Los campos `categoria`, `material` y `unidad` SHALL contener únicamente el nombre de la referencia como texto cuando esté presente. Cuando haya foto, la respuesta MUST proporcionar un enlace para ver la foto vigente. Los datos opcionales ausentes se representan con `null` (HU 26, RN-38 y RN-39).
+El sistema SHALL devolver únicamente ejercicios vigentes en `GET /api/ejercicios`, con identificador, nombre, categoría, material, unidad y descripción. Los campos `categoria`, `material` y `unidad` SHALL contener únicamente el nombre de la referencia como texto cuando esté presente. Cuando haya foto, la respuesta MUST proporcionar un enlace para ver la foto vigente. Los datos opcionales ausentes se representan con `null` (HU 26).
 
 #### Scenario: Datos de ejercicios con y sin opcionales
 
@@ -56,7 +56,7 @@ El sistema SHALL aceptar `page` y `limit` como parámetros opcionales con valore
 
 ### Requirement: Validar entrada y acceso a la consulta
 
-La operación SHALL exigir una sesión vigente y el permiso `ejercicio:consultar`. El identificador de categoría y la página MUST ser enteros positivos, y el límite MUST ser un entero entre 1 y 100 (HU 26, HU 1, HU 8, HU 10 y RN-34).
+La operación SHALL exigir una sesión vigente y el permiso `ejercicio:consultar`. El identificador de categoría y la página MUST ser enteros positivos, y el límite MUST ser un entero entre 1 y 100 (HU 26, HU 1, HU 8, HU 10 y RN-32).
 
 #### Scenario: Entrada inválida
 

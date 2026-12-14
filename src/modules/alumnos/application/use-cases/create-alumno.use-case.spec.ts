@@ -116,7 +116,7 @@ function armar(
 }
 
 it.each([undefined, '2025-12-07T19:00:00-03:00'])(
-  '[HU 16][RN-32][RN-33] registra el par auditado y respeta la fecha de ingreso %s',
+  '[HU 16] registra el par auditado y respeta la fecha de ingreso %s',
   async (fechaIngreso) => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(momento);
@@ -193,7 +193,7 @@ it.each([
   },
 );
 
-it('[ALUM-ALTA-06][RN-32] rechaza el email de un usuario existente sin preparar el alta', async () => {
+it('[ALUM-ALTA-06] rechaza el email de un usuario existente sin preparar el alta', async () => {
   const { caso, createWithUsuario } = armar('activo', false, 'alumno@gym.test');
 
   await expect(caso.execute(dto, 42)).rejects.toMatchObject({

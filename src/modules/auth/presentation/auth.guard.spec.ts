@@ -125,7 +125,7 @@ describe('AuthGuard', () => {
     ).rejects.toBeInstanceOf(ErrorSemantico);
   });
 
-  it('[RN-34] rechaza la sesión de un usuario dado de baja', async () => {
+  it('[RN-32] rechaza la sesión de un usuario dado de baja', async () => {
     const usuario = crearUsuario(1);
     usuario.deletedAt = new Date('2026-03-01T10:00:00.000Z');
     const token = await firmar({ sub: 1, tipo: 'access' });

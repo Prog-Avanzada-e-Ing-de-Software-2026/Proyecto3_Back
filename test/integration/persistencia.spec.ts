@@ -112,7 +112,7 @@ afterAll(async () => {
 });
 
 describe('persistencia del modelo de identidad', () => {
-  it('[persistencia][RN-32] rechaza un email repetido sin distinguir mayúsculas', async () => {
+  it('[persistencia] rechaza un email repetido sin distinguir mayúsculas', async () => {
     const rol = crearRol('Alumno');
     const primero = crearUsuario('alumno@gym.com', rol);
     await persistir([rol, primero]);
@@ -135,7 +135,7 @@ describe('persistencia del modelo de identidad', () => {
     await expect(persistir(crearPermiso('  plan:crear  '))).rejects.toThrow();
   });
 
-  it('[persistencia][RN-36] rechaza nombres de rol y de permiso que difieren solo en mayúsculas', async () => {
+  it('[persistencia] rechaza nombres de rol y de permiso que difieren solo en mayúsculas', async () => {
     await persistir(crearRol('Profesor'));
 
     await expect(persistir(crearRol('PROFESOR'))).rejects.toThrow();
@@ -146,7 +146,7 @@ describe('persistencia del modelo de identidad', () => {
     await expect(persistir(crearPermiso('PLAN:CREAR'))).rejects.toThrow();
   });
 
-  it('[persistencia][RN-36] la base declara la unicidad del nombre sobre lower(nombre)', async () => {
+  it('[persistencia] la base declara la unicidad del nombre sobre lower(nombre)', async () => {
     const filas = await entorno.orm.em.getConnection().execute<{ indexname: string }[]>(
       `select indexname from pg_indexes
         where indexname in ('permiso_nombre_lower_unique', 'rol_nombre_lower_unique')

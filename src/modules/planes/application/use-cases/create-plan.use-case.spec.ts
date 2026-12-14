@@ -175,7 +175,7 @@ describe('CreatePlanUseCase', () => {
     ]);
   });
 
-  it('[PLAN-REG-02] [HU-1] [RN-11] rechaza un actor sin perfil de profesor activo', async () => {
+  it('[PLAN-REG-02] [HU-1] [RN-12] rechaza un actor sin perfil de profesor activo', async () => {
     const { caso, repositorio } = construir({ profesor: null });
 
     await expect(caso.execute(dto(), 10)).rejects.toMatchObject({

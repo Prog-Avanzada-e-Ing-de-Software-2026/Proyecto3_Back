@@ -49,7 +49,7 @@ La carga SHALL reconocer registros existentes por nombre sin distinguir mayúscu
 
 ### Requirement: Fotos en el bucket configurado
 
-Los ejercicios nuevos con foto en la selección SHALL almacenar la imagen en el bucket configurado y persistir una clave estable en `foto`, nunca bytes ni URLs firmadas. SHALL conservar la atribución del origen. La carga no cambia la política del bucket ni publica credenciales. Trazabilidad: RN-39 y HU 26.
+Los ejercicios nuevos con foto en la selección SHALL almacenar la imagen en el bucket configurado y persistir una clave estable en `foto`, nunca bytes ni URLs firmadas. SHALL conservar la atribución del origen. La carga no cambia la política del bucket ni publica credenciales. Trazabilidad: HU 26.
 
 #### Scenario: Alta con foto
 - **GIVEN** un ejercicio nuevo con una imagen válida disponible y almacenamiento configurado

@@ -259,7 +259,7 @@ describe('HU 20 — Dar de baja alumno', () => {
     ).toBe(planesAntes);
   });
 
-  it('[ALUM-BAJA-08] [HU-20] [RN-34] niega la baja sin sesión o sin permiso y rechaza la sesión previa del alumno dado de baja', async () => {
+  it('[ALUM-BAJA-08] [HU-20] [RN-32] niega la baja sin sesión o sin permiso y rechaza la sesión previa del alumno dado de baja', async () => {
     const em = baseDeDatos().em.fork();
     const escenario = await crearEscenarioBaja(em);
     const password = 'clave-alum-baja';
@@ -363,7 +363,7 @@ describe('HU 20 — Dar de baja alumno', () => {
       }),
     ).toBe(0);
   });
-  it('[HU-20] [RN-34] conserva el 409 si la cuenta se da de baja entre ambas lecturas', async () => {
+  it('[HU-20] conserva el 409 si la cuenta se da de baja entre ambas lecturas', async () => {
     const em = baseDeDatos().em.fork();
     const { alumno, admin, otroAdmin } = await crearEscenarioBaja(em);
     const primeraLectura = deferred();
