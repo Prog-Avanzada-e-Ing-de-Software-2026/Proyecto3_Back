@@ -8,7 +8,7 @@ Permite al alumno registrar los ejercicios y las series de su entrenamiento y co
 
 ### Requirement: Autorizar el registro al alumno activo
 
-El sistema SHALL permitir el registro únicamente al alumno activo de la sesión que tenga el permiso `entrenamiento:crear`. Trazabilidad (HU 8, RN-28 y RN-34).
+El sistema SHALL permitir el registro únicamente al alumno activo de la sesión que tenga el permiso `entrenamiento:crear`. Trazabilidad (HU 8, RN-28 y RN-32).
 
 #### Scenario: Alumno activo sin profesor asignado
 

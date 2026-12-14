@@ -195,7 +195,7 @@ describe('HU 19 — Modificar profesor', () => {
   );
 
   it.each(['alumno activo', 'profesor activo', 'usuario de baja'] as const)(
-    '[PROF-MOD-04] [HU-19] [RN-32] rechaza el email de un %s',
+    '[PROF-MOD-04] [HU-19] rechaza el email de un %s',
     async (tipo) => {
       const { em, juan, acceso, admin, alumno, profesor } = await preparar();
       const email = 'martin@gym.test';
@@ -249,7 +249,7 @@ describe('HU 19 — Modificar profesor', () => {
   );
 
   it.each([
-    ['PROF-MOD-04', 'RN-32', { email: nuevos.email }, 'USUARIO_DUPLICADO'],
+    ['PROF-MOD-04', 'HU-19', { email: nuevos.email }, 'USUARIO_DUPLICADO'],
     [
       'PROF-MOD-05',
       'RN-25',
@@ -257,7 +257,7 @@ describe('HU 19 — Modificar profesor', () => {
       'PROFESOR_DOCUMENTO_DUPLICADO',
     ],
   ] as const)(
-    '[%s] [HU-19] [%s] rechaza una de dos escrituras concurrentes por el mismo dato',
+    '[%s] [%s] rechaza una de dos escrituras concurrentes por el mismo dato',
     async (_caso, _regla, compartido, codigo) => {
       const { em, juan, acceso, profesor } = await preparar();
       const martin = profesor('Martín', '32567890');

@@ -1653,7 +1653,7 @@ describe('GET /api/planes/seguimiento', () => {
     expect(item).toMatchObject({ estado: 'sin_plan', fechaFin: null });
   });
 
-  it('[PLAN-SEGUI-06] [HU-5] [RN-34] responde 403 cuando el profesor está dado de baja', async () => {
+  it('[PLAN-SEGUI-06] [HU-5] [RN-32] responde 403 cuando el profesor está dado de baja', async () => {
     const semilla = await seed();
     const sesion = await sesionDe(semilla.profesorInactivoEmail);
 

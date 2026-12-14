@@ -4,7 +4,7 @@
 
 ### Requirement: Consultar el perfil propio de Alumno
 
-El sistema SHALL exponer `GET /api/alumnos/me` para consultar el perfil activo del alumno autenticado. El sistema MUST resolver el perfil a partir del usuario de la sesión y devolver únicamente `id`, `nombre`, `fechaNacimiento`, `numeroDocumento`, `numeroTelefono`, `fechaIngreso`, `observaciones` y `profesorAsignado`. Este último contiene solo `id` y `nombre` o es `null` (HU 9, RN-28 y RN-34).
+El sistema SHALL exponer `GET /api/alumnos/me` para consultar el perfil activo del alumno autenticado. El sistema MUST resolver el perfil a partir del usuario de la sesión y devolver únicamente `id`, `nombre`, `fechaNacimiento`, `numeroDocumento`, `numeroTelefono`, `fechaIngreso`, `observaciones` y `profesorAsignado`. Este último contiene solo `id` y `nombre` o es `null` (HU 9, RN-28 y RN-32).
 
 #### Scenario: Obtener los datos del perfil y del profesor asignado
 

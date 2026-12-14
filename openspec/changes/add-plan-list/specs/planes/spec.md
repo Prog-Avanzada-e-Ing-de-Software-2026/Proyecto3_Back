@@ -54,7 +54,7 @@ El listado general de un profesor SHALL incluir los planes de todos los alumnos 
 
 ### Requirement: Consultar un plan por identificador
 
-El sistema SHALL exponer `GET /api/planes/:planId` para devolver el plan con su objetivo, alumno, profesor autor, bloques de movilidad y core, días con sus ejercicios y prescripciones semanales. La consulta SHALL autorizar al alumno titular o a su profesor asignado y MUST responder `404` cuando el plan no existe o está dado de baja, y `403` cuando el plan pertenece a un alumno ajeno. Trazabilidad: HU 3, HU 4, RN-28, RN-34 y RN-35.
+El sistema SHALL exponer `GET /api/planes/:planId` para devolver el plan con su objetivo, alumno, profesor autor, bloques de movilidad y core, días con sus ejercicios y prescripciones semanales. La consulta SHALL autorizar al alumno titular o a su profesor asignado y MUST responder `404` cuando el plan no existe o está dado de baja, y `403` cuando el plan pertenece a un alumno ajeno. Trazabilidad: HU 3, HU 4, RN-28, RN-32 y RN-35.
 
 #### Scenario: Profesor consulta un plan de su alumno
 

@@ -406,7 +406,7 @@ describe('HU 21 — Dar de baja profesor', () => {
     },
   );
 
-  it('[PROF-BAJA-01] [HU-21] [RN-34] rechaza el inicio, la renovación y el acceso con una sesión anterior a la baja', async () => {
+  it('[PROF-BAJA-01] [HU-21] [RN-32] rechaza el inicio, la renovación y el acceso con una sesión anterior a la baja', async () => {
     const em = baseDeDatos().em.fork();
     const escenario = await crearEscenarioBaja(em);
     const password = 'clave-prof-baja';
@@ -510,7 +510,7 @@ describe('HU 21 — Dar de baja profesor', () => {
       .expect(200);
     expect(historialActualizado.body.items).toHaveLength(2);
   });
-  it('[PROF-BAJA-06] [HU-21] [RN-27] [RN-34] confirma una sola baja concurrente y conserva la auditoría ganadora', async () => {
+  it('[PROF-BAJA-06] [HU-21] [RN-27] confirma una sola baja concurrente y conserva la auditoría ganadora', async () => {
     const em = baseDeDatos().em.fork();
     const {
       profesor,

@@ -445,7 +445,7 @@ describe('Baja administrativa de alumnos', () => {
     );
   });
 
-  it('[HU-20] [RN-29] [RN-34] audita ambas bajas, bloquea el acceso y conserva historial y asignación', async () => {
+  it('[HU-20] [RN-29] [RN-32] audita ambas bajas, bloquea el acceso y conserva historial y asignación', async () => {
     const {
       cliente,
       acceso,
@@ -736,7 +736,7 @@ describe('Baja administrativa de profesores', () => {
     expect(repetida.body.code).toBe('PROFESOR_YA_DADO_DE_BAJA');
   });
 
-  it('[HU-21] [RN-27] [RN-28] [RN-34] [RN-35] desasigna, revoca el acceso y conserva los planes e historial', async () => {
+  it('[HU-21] [RN-27] [RN-28] [RN-32] [RN-35] desasigna, revoca el acceso y conserva los planes e historial', async () => {
     const {
       em,
       profesor,
@@ -1103,7 +1103,7 @@ describe('Consultas de entrenamientos', () => {
     },
   );
 
-  it('[RN-29] [RN-34] [RN-35] permite al profesor asignado consultar los entrenamientos conservados durante la baja', async () => {
+  it('[RN-29] [RN-32] [RN-35] permite al profesor asignado consultar los entrenamientos conservados durante la baja', async () => {
     const {
       em,
       baja,
@@ -1370,7 +1370,7 @@ describe('Consultas de entrenamientos', () => {
     { conFoto: true, caso: 'con foto vigente' },
     { conFoto: false, caso: 'sin foto' },
   ])(
-    '[ENTR-HIST-08] [RN-39] devuelve detalle y series por ejercicio $caso',
+    '[ENTR-HIST-08] devuelve detalle y series por ejercicio $caso',
     async ({ conFoto }) => {
       const { em, alumno, plan, ejercicio, sinFoto, sesion, registrar } =
         await prepararDatos();
@@ -2041,7 +2041,7 @@ describe('Registrar entrenamiento (HU 8)', () => {
     });
   });
 
-  it('[ENTR-REG-02] [RN-34] exige sesión, permiso y perfil de alumno activo', async () => {
+  it('[ENTR-REG-02] [RN-32] exige sesión, permiso y perfil de alumno activo', async () => {
     const { ejercicio, sinPermiso, profesor, baja } = await prepararDatos();
     const cliente = request(app.getHttpServer());
     const body = solicitud(ejercicio.id);

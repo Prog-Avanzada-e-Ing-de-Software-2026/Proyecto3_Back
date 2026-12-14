@@ -46,7 +46,7 @@ El sistema SHALL calcular la situación de cada plan con la fecha actual en `Ame
 
 ### Requirement: Autorizar el historial
 
-La consulta SHALL exigir una sesión con `plan:consultar` y un perfil activo de alumno o profesor. Un alumno MUST consultar solo su propio historial y un profesor MUST consultar solo el de un alumno que tenga asignado, aunque el alumno esté inactivo o dado de baja. Un alumno ajeno o un profesor no asignado MUST responder `403`; un alumno inexistente MUST responder `404`. Trazabilidad: HU 4, RN-28, RN-34 y RN-35.
+La consulta SHALL exigir una sesión con `plan:consultar` y un perfil activo de alumno o profesor. Un alumno MUST consultar solo su propio historial y un profesor MUST consultar solo el de un alumno que tenga asignado, aunque el alumno esté inactivo o dado de baja. Un alumno ajeno o un profesor no asignado MUST responder `403`; un alumno inexistente MUST responder `404`. Trazabilidad: HU 4, RN-28, RN-32 y RN-35.
 
 #### Scenario: Profesor consulta un alumno asignado
 
@@ -80,7 +80,7 @@ La consulta SHALL exigir una sesión con `plan:consultar` y un perfil activo de 
 
 ### Requirement: Consultar el detalle de cualquier plan del historial
 
-El sistema SHALL reutilizar `GET /api/planes/:planId` para que el alumno titular o su profesor asignado vean el detalle de cualquier plan del historial, con los bloques, días, prescripciones y la foto vigente de cada ejercicio. Trazabilidad: HU 4 y RN-39.
+El sistema SHALL reutilizar `GET /api/planes/:planId` para que el alumno titular o su profesor asignado vean el detalle de cualquier plan del historial, con los bloques, días, prescripciones y la foto vigente de cada ejercicio. Trazabilidad: HU 4.
 
 #### Scenario: Detalle de un plan finalizado
 

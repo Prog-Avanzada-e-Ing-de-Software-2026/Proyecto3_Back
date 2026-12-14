@@ -43,7 +43,7 @@ El sistema SHALL exponer `GET /api/planes/vigente/:alumnoId`, que devuelve el pl
 
 ### Requirement: Autorizar la consulta del plan
 
-La operación SHALL exigir una sesión válida y el permiso `plan:consultar`. El `Alumno` activo SHALL consultar solo su propio plan, incluso si no tiene profesor asignado. El `Profesor` activo SHALL consultar solo el plan de un alumno que tenga asignado, aunque el alumno esté inactivo o dado de baja. Una sesión ausente o inválida MUST responder `401`; la falta de permiso, un perfil inactivo, un alumno ajeno o un profesor no asignado MUST responder `403` (HU 3, RN-28, RN-34 y RN-35).
+La operación SHALL exigir una sesión válida y el permiso `plan:consultar`. El `Alumno` activo SHALL consultar solo su propio plan, incluso si no tiene profesor asignado. El `Profesor` activo SHALL consultar solo el plan de un alumno que tenga asignado, aunque el alumno esté inactivo o dado de baja. Una sesión ausente o inválida MUST responder `401`; la falta de permiso, un perfil inactivo, un alumno ajeno o un profesor no asignado MUST responder `403` (HU 3, RN-28, RN-32 y RN-35).
 
 #### Scenario: Alumno consulta su propio plan
 
@@ -95,7 +95,7 @@ La operación SHALL exigir una sesión válida y el permiso `plan:consultar`. El
 
 ### Requirement: Devolver la estructura del plan y la foto vigente
 
-La respuesta MUST ordenar los días y sus ejercicios por `orden` ascendente y las prescripciones por `nroSemana` ascendente. Cada ejercicio MUST incluir `ejercicioId`, `nombre`, `orden` y `foto`, con la URL firmada vigente o `null` cuando el ejercicio no tenga foto (HU 3 y RN-39).
+La respuesta MUST ordenar los días y sus ejercicios por `orden` ascendente y las prescripciones por `nroSemana` ascendente. Cada ejercicio MUST incluir `ejercicioId`, `nombre`, `orden` y `foto`, con la URL firmada vigente o `null` cuando el ejercicio no tenga foto (HU 3).
 
 #### Scenario: Orden estable de bloques y prescripciones
 

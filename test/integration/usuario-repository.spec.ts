@@ -78,7 +78,7 @@ describe('MikroOrmUsuarioRepository', () => {
     expect(usuario?.permisosEfectivos().map((permiso) => permiso.nombre)).toEqual(['plan:crear']);
   });
 
-  it('[RN-34] la lectura habitual oculta al usuario dado de baja', async () => {
+  it('[RN-32] la lectura habitual oculta al usuario dado de baja', async () => {
     const sembrado = await sembrarUsuario(true);
 
     await expect(repositorio().findByEmail('profesor@gym.com')).resolves.toBeNull();

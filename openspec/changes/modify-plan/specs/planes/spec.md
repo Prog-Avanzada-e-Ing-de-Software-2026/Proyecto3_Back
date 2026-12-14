@@ -31,7 +31,7 @@ El sistema SHALL exponer `PUT /api/planes/:planId` para modificar un plan del pr
 
 ### Requirement: Autorizar la modificación del plan
 
-La operación SHALL exigir sesión válida, permiso `plan:editar` y un profesor activo asignado al alumno del plan. MUST responder `401` sin sesión, `403` sin permiso o sin asignación, y `404` cuando el plan no existe o está dado de baja. Un plan finalizado MUST responder `409` y no modificarse (HU 6, RN-12, RN-14, RN-34 y RN-35).
+La operación SHALL exigir sesión válida, permiso `plan:editar` y un profesor activo asignado al alumno del plan. MUST responder `401` sin sesión, `403` sin permiso o sin asignación, y `404` cuando el plan no existe o está dado de baja. Un plan finalizado MUST responder `409` y no modificarse (HU 6, RN-12, RN-14, RN-32 y RN-35).
 
 #### Scenario: Plan finalizado
 - **Given** el plan #2 de #42 (10-05..11-01)

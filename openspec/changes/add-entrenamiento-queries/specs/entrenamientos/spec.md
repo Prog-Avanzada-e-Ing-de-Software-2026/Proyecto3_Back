@@ -8,7 +8,7 @@ Permitir que un alumno consulte sus entrenamientos registrados y recupere las se
 
 ### Requirement: Autorizar las consultas de entrenamientos
 
-El sistema SHALL exigir sesión válida y el permiso `entrenamiento:consultar`. Historial y detalle SHALL aceptar al Alumno activo titular o su Profesor activo asignado. Última carga SHALL aceptar al Alumno activo de la sesión. Una sesión inválida SHALL recibir 401 y el acceso denegado SHALL recibir 403 (HU 9, HU 10, RN-28, RN-34 y RN-35).
+El sistema SHALL exigir sesión válida y el permiso `entrenamiento:consultar`. Historial y detalle SHALL aceptar al Alumno activo titular o su Profesor activo asignado. Última carga SHALL aceptar al Alumno activo de la sesión. Una sesión inválida SHALL recibir 401 y el acceso denegado SHALL recibir 403 (HU 9, HU 10, RN-28, RN-32 y RN-35).
 
 #### Scenario: Intentar acceder al historial de otro alumno
 
@@ -91,7 +91,7 @@ El listado SHALL aceptar `fechaDesde` y `fechaHasta` opcionales e independientes
 
 ### Requirement: Consultar el detalle de un entrenamiento autorizado
 
-El sistema SHALL exponer `GET /api/entrenamientos/:entrenamientoId` con fecha, plan, comentario y ejercicios realizados del titular autorizado. Cada ejercicio SHALL incluir `nombre` y `categoria` como texto, `foto` como URL de la foto vigente o `null`, y sus series con `cantidad` y `peso`. Si el entrenamiento no está disponible, la API SHALL responder `404` (HU 9, RN-35 y RN-39).
+El sistema SHALL exponer `GET /api/entrenamientos/:entrenamientoId` con fecha, plan, comentario y ejercicios realizados del titular autorizado. Cada ejercicio SHALL incluir `nombre` y `categoria` como texto, `foto` como URL de la foto vigente o `null`, y sus series con `cantidad` y `peso`. Si el entrenamiento no está disponible, la API SHALL responder `404` (HU 9 y RN-35).
 
 #### Scenario: Mostrar ejercicios y series con la foto vigente
 

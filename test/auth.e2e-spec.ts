@@ -271,7 +271,7 @@ describe('Autenticación (e2e)', () => {
       .expect(401);
   });
 
-  it('[RN-34] el refresh de un usuario dado de baja no emite un access nuevo', async () => {
+  it('[RN-32] el refresh de un usuario dado de baja no emite un access nuevo', async () => {
     const deBaja = await firmarToken({ sub: 8, tipo: 'refresh' });
 
     const respuesta = await request(app.getHttpServer())
@@ -308,7 +308,7 @@ describe('Autenticación (e2e)', () => {
     expect(galletasDe(incorrecta)).toEqual({});
   });
 
-  it('[RN-34] rechaza a un usuario dado de baja con el mismo cuerpo que una credencial inválida', async () => {
+  it('[RN-32] rechaza a un usuario dado de baja con el mismo cuerpo que una credencial inválida', async () => {
     const dadoDeBajaRespuesta = await request(app.getHttpServer())
       .post('/api/auth/login')
       .send({ email: 'baja@gym.com', password: CLAVE })
@@ -426,7 +426,7 @@ describe('Autenticación (e2e)', () => {
     expect(respuesta.body).not.toHaveProperty('email');
   });
 
-  it('[RN-34] la consulta de identidad de un usuario dado de baja responde 401', async () => {
+  it('[RN-32] la consulta de identidad de un usuario dado de baja responde 401', async () => {
     const access = await firmarToken({ sub: 8, tipo: 'access' }, { secreto: SECRETO_ACCESS });
 
     await request(app.getHttpServer())

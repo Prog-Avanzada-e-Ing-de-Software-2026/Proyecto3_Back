@@ -107,7 +107,7 @@ afterAll(async () => {
 });
 
 describe('carga inicial de catálogo por el registro público', () => {
-  it('[RN-39] carga los cinco catálogos con relaciones, fotos y los seis campos de auditoría', async () => {
+  it('carga los cinco catálogos con relaciones, fotos y los seis campos de auditoría', async () => {
     await seed('catalogo');
     const datos = await snapshot();
     expect(tablas.map((tabla) => datos[tabla]?.length)).toEqual([
@@ -258,7 +258,7 @@ describe('carga inicial de catálogo por el registro público', () => {
     expect(upload).toHaveBeenCalledTimes(30);
   });
 
-  it('[RN-39] propaga una falla de subida sin persistir el ejercicio ni borrar objetos', async () => {
+  it('propaga una falla de subida sin persistir el ejercicio ni borrar objetos', async () => {
     await referencias();
     upload.mockRejectedValueOnce(new Error('Falla simulada de almacenamiento'));
     await expect(seed('ejercicios')).rejects.toThrow('Falla simulada');
@@ -269,7 +269,7 @@ describe('carga inicial de catálogo por el registro público', () => {
     expect((await snapshot()).ejercicio).toHaveLength(30);
   });
 
-  it('[RN-39] reintenta con la misma clave después de un fallo real de PostgreSQL', async () => {
+  it('reintenta con la misma clave después de un fallo real de PostgreSQL', async () => {
     await referencias();
     await orm.em
       .getConnection()
@@ -299,7 +299,7 @@ describe('seed de planes', () => {
     await seed('personas');
   };
 
-  it('[RN-01] [RN-02] [RN-03] [RN-04] [RN-05] [RN-06] [RN-07] [RN-11] crea dos grafos completos y no modifica el resultado al repetir', async () => {
+  it('[RN-01] [RN-02] [RN-03] [RN-04] [RN-05] [RN-06] [RN-07] crea dos grafos completos y no modifica el resultado al repetir', async () => {
     await loadFixtures();
     const subidas = upload.mock.calls.length;
     await Promise.all([seed('planes'), seed('planes')]);

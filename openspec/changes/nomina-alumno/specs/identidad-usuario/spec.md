@@ -48,7 +48,7 @@ La API SHALL ordenar por `nombre` e `id` ascendentes y paginar el resultado filt
 
 ### Requirement: Autorización de la nómina de alumnos
 
-La API SHALL exigir una sesión válida y el permiso efectivo `alumno:consultar-nomina`. El nombre del rol y el permiso `alumno:consultar` MUST NOT sustituirlo, y poseer `alumno:consultar` MUST NOT ser un requisito adicional. La autorización de `GET /api/alumnos/asignados` permanece sin cambios (HU 25, HU 22 y RN-34).
+La API SHALL exigir una sesión válida y el permiso efectivo `alumno:consultar-nomina`. El nombre del rol y el permiso `alumno:consultar` MUST NOT sustituirlo, y poseer `alumno:consultar` MUST NOT ser un requisito adicional. La autorización de `GET /api/alumnos/asignados` permanece sin cambios (HU 25, HU 22 y RN-32).
 
 #### Scenario: Sesión ausente o inválida
 
