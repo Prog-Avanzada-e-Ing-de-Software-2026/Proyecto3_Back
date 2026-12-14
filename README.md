@@ -7,8 +7,9 @@ Proyecto académico de **Ingeniería y Calidad de Software 2026** — Facultad
 Regional de Villa María, Ingeniería en Sistemas de Información (Grupo 10).
 
 El sistema se especifica antes de implementarse: cada funcionalidad nace como un
-cambio de OpenSpec aprobado y se traza a las reglas de negocio (`RN-01`..`RN-42`)
-y a las historias de usuario (`HU 1`..`HU 29`) del dominio.
+cambio de OpenSpec aprobado y se traza a las 32 reglas de negocio vigentes
+(`RN-01`..`RN-42`, con identificadores discontinuos) y a las 26 historias de
+usuario vigentes (`HU 1`, `HU 3`..`HU 25`, `HU 30` y `HU 31`) del dominio.
 
 ## Stack
 
@@ -31,7 +32,7 @@ y a las historias de usuario (`HU 1`..`HU 29`) del dominio.
 | [`AGENTS.md`](AGENTS.md) | Guía operativa: flujo de trabajo, arquitectura, comandos y convenciones |
 | [`docs/dominio/Analisis de dominio.md`](docs/dominio/Analisis%20de%20dominio.md) | Lenguaje ubicuo y modelo del dominio (bounded context «Entrenamiento») |
 | [`docs/dominio/Reglas de negocio.md`](docs/dominio/Reglas%20de%20negocio.md) | Fuente de verdad de las reglas de negocio vigentes |
-| [`docs/dominio/User Stories.md`](docs/dominio/User%20Stories.md) | 29 historias de usuario con criterios de aceptación |
+| [`docs/dominio/User Stories.md`](docs/dominio/User%20Stories.md) | 26 historias de usuario vigentes con criterios de aceptación |
 | [`docs/dominio/Agregados y entidades.md`](docs/dominio/Agregados%20y%20entidades.md) | Agregados, entidades y value objects |
 | [`docs/dominio/Decisiones abiertas.md`](docs/dominio/Decisiones%20abiertas.md) | Decisiones pendientes (`D-nn`, `DW-nn`) |
 | [`docs/agreements/arquitectura.md`](docs/agreements/arquitectura.md) | Estructura de carpetas, capas y límites entre módulos |
@@ -634,7 +635,7 @@ HU y de las consultas necesarias para realizarlas; no se asignan por cantidad.
 | Rol | HU | Permisos necesarios |
 | --- | --- | --- |
 | Administrador | HU 16–21, 23–25, 30 y 31 | Altas, edición, baja, reactivación y nómina de alumnos y profesores; asignación de profesor. La nómina de alumnos usa `alumno:consultar-nomina`, mientras `alumno:consultar` corresponde a los alumnos asignados del Profesor. |
-| Administrador | HU 2 y 26–29 | Crear, consultar, editar y eliminar ejercicios, categorías de ejercicio, materiales, unidades y objetivos de plan. |
+| Administrador | Fuera del alcance del MVP 1.0 | La administración del catálogo (ejercicios, categorías de ejercicio, materiales, unidades y objetivos de plan) quedó fuera del alcance del MVP. Los permisos y endpoints implementados se conservan; la consulta y selección de datos precargados sigue disponible en las funcionalidades del MVP. |
 | Profesor | HU 1, 3–7 y 22 | Crear, consultar, editar y eliminar planes; consultar sus alumnos asignados, ejercicios y objetivos de plan. |
 | Profesor | HU 9 y 11–13 | `entrenamiento:consultar`, conservando el control de alumno asignado. |
 | Alumno | HU 3, 4 y 8–13 | `plan:consultar`, `ejercicio:consultar`, `entrenamiento:crear` y `entrenamiento:consultar`, conservando el control de titularidad. |
@@ -705,7 +706,7 @@ yarn db:seed alumnos
 
 ### Cuentas de demostración
 
-Los datos son ficticios y están versionados en `src/seeder/data/personas.ts`. Conforme a RN-33, **la contraseña inicial de cada cuenta es su documento**, guardada únicamente como hash Argon2id. Estas credenciales predecibles son para demostración, no para producción.
+Los datos son ficticios y están versionados en `src/seeder/data/personas.ts`. Conforme a los criterios de alta de alumnos y profesores de HU 16 y HU 17, **la contraseña inicial de cada cuenta es su documento**, guardada únicamente como hash Argon2id. Estas credenciales predecibles son para demostración, no para producción.
 
 | Rol | Email | Documento / contraseña inicial |
 | --- | --- | --- |

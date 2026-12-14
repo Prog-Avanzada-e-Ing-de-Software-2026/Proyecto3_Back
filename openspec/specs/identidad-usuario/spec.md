@@ -59,7 +59,7 @@ El sistema SHALL persistir los roles como entidades con nombre único y descripc
 
 ### Requirement: Catálogo de permisos
 
-El sistema SHALL persistir los permisos como entidades con nombre único y descripción, y MUST contener los permisos `Gestionar alumnos`, `Gestionar profesores` y `Crear plan`, que habilitan las operaciones que `HU 16` a `HU 24` y `RN-11` reservan a un rol determinado. El nombre de un permiso MUST NOT reutilizarse.
+El sistema SHALL persistir los permisos como entidades con nombre único y descripción, y MUST contener los permisos `Gestionar alumnos`, `Gestionar profesores` y `Crear plan`, que habilitan las operaciones que `HU 1` y `HU 16` a `HU 24` reservan a un rol determinado. El nombre de un permiso MUST NOT reutilizarse.
 
 #### Scenario: Nombre de permiso repetido
 

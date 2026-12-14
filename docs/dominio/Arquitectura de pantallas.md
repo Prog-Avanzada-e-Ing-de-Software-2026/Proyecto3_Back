@@ -1,7 +1,7 @@
 # Arquitectura de pantallas — Gym MVP
 
 Define cómo se divide la aplicación en superficies y pantallas antes de dibujar wireframes.
-Base: `docs/dominio/User Stories.md` (`HU 1`..`HU 29`) y `docs/dominio/Reglas de negocio.md` (`RN-01`..`RN-42`).
+Base: `docs/dominio/User Stories.md` (26 HU vigentes) y `docs/dominio/Reglas de negocio.md` (32 RN vigentes).
 
 > **Nota de vigencia:** este documento se redactó contra el análisis preliminar, que numeraba las historias como `US-01`..`US-19` y las reglas como `RN-1`..`RN-26`. Las tablas siguientes conservan esa numeración. Antes de implementar cualquiera de estas pantallas hay que remapear sus referencias a las historias `HU` y a las reglas `RN-nn` vigentes.
 > Se apoya en los principios de producto de OpenPencil (purpose-first, región dominante, jerarquía de
@@ -64,7 +64,7 @@ Nav lateral (según rol): **Panel · Alumnos · Profesores\* · Planes\*\* · Ca
 | **P-01**  | Panel               | Ver alertas accionables del día                          | Resolver una alerta      | US-19 (RN-9)                              |
 | **P-02**  | Alumnos             | Consultar alumnos asignados y filtrar por estado; seguimiento de planes solo para alumnos activos | Abrir alumno | HU 5, HU 22 |
 | **P-03**  | Detalle de alumno   | Ver plan, historial, progreso y récord de ese alumno     | Crear/ver plan           | US-13, US-16, US-17, US-18 (RN-9)         |
-| **P-04**  | Planes              | Listar planes de alumnos asignados, copiar sin importar la autoría y eliminar cuando corresponda | Crear plan / copiar plan | HU 1, HU 4, HU 7 |
+| **P-04**  | Planes              | Listar planes de alumnos asignados, copiar un plan de los alumnos asignados y eliminar cuando corresponda | Crear plan / copiar plan | HU 1, HU 4, HU 7 |
 | **P-05**  | Constructor de plan | Armar/editar un plan (días, bloques, progresión)         | Guardar plan             | HU 1, HU 6 (RN-01..RN-10, RN-12, RN-14)   |
 | **P-06**  | Ver plan de alumno  | Ver el plan asignado en modo lectura                     | —                        | US-13                                     |
 | **AD-01** | Alumnos (ABM)       | Alta / baja / reactivar alumnos                          | Alta de alumno           | US-06, US-07, US-08 (RN-16, RN-17, RN-19) |

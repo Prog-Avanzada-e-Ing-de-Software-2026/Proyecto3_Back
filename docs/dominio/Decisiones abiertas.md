@@ -5,7 +5,7 @@ Estado al 18 oct 2026. Reúne las decisiones pendientes que surgieron de revisar
 Complementa el resumen de `docs/dominio/User Stories.md` (§ _Decisiones abiertas_) y no lo reemplaza:
 las decisiones ya listadas allí conservan su ID y aparecen acá referenciadas.
 
-> **Nota de vigencia:** las referencias `RN-n` de este documento usan la numeración del análisis preliminar (26 reglas). La fuente de verdad vigente es `docs/dominio/Reglas de negocio.md` v2.0 (`RN-01`..`RN-42`); remapear cada referencia antes de implementar la decisión afectada.
+> **Nota de vigencia:** las referencias `RN-n` de este documento usan la numeración del análisis preliminar (26 reglas). La fuente de verdad vigente es `docs/dominio/Reglas de negocio.md` v2.6, con 32 reglas de identificadores discontinuos; remapear cada referencia antes de implementar la decisión afectada.
 
 **Convención de IDs:** `DW-nn` identifica una decisión abierta. La columna _ID doc_ indica que la
 decisión ya existía en la documentación; la fila lleva el ID original y no se renumera.
@@ -26,7 +26,7 @@ decisión ya existía en la documentación; la fila lleva el ID original y no se
 | `DW-08` | Paleta de estados (activo / sin profesor / dado de baja)   | —       | Todas las pantallas con datos |
 | `DW-09` | Jerarquía del estado de selección                          | —       | A-04, P-03, nav               |
 | `DW-10` | ¿El descanso es parte de la prescripción semanal?          | —       | A-02, A-04, P-05              |
-| `DW-11` | Reasignación automática al reactivar un alumno             | `D-05`  | AD-01, US-08                  |
+| `DW-11` | Reasignación automática al reactivar un alumno (resuelta)  | `D-05`  | AD-01, US-08                  |
 | `DW-12` | Estados del listado de alumnos del profesor                | `D-04a` | P-02, P-03                    |
 | `DW-13` | ¿Quién gestiona el catálogo?                               | `D-01a` | Nav (`DW-03`), AD-04          |
 
@@ -39,7 +39,7 @@ decisión ya existía en la documentación; la fila lleva el ID original y no se
 **Pregunta.** ¿P-04 existe como pantalla del nav, o el listado de planes se reduce a un selector
 _"desde cero / copiar un plan anterior"_ invocado desde P-03?
 
-**Por qué importa.** Define si hace falta un ítem de navegación y una pantalla propia. La HU 1 permite copiar un plan de un alumno asignado sin importar quién lo creó. Esa acción puede resolverse con un selector; listar y eliminar planes son necesidades separadas (HU 4 y HU 7).
+**Por qué importa.** Define si hace falta un ítem de navegación y una pantalla propia. La HU 1 permite copiar un plan de uno de los alumnos asignados al profesor. Esa acción puede resolverse con un selector; listar y eliminar planes son necesidades separadas (HU 4 y HU 7).
 
 **Opciones.**
 
@@ -52,15 +52,15 @@ _"desde cero / copiar un plan anterior"_ invocado desde P-03?
 
 - El título debe ser el alumno con su número de plan (`Lucía Gómez · Plan 3`), porque la numeración
   es **por alumno**, no global.
-- Los filtros _Personalizados / Copias_ no representan categorías del dominio: la HU 1 permite crear un plan desde cero **o** copiando otro.
+- Los filtros _Personalizados / Copias_ no representan categorías del dominio: la HU 1 permite crear un plan desde cero **o** copiando un plan de los alumnos asignados.
 - Falta `Eliminar` (HU 7) y falta un filtro útil (estado del plan o alumno).
 - Las tarjetas repiten el objetivo en el título y en el chip, y los valores no coinciden entre sí.
 
 **Recomendación.** Opción **A**.
 
 **Evidencia.** Frame `v2 · P-04 Planes` (`n3393`) muestra `Plan #3`, `Plan #2` y `Plan #5` para tres
-alumnos distintos; `docs/Arquitectura de pantallas.md:65` y `:151`; `docs/User Stories.md:294`;
-`docs/Reglas de negocio.md:9`.
+alumnos distintos; `docs/dominio/Arquitectura de pantallas.md` (P-04);
+`docs/dominio/User Stories.md` (HU 1, HU 4 y HU 7); `docs/dominio/Reglas de negocio.md` (RN-12).
 
 ---
 
@@ -68,7 +68,7 @@ alumnos distintos; `docs/Arquitectura de pantallas.md:65` y `:151`; `docs/User S
 
 **Pregunta.** ¿"Reasignación" es una pantalla con ítem propio en el nav, o una acción contextual?
 
-**Por qué importa.** Es una tarea episódica que dispara la baja de un profesor (`RN-15`), no una
+**Por qué importa.** Es una tarea episódica que dispara la baja de un profesor (HU 21 y RN-27), no una
 superficie que se visita. El nav debería listar superficies, no acciones.
 
 **Opciones.**
@@ -82,8 +82,8 @@ superficie que se visita. El nav debería listar superficies, no acciones.
 (hoy los filtros son _Activos_ / _Dados de baja_).
 
 **Evidencia.** Frame `v2 · AD-03 Reasignacion` (`n3751`): selección múltiple con _"Asignar
-seleccionados"_ — funcionalmente es una acción masiva de la lista; `docs/Arquitectura de
-pantallas.md:70`; `docs/User Stories.md:268` (`US-11`).
+seleccionados"_ — funcionalmente es una acción masiva de la lista; `docs/dominio/Arquitectura de
+pantallas.md` (AD-03); `docs/dominio/User Stories.md` (HU 23).
 
 ---
 
@@ -263,16 +263,18 @@ ser opcional en el VO y hay que definirlo en el constructor de plan (`P-05`).
 
 ---
 
-### `DW-11` · Reasignación automática al reactivar un alumno (`D-05`)
+### `DW-11` · Reasignación automática al reactivar un alumno (`D-05`) — resuelta
 
-**Pregunta.** Al reactivar un alumno que quedó sin profesor, ¿se reasigna automáticamente al profesor
-previo si sigue activo, o queda sin asignar?
+**Pregunta original.** Al reactivar un alumno que quedó sin profesor, ¿se reasigna automáticamente al
+profesor previo si sigue activo, o queda sin asignar?
 
-**Impacto en wireframes.** `AD-01`: la acción _"Reactivar"_ hoy no dice nada sobre el profesor; según
-la respuesta, puede necesitar un paso de confirmación o una propuesta por defecto.
+**Resolución.** HU 24 y RN-31 establecen que, al reactivar un alumno, se conserva la asignación si el
+profesor asignado sigue activo; en cualquier otro caso, el alumno queda sin profesor. No hay
+reasignación automática a un profesor anterior que ya no esté asignado.
 
-**Evidencia.** `docs/User Stories.md:223` (pregunta abierta) y `:677` (resumen); historia `US-08` en
-`:204`.
+**Impacto en wireframes.** `AD-01` debe reflejar esa regla en la confirmación de la reactivación.
+
+**Evidencia.** `docs/dominio/User Stories.md` (HU 24); `docs/dominio/Reglas de negocio.md` (RN-31).
 
 ---
 
@@ -293,10 +295,15 @@ Nótese que "sin plan" y "sin profesor" son ejes distintos y no deben compartir 
 **Pregunta.** ¿Máquinas, Ejercicios, Categorías, Objetivos y Unidades los gestiona el Administrador,
 el Profesor, o ambos?
 
+**Alcance.** La administración del catálogo queda fuera del alcance del MVP 1.0: los datos se cargan
+previamente y solo se consultan y seleccionan. La decisión sobre quién los gestionaría aplica a una
+versión futura y no habilita endpoints de administración en el MVP.
+
 **Impacto en wireframes.** Decide si `AD-04` existe para uno o para ambos roles y qué muestra el nav
 (ver `DW-03`).
 
-**Evidencia.** `docs/User Stories.md:669`; `docs/Arquitectura de pantallas.md:158`.
+**Evidencia.** `docs/dominio/User Stories.md` (HU 1, HU 3, HU 8 y HU 9);
+`docs/dominio/Arquitectura de pantallas.md` (AD-04).
 
 ---
 
