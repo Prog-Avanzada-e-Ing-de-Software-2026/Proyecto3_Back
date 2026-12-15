@@ -44,7 +44,7 @@ describe('datos iniciales del catálogo', () => {
     }
   });
 
-  it('[RN-39] incluye la miniatura JPEG original de cada ejercicio, con integridad verificable', async () => {
+  it('incluye la miniatura JPEG original de cada ejercicio, con integridad verificable', async () => {
     for (const ejercicio of EJERCICIOS) {
       const bytes = await readFile(
         new URL(`./data/images/${ejercicio.origenId}.jpg`, import.meta.url),

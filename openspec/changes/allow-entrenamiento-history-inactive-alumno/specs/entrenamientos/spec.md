@@ -4,7 +4,7 @@
 
 ### Requirement: Autorizar las consultas de entrenamientos
 
-El sistema SHALL exigir sesión válida y el permiso `entrenamiento:consultar`. Historial y detalle SHALL aceptar al Alumno activo titular o al Profesor activo asignado, incluso si el titular está dado de baja. Última carga SHALL aceptar al Alumno activo de la sesión. Una sesión inválida SHALL recibir `401` y el acceso denegado SHALL recibir `403` (HU 9, HU 10, RN-28, RN-29, RN-34 y RN-35).
+El sistema SHALL exigir sesión válida y el permiso `entrenamiento:consultar`. Historial y detalle SHALL aceptar al Alumno activo titular o al Profesor activo asignado, incluso si el titular está dado de baja. Última carga SHALL aceptar al Alumno activo de la sesión. Una sesión inválida SHALL recibir `401` y el acceso denegado SHALL recibir `403` (HU 9, HU 10, RN-28, RN-29, RN-32 y RN-35).
 
 #### Scenario: Intentar acceder al historial de otro alumno
 

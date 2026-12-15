@@ -8,7 +8,7 @@ Preparar planes de entrenamiento de demostración sobre las personas y ejercicio
 
 ### Requirement: Carga de dos planes completos
 
-El comando `yarn db:seed planes` SHALL agregar dos planes de cuatro semanas para alumnos ficticios distintos, cada uno con su profesor activo asignado y un objetivo del catálogo. Trazabilidad: HU 1, RN-01 a RN-07, RN-10 y RN-11.
+El comando `yarn db:seed planes` SHALL agregar dos planes de cuatro semanas para alumnos ficticios distintos, cada uno con su profesor activo asignado y un objetivo del catálogo. Trazabilidad: HU 1, RN-01 a RN-07 y RN-10.
 
 #### Scenario: Carga inicial exitosa
 - **GIVEN** las personas y los elementos de catálogo requeridos disponibles y activos
@@ -19,7 +19,7 @@ El comando `yarn db:seed planes` SHALL agregar dos planes de cuatro semanas para
 
 ### Requirement: Prevalidación y repetición segura
 
-El comando SHALL omitir un ejemplo existente que coincida con su definición y SHALL rechazar referencias ausentes o dadas de baja, una asignación incompatible o un plan activo solapado del mismo alumno. No SHALL editar, reactivar ni reemplazar planes. Trazabilidad: HU 1, RN-09 a RN-11.
+El comando SHALL omitir un ejemplo existente que coincida con su definición y SHALL rechazar referencias ausentes o dadas de baja, una asignación incompatible o un plan activo solapado del mismo alumno. No SHALL editar, reactivar ni reemplazar planes. Trazabilidad: HU 1, RN-09 y RN-10.
 
 #### Scenario: Segunda ejecución
 - **GIVEN** que ambos ejemplos ya existen sin cambios

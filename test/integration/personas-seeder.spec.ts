@@ -87,7 +87,7 @@ afterAll(async () => {
 });
 
 describe('seeds de profesores y alumnos', () => {
-  it('[RN-32] crea 13 pares auditados con roles correctos sin S3 y sin modificar identidad existente', async () => {
+  it('crea 13 pares auditados con roles correctos sin S3 y sin modificar identidad existente', async () => {
     const antes = await snapshot();
     await seed('personas');
     const datos = await snapshot();
@@ -154,7 +154,7 @@ describe('seeds de profesores y alumnos', () => {
     }
   });
 
-  it('[RN-33] guarda hashes reales que verifican contra el DNI, no credenciales en claro', async () => {
+  it('guarda hashes reales que verifican contra el DNI, no credenciales en claro', async () => {
     await seed('personas');
     for (const persona of [...PROFESORES, ...ALUMNOS]) {
       const [usuario] = await orm.em
@@ -410,7 +410,7 @@ describe('seeds de profesores y alumnos', () => {
     },
   );
 
-  it('[RN-32] rechaza una cuenta aislada sin apropiarse de ella', async () => {
+  it('rechaza una cuenta aislada sin apropiarse de ella', async () => {
     await orm.em
       .getConnection()
       .execute(
@@ -438,7 +438,7 @@ describe('seeds de profesores y alumnos', () => {
     ['profesores', 'profesor', PROFESORES],
     ['alumnos', 'alumno', ALUMNOS],
   ] as const)(
-    '[RN-32] revierte usuario y perfil tras fallo real de PostgreSQL en %s y permite reintentar',
+    'revierte usuario y perfil tras fallo real de PostgreSQL en %s y permite reintentar',
     async (comando, tabla, seleccion) => {
       if (comando === 'alumnos') await seed('profesores');
       await orm.em

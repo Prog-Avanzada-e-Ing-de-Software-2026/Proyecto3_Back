@@ -21,7 +21,7 @@ El sistema SHALL exponer `DELETE /api/planes/:planId` para dar de baja lógica u
 
 ### Requirement: Autorizar la eliminación del plan
 
-La operación SHALL exigir sesión válida, permiso `plan:eliminar` y un profesor activo asignado al alumno del plan. MUST responder `401` sin sesión, `403` sin permiso o sin asignación, y `404` cuando el plan no existe o está dado de baja (HU 7, RN-12, RN-34 y RN-35).
+La operación SHALL exigir sesión válida, permiso `plan:eliminar` y un profesor activo asignado al alumno del plan. MUST responder `401` sin sesión, `403` sin permiso o sin asignación, y `404` cuando el plan no existe o está dado de baja (HU 7, RN-12, RN-32 y RN-35).
 
 #### Scenario: Sin sesión
 - **Given** una petición sin una sesión válida

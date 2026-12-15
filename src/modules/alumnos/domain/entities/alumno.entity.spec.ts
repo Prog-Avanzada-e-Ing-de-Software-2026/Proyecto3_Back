@@ -51,7 +51,7 @@ describe('Alumno', () => {
     expect(alumno.puedeRegistrarEntrenamiento()).toBe(true);
   });
 
-  it('[ENTR-REG-02] [RN-34] impide entrenar tras la baja del perfil', () => {
+  it('[ENTR-REG-02] [RN-32] impide entrenar tras la baja del perfil', () => {
     const alumno = crearAlumno();
 
     alumno.darDeBaja();
@@ -86,7 +86,7 @@ describe('Alumno', () => {
     );
   });
 
-  it('[alumno][RN-33] conserva los ceros a la izquierda del numero de documento', () => {
+  it('[alumno] conserva los ceros a la izquierda del numero de documento', () => {
     expect(crearAlumno({ numeroDocumento: '00123456' }).numeroDocumento).toBe(
       '00123456',
     );

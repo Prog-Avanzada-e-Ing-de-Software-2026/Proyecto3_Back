@@ -262,7 +262,7 @@ describe('HU 25 — Nómina de alumnos', () => {
     );
   });
 
-  it('[HU-25] [RN-34] exige sesión activa y el permiso propio de la nómina', async () => {
+  it('[HU-25] [RN-32] exige sesión activa y el permiso propio de la nómina', async () => {
     const cliente = request(app.getHttpServer());
     await cliente.get(ruta).expect(401);
     await cliente.get(ruta).set('Cookie', escenario.accesoDeBaja).expect(401);

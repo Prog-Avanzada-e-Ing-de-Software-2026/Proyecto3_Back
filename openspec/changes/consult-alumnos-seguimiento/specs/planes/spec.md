@@ -64,7 +64,7 @@ El sistema SHALL excluir de `por_terminar` al alumno con un plan posterior que i
 
 ### Requirement: Restringir el listado a alumnos activos asignados
 
-El sistema SHALL incluir únicamente alumnos activos asignados al profesor autenticado, y SHALL excluir a los dados de baja y a los no asignados (HU 5, RN-26, RN-34 y RN-35).
+El sistema SHALL incluir únicamente alumnos activos asignados al profesor autenticado, y SHALL excluir a los dados de baja y a los no asignados (HU 5, RN-26, RN-32 y RN-35).
 
 #### Scenario: Alumno dado de baja
 
@@ -80,7 +80,7 @@ El sistema SHALL incluir únicamente alumnos activos asignados al profesor auten
 
 ### Requirement: Autorizar la consulta de seguimiento
 
-La operación SHALL exigir sesión válida, permiso `plan:consultar` y profesor activo. MUST responder `401` sin sesión válida y `403` sin el permiso o sin profesor activo (HU 5, RN-34 y RN-35).
+La operación SHALL exigir sesión válida, permiso `plan:consultar` y profesor activo. MUST responder `401` sin sesión válida y `403` sin el permiso o sin profesor activo (HU 5, RN-32 y RN-35).
 
 #### Scenario: Sin sesión
 

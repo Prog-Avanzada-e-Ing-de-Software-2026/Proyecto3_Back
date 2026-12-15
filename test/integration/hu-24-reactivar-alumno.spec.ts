@@ -562,7 +562,7 @@ describe('Reactivar alumno — casos de prueba de integración', () => {
   });
 
   it.each(['conserva al profesor', 'queda sin profesor'] as const)(
-    '[ALUM-REACT-12] [HU-24] [RN-29] [RN-30] [RN-28] [RN-34] recupera el acceso y consulta el historial cuando %s',
+    '[ALUM-REACT-12] [HU-24] [RN-29] [RN-30] [RN-28] [RN-32] recupera el acceso y consulta el historial cuando %s',
     async (situacion) => {
       const em = baseDeDatos().em.fork();
       const escenario = await crearEscenarioBaja(em);

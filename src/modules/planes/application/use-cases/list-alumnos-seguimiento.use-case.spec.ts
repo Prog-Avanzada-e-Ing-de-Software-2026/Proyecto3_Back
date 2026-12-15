@@ -25,7 +25,7 @@ function construir(
 }
 
 describe('ListAlumnosSeguimientoUseCase', () => {
-  it('[RN-34] profesor inactivo → PROFESOR_NO_ACTIVO', async () => {
+  it('[RN-32] profesor inactivo → PROFESOR_NO_ACTIVO', async () => {
     const profesor = {
       execute: vi.fn().mockResolvedValue(null),
     } as unknown as FindProfesorActivoByUsuarioIdUseCase;

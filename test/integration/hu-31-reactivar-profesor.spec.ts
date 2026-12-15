@@ -121,7 +121,7 @@ describe('HU 31 — Reactivar profesor', () => {
     });
   }
 
-  it('[PROF-REACT-01] [HU-31] [RN-27] [RN-34] reactiva el perfil y la misma cuenta sin reasignar alumnos ni perder el historial', async () => {
+  it('[PROF-REACT-01] [HU-31] [RN-27] [RN-32] reactiva el perfil y la misma cuenta sin reasignar alumnos ni perder el historial', async () => {
     const password = 'clave-habitual-del-profesor';
     const { acceso, admin, antes, planVigente, planHistorico, entrenamiento } =
       await preparar(true, password);

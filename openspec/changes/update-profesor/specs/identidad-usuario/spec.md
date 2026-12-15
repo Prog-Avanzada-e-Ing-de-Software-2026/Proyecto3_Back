@@ -45,7 +45,7 @@ El sistema SHALL permitir editar profesores activos y dados de baja mediante `PU
 
 ### Requirement: Unicidad al editar Profesor
 
-El sistema SHALL rechazar con `409` el documento que pertenezca a otro Profesor o el email normalizado que pertenezca a otro Usuario, incluyendo registros dados de baja. SHALL permitir conservar los valores del propio perfil y usar un documento que solo pertenezca a un Alumno (HU 19, RN-25 y RN-32).
+El sistema SHALL rechazar con `409` el documento que pertenezca a otro Profesor o el email normalizado que pertenezca a otro Usuario, incluyendo registros dados de baja. SHALL permitir conservar los valores del propio perfil y usar un documento que solo pertenezca a un Alumno (HU 19 y RN-25).
 
 #### Scenario: Documento y email del propio Profesor
 

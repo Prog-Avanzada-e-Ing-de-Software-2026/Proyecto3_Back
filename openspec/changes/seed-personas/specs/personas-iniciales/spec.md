@@ -8,7 +8,7 @@ Permitir cargar profesores y alumnos ficticios con usuarios propios y asignacion
 
 ### Requirement: Carga de profesores y alumnos
 
-El sistema SHALL ofrecer `yarn db:seed profesores`, `alumnos` y `personas`. SHALL cargar una selección fija de 3 profesores y 10 alumnos con datos ficticios versionados. El compuesto SHALL ejecutar profesores antes de alumnos. Cada persona nueva SHALL tener su propio Usuario con el rol correspondiente. Trazabilidad: HU 16, HU 17 y RN-32.
+El sistema SHALL ofrecer `yarn db:seed profesores`, `alumnos` y `personas`. SHALL cargar una selección fija de 3 profesores y 10 alumnos con datos ficticios versionados. El compuesto SHALL ejecutar profesores antes de alumnos. Cada persona nueva SHALL tener su propio Usuario con el rol correspondiente. Trazabilidad: HU 16 y HU 17.
 
 #### Scenario: Carga conjunta
 - **GIVEN** un administrador activo y los roles Profesor y Alumno activos, sin personas de la selección
@@ -23,7 +23,7 @@ El sistema SHALL ofrecer `yarn db:seed profesores`, `alumnos` y `personas`. SHAL
 
 ### Requirement: Datos ficticios e identidad única
 
-La selección SHALL declarar nombres, correos, documentos de ocho dígitos, teléfonos y fechas ficticios fijos. SHALL respetar la unicidad global del email y la unicidad del documento dentro de cada tipo de perfil, incluyendo las bajas. Un Usuario no se comparte entre un Alumno y un Profesor. Trazabilidad: RN-25, RN-32 y HU 16–17.
+La selección SHALL declarar nombres, correos, documentos de ocho dígitos, teléfonos y fechas ficticios fijos. SHALL respetar la unicidad global del email y la unicidad del documento dentro de cada tipo de perfil, incluyendo las bajas. Un Usuario no se comparte entre un Alumno y un Profesor. Trazabilidad: RN-25 y HU 16–17.
 
 #### Scenario: Colisión con datos existentes
 - **GIVEN** que el email o documento de una persona seleccionada pertenece a un par Usuario–perfil distinto
@@ -37,7 +37,7 @@ La selección SHALL declarar nombres, correos, documentos de ocho dígitos, tel�
 
 ### Requirement: Credencial inicial basada en documento
 
-Cada usuario nuevo SHALL admitir como contraseña inicial el documento ficticio de su persona, persistido únicamente mediante el hash vigente de autenticación. La carga SHALL conservar las credenciales existentes al repetirse. Trazabilidad: RN-33 y HU 16–17.
+Cada usuario nuevo SHALL admitir como contraseña inicial el documento ficticio de su persona, persistido únicamente mediante el hash vigente de autenticación. La carga SHALL conservar las credenciales existentes al repetirse. Trazabilidad: HU 16–17.
 
 #### Scenario: Credencial inicial verificable
 - **GIVEN** una persona nueva de la selección
@@ -65,7 +65,7 @@ Cada alumno nuevo SHALL quedar asignado al profesor activo indicado en la selecc
 
 ### Requirement: Repetición sin sobrescrituras ni reactivación
 
-La carga SHALL omitir los pares completos activos que coincidan en documento, email, rol y vínculo Usuario–perfil, preservando sus datos, asignaciones, auditoría y hash. SHALL rechazar las coincidencias dadas de baja sin reactivarlas. Los cambios de identidad requieren revisión explícita, no reconciliación automática. Trazabilidad: RN-25, RN-32 y RN-34.
+La carga SHALL omitir los pares completos activos que coincidan en documento, email, rol y vínculo Usuario–perfil, preservando sus datos, asignaciones, auditoría y hash. SHALL rechazar las coincidencias dadas de baja sin reactivarlas. Los cambios de identidad requieren revisión explícita, no reconciliación automática. Trazabilidad: RN-25.
 
 #### Scenario: Segunda ejecución
 - **GIVEN** una carga completada cuyos datos no identificatorios o asignaciones fueron editados
@@ -79,7 +79,7 @@ La carga SHALL omitir los pares completos activos que coincidan en documento, em
 
 ### Requirement: Alta atómica y auditada por persona
 
-La carga SHALL crear cada Usuario con su Profesor o Alumno de forma atómica. SHALL exigir un administrador existente y activo identificado por `ADMIN_INICIAL_EMAIL`; las altas registran su identificador y fecha UTC, con los cuatro campos de edición y baja en null. Los perfiles nuevos quedan activos. Trazabilidad: RN-32, HU 16–17 y AGENTS.md §6.
+La carga SHALL crear cada Usuario con su Profesor o Alumno de forma atómica. SHALL exigir un administrador existente y activo identificado por `ADMIN_INICIAL_EMAIL`; las altas registran su identificador y fecha UTC, con los cuatro campos de edición y baja en null. Los perfiles nuevos quedan activos. Trazabilidad: HU 16–17 y AGENTS.md §6.
 
 #### Scenario: Auditoría de usuario y perfil
 - **GIVEN** un administrador activo identificado

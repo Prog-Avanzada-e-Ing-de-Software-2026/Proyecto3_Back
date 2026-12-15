@@ -40,7 +40,7 @@ El sistema SHALL exigir `nombre`, `numeroDocumento`, `numeroTelefono`, `fechaNac
 
 ### Requirement: Unicidad de documento y email al dar de alta un Alumno
 
-El sistema SHALL rechazar con `409` un documento ya registrado por un Alumno o un email ya registrado por un Usuario, incluyendo los registros dados de baja. El documento de un Profesor no impide el alta de un Alumno (HU 16; RN-25 y RN-32).
+El sistema SHALL rechazar con `409` un documento ya registrado por un Alumno o un email ya registrado por un Usuario, incluyendo los registros dados de baja. El documento de un Profesor no impide el alta de un Alumno (HU 16; RN-25).
 
 #### Scenario: El documento o el email ya están reservados
 - **GIVEN** un Alumno con el mismo documento o un Usuario con el mismo email, aunque estén dados de baja
@@ -78,7 +78,7 @@ El sistema SHALL exigir un Profesor activo al registrar un Alumno. SHALL rechaza
 
 ### Requirement: Alta atómica del Alumno y su Usuario
 
-El sistema SHALL registrar juntos un Alumno activo y su Usuario con rol Alumno, usando el documento normalizado como contraseña inicial y sin almacenarla en claro. SHALL usar la fecha de ingreso indicada o el instante del alta y SHALL responder `201` después de confirmar ambos registros (HU 16; RN-32 y RN-33).
+El sistema SHALL registrar juntos un Alumno activo y su Usuario con rol Alumno, usando el documento normalizado como contraseña inicial y sin almacenarla en claro. SHALL usar la fecha de ingreso indicada o el instante del alta y SHALL responder `201` después de confirmar ambos registros (HU 16).
 
 #### Scenario: Alta exitosa
 - **GIVEN** un actor autenticado y habilitado, datos válidos y un Profesor activo

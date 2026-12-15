@@ -89,7 +89,7 @@ describe('LoginUseCase', () => {
     ).rejects.toBeInstanceOf(CredencialesInvalidasError);
   });
 
-  it('[RN-34] rechaza a un usuario dado de baja', async () => {
+  it('[RN-32] rechaza a un usuario dado de baja', async () => {
     const usuario = crearUsuario(7, crearRol('Alumno'));
     usuario.deletedAt = new Date('2026-03-01T10:00:00.000Z');
 

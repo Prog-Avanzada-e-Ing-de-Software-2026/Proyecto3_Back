@@ -139,7 +139,7 @@ describe('HU 14 — Inicio de sesión', () => {
   });
 
   it.each(['Alumno', 'Profesor'])(
-    '[AUTH-LOGIN-03][RN-34] rechaza a un %s dado de baja con credenciales correctas',
+    '[AUTH-LOGIN-03][RN-32] rechaza a un %s dado de baja con credenciales correctas',
     async (nombreRol) => {
       const usuario = await crearCuenta(nombreRol);
       const administrador = await crearCuenta('Administrador');

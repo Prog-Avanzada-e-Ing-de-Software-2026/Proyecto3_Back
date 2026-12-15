@@ -301,7 +301,7 @@ async function comprobarQueNoSeCreo(
   ).toBe(0);
 }
 
-it('[ALUM-ALTA-01] [HU-16] [RN-32] [RN-33] registra un alumno activo con profesor y permite iniciar sesión con su documento', async () => {
+it('[ALUM-ALTA-01] [HU-16] [RN-32] registra un alumno activo con profesor y permite iniciar sesión con su documento', async () => {
   const datos = datosValidos({
     numeroDocumento: '0123456',
     observaciones: 'Ingresa con objetivos de fuerza',
@@ -495,7 +495,7 @@ it.each([
   },
   { titular: 'un Administrador', email: () => escenario.admin.email },
 ])(
-  '[ALUM-ALTA-06] [HU-16] [RN-32] rechaza el email de $titular',
+  '[ALUM-ALTA-06] [HU-16] rechaza el email de $titular',
   async ({ email }) => {
     const existente = email();
 
@@ -655,7 +655,7 @@ it.each([
   },
 );
 
-it('[ALUM-ALTA-13] [HU-16] [RN-32] [RN-33] completa la auditoría y rechaza los campos controlados por el sistema', async () => {
+it('[ALUM-ALTA-13] [HU-16] completa la auditoría y rechaza los campos controlados por el sistema', async () => {
   const antes = Date.now();
   await alta(datosValidos({ numeroDocumento: '9900020' })).expect(201);
   const despues = Date.now();
@@ -745,7 +745,7 @@ it.each([
     campoPersistido: 'numeroDocumento',
   },
 ])(
-  '[ALUM-ALTA-15] [HU-16] [RN-25] [RN-32] resuelve dos altas concurrentes que comparten $dato',
+  '[ALUM-ALTA-15] [HU-16] [RN-25] resuelve dos altas concurrentes que comparten $dato',
   async ({ codigo, primera, segunda }) => {
     const repositorio = app.get<IAlumnoRepository>(ALUMNO_REPOSITORY);
     const guardar = repositorio.createWithUsuario.bind(repositorio);

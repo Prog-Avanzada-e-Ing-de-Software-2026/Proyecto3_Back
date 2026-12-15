@@ -4,7 +4,7 @@
 
 ### Requirement: Reactivación conjunta de Alumno y Usuario
 
-`POST /api/alumnos/{id}/reactivar` SHALL exigir una sesión válida y el permiso efectivo `alumno:reactivar`, operar sobre el identificador del perfil `Alumno` —no sobre el de su cuenta— y no requerir cuerpo. Para un Alumno dado de baja, la operación SHALL reactivar el perfil y su Usuario vinculado en una sola operación indivisible y responder `200` con `id` y `mensaje` (HU 24; RN-32, RN-34).
+`POST /api/alumnos/{id}/reactivar` SHALL exigir una sesión válida y el permiso efectivo `alumno:reactivar`, operar sobre el identificador del perfil `Alumno` —no sobre el de su cuenta— y no requerir cuerpo. Para un Alumno dado de baja, la operación SHALL reactivar el perfil y su Usuario vinculado en una sola operación indivisible y responder `200` con `id` y `mensaje` (HU 24; RN-32).
 
 #### Scenario: Reactivación confirmada
 
@@ -45,7 +45,7 @@
 
 ### Requirement: Conservación de identidad, historial y auditoría al reactivar un Alumno
 
-La reactivación de un Alumno SHALL conservar el identificador del perfil, el identificador de su Usuario, el email, el rol, las credenciales y el historial de planes y entrenamientos. La operación MUST registrar en la auditoría de edición el actor autenticado y el instante de la reactivación, MUST limpiar la fecha y el autor de baja de los registros que reactiva y MUST NOT modificar los datos de alta ni `fechaIngreso` (HU 24; RN-29, RN-30, RN-32, RN-34).
+La reactivación de un Alumno SHALL conservar el identificador del perfil, el identificador de su Usuario, el email, el rol, las credenciales y el historial de planes y entrenamientos. La operación MUST registrar en la auditoría de edición el actor autenticado y el instante de la reactivación, MUST limpiar la fecha y el autor de baja de los registros que reactiva y MUST NOT modificar los datos de alta ni `fechaIngreso` (HU 24; RN-29, RN-30, RN-32).
 
 #### Scenario: Identidad y auditoría conservadas
 

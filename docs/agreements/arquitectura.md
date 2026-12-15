@@ -152,7 +152,7 @@ La carga conserva los constructores de dominio, el servicio de hashing, la audit
 
 `CatalogoModule` es un **módulo agrupador** que reúne los submódulos del catálogo. `Ejercicio`, `CategoriaEjercicio`, `Material`, `Unidad` y `ObjetivoPlan` se implementarán como **capacidades independientes dentro de `catalogo/`**, cada una con su propia organización en capas. Esta división técnica no implica nuevos bounded contexts, microservicios ni exigencia de Ports and Adapters estricta.
 
-**Fundamento de esta excepción (evidencia, no preferencia):** `docs/dominio/Analisis de dominio.md` establece que las entidades de catálogo son *«entidades de catálogo, cada una de las cuales es raíz de su propio agregado»*. Son cinco raíces de agregado distintas, no entidades hijas de un mismo agregado. A eso se suman cinco historias de usuario independientes (`HU 2`, `HU 26`, `HU 27`, `HU 28` y `HU 29` en `docs/dominio/User Stories.md`) y `AD-04` en `docs/dominio/Arquitectura de pantallas.md`, que describe explícitamente «Gestionar el catálogo maestro (5 CRUDs)». La excepción no contradice la regla anti-ceremonia de §1: cada submódulo corresponde a **un agregado y a una unidad especificable por separado** en un cambio de OpenSpec. Lo que sigue prohibido es partir un agregado en varios módulos o concentrar los cinco agregados del catálogo en un controller único.
+**Fundamento de esta excepción (evidencia, no preferencia):** `docs/dominio/Analisis de dominio.md` establece que las entidades de catálogo son *«entidades de catálogo, cada una de las cuales es raíz de su propio agregado»*. Son cinco raíces de agregado distintas, no entidades hijas de un mismo agregado. A eso se suman las historias de catálogo, fuera del alcance del MVP 1.0 pero implementadas y conservadas en el código, y `AD-04` en `docs/dominio/Arquitectura de pantallas.md`, que describe explícitamente «Gestionar el catálogo maestro (5 CRUDs)». La excepción no contradice la regla anti-ceremonia de §1: cada submódulo corresponde a **un agregado y a una unidad especificable por separado** en un cambio de OpenSpec. Lo que sigue prohibido es partir un agregado en varios módulos o concentrar los cinco agregados del catálogo en un controller único.
 
 ```text
 src/modules/catalogo/
@@ -224,14 +224,14 @@ src/modules/catalogo/
 | Módulo NestJS propuesto | Conceptos de dominio |
 | --- | --- |
 | `planes` | `Plan` (aggregate root), `DiaDelPlan`, `EjercicioPlanificado`, `PrescripcionSemanal` |
-| `entrenamientos` | `Entrenamiento` (aggregate root), `EjercicioRealizado`, `Serie`, `Cantidad` |
+| `entrenamientos` | `Entrenamiento` (aggregate root), `EjercicioRealizado`, `Serie` |
 | `catalogo` | `Ejercicio`, `CategoriaEjercicio`, `Material`, `Unidad`, `ObjetivoPlan` |
 | `alumnos` | `Alumno` |
 | `profesores` | `Profesor` |
 | `seguimiento` | Historial, asistencias, última carga, récord y evolución |
 | `auth` | Identidad, roles y actor autenticado |
 
-**No crear módulos independientes por cada entidad hija o Value Object de un mismo agregado**. **Para el catálogo sí corresponde un submódulo NestJS por cada concepto catalogable** (`ejercicios`, `categorias-ejercicio`, `materiales`, `unidades`, `objetivos-plan`), todos reunidos bajo `catalogo/`, porque `Analisis de dominio.md` define cada uno como raíz de su propio agregado y las historias de catálogo (`HU 2`, `HU 26`, `HU 27`, `HU 28` y `HU 29`) los especifican por separado. Tampoco se deberán importar indiscriminadamente archivos internos de otros módulos. La integración deberá realizarse mediante proveedores exportados por sus respectivos módulos.
+**No crear módulos independientes por cada entidad hija o Value Object de un mismo agregado**. **Para el catálogo sí corresponde un submódulo NestJS por cada concepto catalogable** (`ejercicios`, `categorias-ejercicio`, `materiales`, `unidades`, `objetivos-plan`), todos reunidos bajo `catalogo/`, porque `Analisis de dominio.md` define cada uno como raíz de su propio agregado y las historias de catálogo, fuera del alcance del MVP 1.0 pero implementadas y conservadas en el código, los especifican por separado. Tampoco se deberán importar indiscriminadamente archivos internos de otros módulos. La integración deberá realizarse mediante proveedores exportados por sus respectivos módulos.
 
 ---
 
@@ -362,15 +362,15 @@ La interfaz de persistencia **es obligatoria y no se evalúa caso por caso**: el
 - Al alumno de baja no se le pueden crear planes.
 - Crear un plan puede implicar coordinación entre `Profesor`, `Alumno`, catálogo y `Plan`; ubicar esa coordinación en aplicación, no en el controller. Las comprobaciones que son reglas de negocio —alumno habilitado, solapamiento de fechas, ejercicios obligatorios— se expresan en dominio (§4); la aplicación coordina y delimita la transacción.
 - La validación previa de solapamiento **por sí sola no evita carreras concurrentes**. Evaluar en el diseño de persistencia transacción, bloqueo y/o restricción adecuada de PostgreSQL; demostrar el comportamiento con pruebas.
-- **Duración del plan: entre 4 y 12 semanas (RN-04), requisito vigente.** La versión 2.0 de `docs/dominio/Reglas de negocio.md` fija una duración variable con mínimo de 4 y máximo de 12 semanas, y `HU 1 - Registrar plan de entrenamiento` lo exige en sus criterios de aceptación. La duración no es una constante del sistema: se persiste por plan junto con la fecha de inicio y la fecha de fin calculada a partir de la cantidad de semanas. La duración fija de 4 semanas pertenece al análisis preliminar y quedó reemplazada; no se implementa.
+- **Duración del plan: entre 4 y 12 semanas (RN-04), requisito vigente.** La versión 2.6 de `docs/dominio/Reglas de negocio.md` fija una duración variable con mínimo de 4 y máximo de 12 semanas, y `HU 1 - Registrar plan de entrenamiento` lo exige en sus criterios de aceptación. La duración no es una constante del sistema: se persiste por plan junto con la fecha de inicio y la fecha de fin calculada a partir de la cantidad de semanas. La duración fija de 4 semanas pertenece al análisis preliminar y quedó reemplazada; no se implementa.
 
 ### 5.2 `Entrenamiento` (aggregate root)
 
-- Pertenece a un alumno y se asocia a su **plan vigente**, a un **día** y a una **semana** de ese plan, elegidos por el alumno (`RN-16`). Sin plan vigente no se registra un entrenamiento (`RN-17`): el rechazo es una regla de dominio, no una decisión del controller.
-- Puede registrar **ejercicios adicionales del catálogo**, estén o no en el plan (`RN-16`), pero eso no autoriza «entrenamientos libres sin plan». La guía del día se ofrece junto con la prescripción semanal de la **semana elegida** (`RN-19`).
+- Pertenece a un alumno y se asocia a su **plan vigente** (`RN-16`). El día y la semana son solo una guía durante el registro y no se conservan en el entrenamiento finalizado. Sin plan vigente no se registra un entrenamiento (`RN-17`): el rechazo es una regla de dominio, no una decisión del controller.
+- Puede registrar **ejercicios adicionales del catálogo**, estén o no en el plan (`RN-16`), pero eso no autoriza «entrenamientos libres sin plan». La guía del día se ofrece junto con la prescripción semanal de la **semana elegida** (HU 8).
 - Un alumno solo puede tener **un entrenamiento en curso**.
 - Un ejercicio no se repite dentro del mismo entrenamiento.
-- `EjercicioRealizado` conserva identidad dentro de `Entrenamiento`; `Serie` y `Cantidad` son VO (§5.5).
+- `EjercicioRealizado` conserva identidad dentro de `Entrenamiento`; `Serie` es un VO (§5.5).
 - Una serie exige cantidad `>= 1` y peso `>= 0` o ausente, conforme a la regla documentada.
 - Un entrenamiento finalizado **no puede editarse**.
 - No basta validar la unicidad de entrenamientos en curso en memoria: diseñar integridad de persistencia ante solicitudes concurrentes (por ejemplo, restricción/indexación apropiada) si corresponde.
@@ -393,7 +393,7 @@ La interfaz de persistencia **es obligatoria y no se evalúa caso por caso**: el
 
 ### 5.5 Value Objects y almacenamiento
 
-- La clasificación DDD (VO versus entidad) **no prescribe automáticamente** una tabla distinta o el mismo tipo de mapeo ORM. Decidir cómo persistir `Serie`, `Cantidad`, `EjercicioPlanificado` y `PrescripcionSemanal` al diseñar cada agregado.
+- La clasificación DDD (VO versus entidad) **no prescribe automáticamente** una tabla distinta o el mismo tipo de mapeo ORM. Decidir cómo persistir `Serie`, `EjercicioPlanificado` y `PrescripcionSemanal` al diseñar cada agregado.
 - VO por valor, preferentemente inmutables, con validaciones del dominio; no darles repositorios propios por rutina.
 - No inventar `ValueObject` genéricos, clases base innecesarias o una librería DDD antes de necesitarla.
 
@@ -475,7 +475,7 @@ El detalle operativo de persistencia, integridad y migraciones vive en `AGENTS.m
 
 La regla operativa vive en `AGENTS.md` §6.3; acá queda el criterio arquitectónico. La baja lógica **no es un detalle de cada consulta**: es el comportamiento por defecto del agregado y de su puerto.
 
-- **Por defecto, eliminar es completar `deletedAt` y `deletedById`** y actualizar `updatedAt`/`updatedById` en la misma escritura. La fila permanece y con ella el rastro de quién la dio de baja. El borrado físico queda para catálogos sin referencias y sin historia que preservar (`HU 28`), y se decide por agregado, no por comodidad.
+- **Por defecto, eliminar es completar `deletedAt` y `deletedById`** y actualizar `updatedAt`/`updatedById` en la misma escritura. La fila permanece y con ella el rastro de quién la dio de baja. El borrado físico queda para catálogos sin referencias y sin historia que preservar, y se decide por agregado, no por comodidad.
 - **La baja es un comando con nombre propio.** `DarDeBajaProfesorUseCase`, `ReactivarAlumnoUseCase`: no un `update` genérico ni un `DELETE` desde un repositorio cualquiera. Así la transacción, la autorización y la auditoría quedan en el mismo lugar que el resto de la intención.
 - **Exclusión en consultas habituales.** El filtro `deletedAt IS NULL` se aplica en la implementación del puerto de lectura (§6, regla 6), no se repite a mano en cada consulta ni se delega a la memoria del desarrollador. Un registro dado de baja no aparece en listados, búsquedas, reportes ni validaciones de existencia salvo que la intención de la consulta pida explícitamente el histórico.
 - **Las comprobaciones de negocio también excluyen.** Un plan nuevo no se crea sobre un alumno dado de baja, y un ejercicio dado de baja no se ofrece en el catálogo: la validación consulta el estado vigente, no solo la existencia de la fila.
@@ -636,15 +636,15 @@ Para cada CRUD de catálogo aplica la misma ruta que a cualquier comando: `Contr
 
 | Tema | Evidencia documental | Comportamiento exigido |
 | --- | --- | --- |
-| Duración del plan | **Resuelto: RN-04 = entre 4 y 12 semanas**, según `Reglas de negocio.md` v2.0 y los criterios de aceptación de `HU 1 - Registrar plan de entrenamiento`. Reemplaza la duración fija de 4 semanas del análisis preliminar. | Persistir la **cantidad de semanas elegida por plan** (4 a 12) y calcular la fecha de fin. No volver a una constante fija ni aceptar valores fuera del rango. |
-| Entrenamiento sin plan | **Resuelto: `RN-17`** exige plan vigente para registrar un entrenamiento, y **`RN-16`** admite ejercicios adicionales del catálogo dentro de un entrenamiento asociado al plan vigente, a un día y a una semana elegidos. La flexibilidad que describe el análisis es sobre ejercicios, no sobre la existencia del plan. | Rechazar el registro sin plan vigente en el dominio. No crear un caso de uso «entrenamiento libre» ni pedir una decisión por cada escenario. |
+| Duración del plan | **Resuelto: RN-04 = entre 4 y 12 semanas**, según `Reglas de negocio.md` v2.6 y los criterios de aceptación de `HU 1 - Registrar plan de entrenamiento`. Reemplaza la duración fija de 4 semanas del análisis preliminar. | Persistir la **cantidad de semanas elegida por plan** (4 a 12) y calcular la fecha de fin. No volver a una constante fija ni aceptar valores fuera del rango. |
+| Entrenamiento sin plan | **Resuelto: `RN-17`** exige plan vigente para registrar un entrenamiento, y **`RN-16`** admite ejercicios adicionales del catálogo dentro de un entrenamiento asociado al plan vigente. El día y la semana son una guía durante el registro y no se conservan. La flexibilidad que describe el análisis es sobre ejercicios, no sobre la existencia del plan. | Rechazar el registro sin plan vigente en el dominio. No crear un caso de uso «entrenamiento libre» ni pedir una decisión por cada escenario. |
 | Estructura de capas | **Resuelto:** `AGENTS.md` §4 y §5 adoptan las cuatro capas y dejan de ubicar controllers y DTO en `infrastructure/`. Sustituye la convención anterior; no es un empate entre fuentes. | Seguir `AGENTS.md`. La convención aplica al código vigente y al nuevo: no hay migración masiva que hacer, y cualquier archivo que no la cumpla se corrige al tocarlo. |
 | Idioma de los identificadores | **Resuelto por decisión del equipo:** la introducción de `AGENTS.md` pedía «el código… en inglés», mientras §5.1 y §5.7 no traducen el lenguaje ubicuo y ejemplificaban `crearConDesasignacion(...)`. Se adopta **verbo en inglés, concepto de dominio en español**, fijado en `AGENTS.md` §4 y en §1 de esta guía. | Nombrar con verbo en inglés y concepto de dominio en español (`createEntrenamiento()`, `findPlanById()`); los comportamientos del dominio conservan la forma del lenguaje ubicuo (`darDeAlta()`, `abarcaRangoDeFechas()`). No traducir ni renombrar términos del dominio en el código: un cambio de nombre del concepto se aprueba primero en `docs/dominio/` mediante un cambio de OpenSpec. |
 | Stack histórico | Secciones del SPMP contienen referencias heredadas a MySQL/TypeORM/Jest/ESLint y a Gestión de Productos | Para implementación priorizar `package.json`, ORM config y `AGENTS.md` reales: PostgreSQL/MikroORM/Vitest/oxlint. No copiar esos ejemplos antiguos. |
 | Nombre de carpetas/módulos | El documento define dominios, no rutas exactas `src/modules/*` | Los árboles de esta guía son recomendación para el equipo; no dar por existente un módulo. |
 | Entidades ORM vs dominio puro | El documento pide bajo acoplamiento; el repo configura decoradores legacy MikroORM | Permitir compromiso pragmático explícito; si se exige independencia estricta, proponer mapeo de modelos separados como decisión adicional. |
 | Auditoría | `AGENTS.md` §6 fija los seis campos, su nulabilidad y las reglas de actor, UTC y baja lógica; el mecanismo se implementa con la primera entidad | Implementarlo cumpliendo §6.1 y §6.2; la guía no fija nombres de clases ni módulos, así que no se inventan. |
-| Autenticación/roles | Reglas de acceso y visibilidad en `docs/dominio/Reglas de negocio.md` (`RN-11`, `RN-12`, `RN-34`, `RN-35`); `AGENTS.md` no las define; el proveedor de identidad se define en el cambio de OpenSpec de `auth` | No inventar proveedor de autenticación, sesiones ni permisos por analogía con proyectos anteriores. |
+| Autenticación/roles | Reglas de acceso y visibilidad en `docs/dominio/Reglas de negocio.md` (`RN-12`, `RN-32`, `RN-35`) y en las historias de usuario que reservan cada operación a un rol (`HU 1`, `HU 14`); `AGENTS.md` no las define; el proveedor de identidad se define en el cambio de OpenSpec de `auth` | No inventar proveedor de autenticación, sesiones ni permisos por analogía con proyectos anteriores. |
 | Evento de dominio | Documento conceptualiza hechos y decide una llamada directa para baja de profesor | No agregar RabbitMQ, buses ni publicación asíncrona sin una necesidad aprobada. |
 | Interfaces y puertos de persistencia | **Resuelto:** decisión registrada en §1, §3, §4 y §7 de esta guía y aplicada en `AGENTS.md` §5.1, §5.4, §5.5, §5.7 y §5.9. El acceso a datos de los casos de uso pasa siempre por un contrato; lo que sigue prohibido es apilar capas por encima y declarar una interfaz nueva por operación cuando ya existe una adecuada. | Seguir ambos documentos: el ORM solo en `infrastructure/`; `EntityRepository`, `EntityManager` y `QueryBuilder` no aparecen en `application/` ni en `domain/`. |
 | Ubicación de los contratos | **Resuelto:** cada contrato vive en la capa que lo define (§2 y `AGENTS.md` §5.2). | Distinguir formato HTTP, resultados y puertos de proyección de aplicación, y repositorios del dominio. |

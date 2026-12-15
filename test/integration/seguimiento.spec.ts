@@ -196,7 +196,7 @@ function rutas(
   ] as const;
 }
 it.each(['Alex', 'Juan'] as const)(
-  '[HU 11–13, RN-34] revoca las tres consultas al retirar el permiso de %s y las habilita al restituirlo',
+  '[HU 11–13] revoca las tres consultas al retirar el permiso de %s y las habilita al restituirlo',
   async (nombre) => {
     const usuario = datos.actores[nombre].usuario;
     const { rol } = usuario;

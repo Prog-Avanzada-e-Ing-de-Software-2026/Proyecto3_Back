@@ -89,7 +89,7 @@ describe('EntrenamientoFactory', () => {
     }
   });
 
-  it('[ENTR-REG-02] [RN-34] rechaza el registro para un alumno dado de baja', () => {
+  it('[ENTR-REG-02] [RN-32] rechaza el registro para un alumno dado de baja', () => {
     const input = crearEntrada();
     input.alumno.darDeBaja();
 

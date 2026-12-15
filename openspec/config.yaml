@@ -9,8 +9,8 @@ context: |
   Material, Ejercicio, CategoriaEjercicio y Unidad.
 
   Fuente de verdad del dominio: docs/dominio/Analisis de dominio.md.
-  Reglas de negocio: docs/dominio/Reglas de negocio.md (42 reglas, RN-01..RN-42).
-  Criterios de aceptación: docs/dominio/User Stories.md (HU 1..HU 29).
+  Reglas de negocio: docs/dominio/Reglas de negocio.md (32 reglas vigentes con identificadores discontinuos).
+  Criterios de aceptación: docs/dominio/User Stories.md (26 HU vigentes: HU 1, HU 3..HU 25, HU 30 y HU 31).
   Decisiones pendientes: D-nn y DW-nn en los documentos de docs/dominio/.
   Convenciones de arquitectura y capas: AGENTS.md §4 y §5 (su fundamento y
   justificación están en docs/agreements/arquitectura.md; ante discrepancia,
