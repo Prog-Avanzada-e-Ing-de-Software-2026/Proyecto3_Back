@@ -22,6 +22,7 @@ import {
   cookieDe,
   crearEscenarioBaja,
   iniciarAplicacionDeBaja,
+  sumarDias,
 } from '../support/baja-escenarios.js';
 import { deferred } from '../support/deferred.js';
 import {
@@ -493,7 +494,7 @@ describe('HU 23 — Asignar el profesor de un alumno', () => {
       .expect(200);
 
     const cuerpoPlan = {
-      fechaDesde: '2027-01-04',
+      fechaDesde: sumarDias(escenario.planVigente.fechaHasta, 1),
       cantidadSemanas: 4,
       alumnoId: escenario.alumno.id,
       objetivoId: escenario.objetivo.id,
